@@ -1,0 +1,691 @@
+/**
+ * main.js
+ * Boot module. Reads URL hash → initial page, listens for navigate events,
+ * loads /pages/<NNN>.json, resolves source bindings, renders, updates hash,
+ * starts the clock.
+ */
+
+import { renderPage, resolveBindings, setReveal, enforceRowCells } from './renderer.js';
+import { initNavigator, setCurrentPage, updateFastextLinks, getRevealActive } from './navigator.js';
+import { startClock, buildHeaderRow } from './clock.js';
+import { readCache, writeCache } from './cache.js';
+import { initScaler } from './scaler.js';
+
+const COLS = 40;
+const ROWS = 24;
+
+// ── Built-in page skeletons ────────────────────────────────────────────
+
+/**
+ * Build a "loading" page displayed while a fetch is in progress.
+ * @param {number} pageNum
+ * @returns {Object} resolved page object
+ */
+function buildLoadingPage(pageNum) {
+  return buildSystemPage(pageNum, 'cyan', [
+    '',
+    '',
+    '        PLEASE WAIT...                 ',
+    `        Loading page ${String(pageNum).padEnd(3, ' ')}             `,
+    '',
+  ]);
+}
+
+/**
+ * Build a "page not found" page.
+ * @param {number} pageNum
+ * @returns {Object} resolved page object
+ */
+function buildNotFoundPage(pageNum) {
+  return buildSystemPage(pageNum, 'yellow', [
+    '',
+    '',
+    '        PAGE NOT FOUND                  ',
+    `        Page ${String(pageNum).padStart(3, '0')} does not exist.    `,
+    '',
+    '        Enter a new page number:        ',
+    '          100 Index                     ',
+    '          200 Weather                   ',
+    '          300 Earthquakes               ',
+    '          400 Currency rates            ',
+    '          500 ISS position              ',
+    '          900 Meta / source viewer      ',
+  ]);
+}
+
+/**
+ * Build a "data error" page when a source fetch fails with no cache.
+ * @param {number} pageNum
+ * @param {string} errorMsg
+ * @returns {Object} resolved page object
+ */
+function buildErrorPage(pageNum, errorMsg) {
+  const truncated = String(errorMsg ?? 'Unknown error').slice(0, 36);
+  return buildSystemPage(pageNum, 'white', [
+    '',
+    '',
+  ], [
+    { fg: 'white', bg: 'red',   cells: `  DATA ERROR                            `.slice(0, 40) },
+    { fg: 'white', bg: 'red',   cells: `  ${truncated.padEnd(38, ' ')}`.slice(0, 40) },
+    { fg: 'white', bg: 'red',   cells: `  No cached data available.             `.slice(0, 40) },
+  ]);
+}
+
+/**
+ * Build a "page format error" page.
+ * @param {number} pageNum
+ * @returns {Object} resolved page object
+ */
+function buildFormatErrorPage(pageNum) {
+  return buildSystemPage(pageNum, 'white', [], [
+    { fg: 'white', bg: 'red', cells: '  PAGE FORMAT ERROR                     ' },
+    { fg: 'white', bg: 'red', cells: '  The page definition is invalid.       ' },
+    { fg: 'white', bg: 'red', cells: '  Check pages/' + String(pageNum).padStart(3,'0') + '.json           ' },
+  ]);
+}
+
+/**
+ * Generic system page builder.
+ * @param {number}   pageNum
+ * @param {string}   accentColour
+ * @param {string[]} textLines      - plain text rows (after the header)
+ * @param {Object[]} [errorRows]    - optional pre-built row objects inserted after textLines
+ * @returns {Object}
+ */
+function buildSystemPage(pageNum, accentColour, textLines = [], errorRows = []) {
+  const header = buildHeaderRow(pageNum);
+  const rows = [
+    // Row 0: header
+    { fg: 'white', bg: 'black', cells: header },
+  ];
+
+  // Text lines
+  textLines.forEach(line => {
+    rows.push({ fg: accentColour, bg: 'black', cells: line });
+  });
+
+  // Error rows (coloured)
+  errorRows.forEach(r => rows.push(r));
+
+  // Pad to 23 rows with blank lines
+  while (rows.length < ROWS - 1) {
+    rows.push({ fg: 'white', bg: 'black', cells: '' });
+  }
+
+  // Row 23: Fastext bar placeholder
+  rows.push({ fg: 'white', bg: 'black', cells: '' });
+
+  const pageObj = { page: pageNum, title: 'SYSTEM', rows };
+  return resolveBindings(pageObj, {});
+}
+
+// ── State ──────────────────────────────────────────────────────────────
+
+let _currentPageNum = 100;
+let _currentPageDef = null;
+let _stopClock = null;
+let _refreshTimer = null;
+let _subPageTimer = null;
+let _subPageIndex = 0;
+let _gridEl = null;
+let _notFoundTimer = null;
+
+/**
+ * Monotonically-increasing navigation token.
+ * Incremented on every navigateTo() call. Any async continuation that holds
+ * an old token value must discard its result — the user has already navigated
+ * away. Checked before every render that follows an `await`.
+ */
+let _navToken = 0;
+
+// ── Boot ───────────────────────────────────────────────────────────────
+
+function boot() {
+  _gridEl = document.getElementById('tt-grid');
+  if (!_gridEl) {
+    console.error('[main] #tt-grid not found');
+    return;
+  }
+
+  // Show loading state immediately so there's always something on screen
+  renderPage(buildLoadingPage(100), _gridEl);
+
+  // Initialise viewport scaler (must come before first real render so the
+  // natural grid dimensions are correct).
+  initScaler();
+
+  // Start clock
+  _stopClock = startClock(_gridEl);
+
+  // Init navigator
+  initNavigator(_gridEl);
+
+  // Listen for navigation events (from keypad / keyboard)
+  window.addEventListener('navigate', e => navigateTo(e.detail.page));
+  window.addEventListener('reveal-change', e => {
+    setReveal(e.detail.active);
+    if (_currentPageDef) {
+      // Re-render current page with updated reveal state
+      renderCurrentPage(_currentPageDef);
+    }
+  });
+
+  // Listen for hold-change to update header indicator
+  window.addEventListener('hold-change', e => {
+    updateHoldIndicator(e.detail.active);
+  });
+
+  // Handle browser back/forward and manual URL-hash changes (REQ-012)
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash.replace('#', '');
+    const target = parseInt(hash, 10);
+    if (!isNaN(target) && target >= 100 && target <= 999 && target !== _currentPageNum) {
+      navigateTo(target);
+    }
+  });
+
+  // Determine initial page from URL hash
+  const hash = window.location.hash.replace('#', '');
+  const initial = parseInt(hash, 10);
+  navigateTo(!isNaN(initial) && initial >= 100 && initial <= 999 ? initial : 100);
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────
+
+async function navigateTo(pageNum) {
+  clearTimers();
+  _subPageIndex = 0;
+
+  // Stamp this navigation so any in-flight async continuations from a previous
+  // navigateTo() can detect they are stale and must not render.
+  const myToken = ++_navToken;
+
+  // Update URL hash
+  window.location.hash = String(pageNum);
+
+  // Show loading state
+  renderPage(buildLoadingPage(pageNum), _gridEl);
+
+  // Load page definition
+  let pageDef;
+  try {
+    const res = await fetch(`pages/${pageNum}.json`);
+    if (myToken !== _navToken) return; // navigated away while fetching JSON
+    if (!res.ok) {
+      showNotFound(pageNum);
+      return;
+    }
+    pageDef = await res.json();
+    if (myToken !== _navToken) return; // navigated away while parsing JSON
+  } catch (err) {
+    if (myToken !== _navToken) return;
+    showNotFound(pageNum);
+    return;
+  }
+
+  // Validate basic schema
+  if (!pageDef || typeof pageDef !== 'object' || !Array.isArray(pageDef.rows)) {
+    if (myToken !== _navToken) return;
+    renderPage(buildFormatErrorPage(pageNum), _gridEl);
+    setCurrentPage(pageNum);
+    _currentPageNum = pageNum;
+    return;
+  }
+
+  _currentPageNum = pageNum;
+  _currentPageDef = pageDef;
+  setCurrentPage(pageNum);
+
+  // Update fastext links
+  if (pageDef.fastext) {
+    updateFastextLinks(pageDef.fastext);
+  } else {
+    updateFastextLinks({});
+  }
+
+  // Resolve source
+  await resolveAndRender(pageDef, myToken);
+
+  // Remember last non-meta page def for page 900
+  if (pageDef.source !== 'meta') {
+    window._ttLastPageDef = pageDef;
+  }
+
+  // Set up auto-refresh (only if still on this page)
+  if (myToken !== _navToken) return;
+  if (pageDef.refreshSeconds && pageDef.refreshSeconds > 0) {
+    if (pageDef.page === 500 && pageDef.refreshSeconds === 5) {
+      // ISS special: patch cells without full re-render flicker
+      _refreshTimer = setTimeout(() => issQuickRefresh(pageDef), pageDef.refreshSeconds * 1000);
+    } else {
+      _refreshTimer = setTimeout(() => navigateTo(pageNum), pageDef.refreshSeconds * 1000);
+    }
+  }
+}
+
+/**
+ * Show page-not-found state. Reverts to previous page after 2 s.
+ */
+function showNotFound(pageNum) {
+  renderPage(buildNotFoundPage(pageNum), _gridEl);
+  // Show "PAGE NNN NOT FOUND" in header for 2 s, then restore
+  _notFoundTimer = setTimeout(() => {
+    if (_currentPageDef) {
+      renderCurrentPage(_currentPageDef);
+      setCurrentPage(_currentPageNum);
+    }
+    // Restore hash to current page
+    window.location.hash = String(_currentPageNum);
+  }, 2000);
+}
+
+/**
+ * Fetch source data, resolve bindings, render.
+ * @param {Object} pageDef
+ * @param {number} navToken  — the token captured at the start of navigateTo();
+ *   after every await we check _navToken === navToken and bail if not.
+ */
+async function resolveAndRender(pageDef, navToken) {
+  if (!pageDef.source) {
+    // Static page
+    renderCurrentPage(pageDef);
+    return;
+  }
+
+  // Special meta source
+  if (pageDef.source === 'meta') {
+    renderMetaPage(pageDef);
+    return;
+  }
+
+  let sourceResult = null;
+  let usedCache = false;
+
+  // Show cached data immediately while the network request is in-flight.
+  // This eliminates the "PLEASE WAIT" delay on pages with slow APIs.
+  const cachedEntry = readCache(pageDef.source);
+  if (cachedEntry) {
+    const cachedResult = { ...cachedEntry.payload, fetchTime: cachedEntry.timestamp, _cached: true };
+    const cachedBindings = { ...( cachedResult.bindings ?? {}), _cacheIndicator: `CACHED ${cachedEntry.timestamp ?? ''}`.slice(0, 20) };
+    if (cachedBindings.__rows__) {
+      renderWithSubPages(pageDef, cachedBindings, cachedResult.fetchTime);
+    } else {
+      const resolved = resolveBindings(pageDef, {
+        ...cachedBindings,
+        fetchTime: cachedResult.fetchTime ?? '????',
+      });
+      renderPage(resolved, _gridEl);
+    }
+  }
+
+  try {
+    const mod = await import(`../sources/${pageDef.source}.js`);
+    if (navToken !== _navToken) return; // user navigated away while loading module
+    sourceResult = await mod.fetch();
+    if (navToken !== _navToken) return; // user navigated away while fetching data
+  } catch (importErr) {
+    console.warn(`[main] Source "${pageDef.source}" failed:`, importErr);
+  }
+
+  if (navToken !== _navToken) return; // final guard before any render
+
+  if (!sourceResult || sourceResult.error) {
+    // Try cache (may already be rendered above, but re-render to be safe)
+    const cached = readCache(pageDef.source);
+    if (cached) {
+      sourceResult = { ...cached.payload, fetchTime: cached.timestamp, _cached: true };
+      usedCache = true;
+    } else {
+      const errMsg = sourceResult?.error ?? 'Network error';
+      renderPage(buildErrorPage(_currentPageNum, errMsg), _gridEl);
+      return;
+    }
+  } else {
+    // Write to cache
+    writeCache(pageDef.source, sourceResult);
+  }
+
+  // Inject CACHED indicator if using cached data
+  let bindings = sourceResult.bindings ?? {};
+  if (usedCache) {
+    bindings = { ...bindings, _cacheIndicator: `CACHED ${sourceResult.fetchTime ?? ''}`.slice(0, 20) };
+  }
+
+  // Handle __rows__ injection for sub-pages (earthquakes etc.)
+  if (bindings.__rows__) {
+    renderWithSubPages(pageDef, bindings, sourceResult.fetchTime);
+  } else if (bindings.__mapRows__) {
+    // Inject rich row objects from the ISS map (or any source that provides
+    // __mapRows__ as a JSON array of row objects with per-cell flash support).
+    renderWithMapRows(pageDef, bindings, sourceResult.fetchTime);
+  } else {
+    const resolved = resolveBindings(pageDef, {
+      ...bindings,
+      fetchTime: sourceResult.fetchTime ?? '????',
+    });
+    renderPage(resolved, _gridEl);
+  }
+}
+
+/**
+ * Inject rich map row objects from __mapRows__ into the page.
+ * Rows in the page whose cells string is "{{mapRowN}}" are replaced with
+ * the corresponding rich row object (which may contain per-cell flash).
+ */
+function renderWithMapRows(pageDef, bindings, fetchTime) {
+  let mapRows;
+  try {
+    mapRows = typeof bindings.__mapRows__ === 'string'
+      ? JSON.parse(bindings.__mapRows__)
+      : bindings.__mapRows__;
+  } catch (_) {
+    mapRows = [];
+  }
+
+  // Build a bindings map without __mapRows__ for text substitution
+  const textBindings = {};
+  Object.entries(bindings).forEach(([k, v]) => {
+    if (k !== '__mapRows__') textBindings[k] = v;
+  });
+
+  // Normal text-binding resolve pass
+  const resolved = resolveBindings(pageDef, {
+    ...textBindings,
+    fetchTime: fetchTime ?? '????',
+  });
+
+  // Replace rows that originated from "{{mapRowN}}" templates with rich objects.
+  if (Array.isArray(mapRows) && mapRows.length > 0) {
+    const baseRows = pageDef.rows ?? [];
+    baseRows.forEach((origRow, r) => {
+      const tpl = typeof origRow.cells === 'string' ? origRow.cells.trim() : '';
+      const match = tpl.match(/^\{\{mapRow(\d+)\}\}$/);
+      if (match) {
+        const mapIdx = parseInt(match[1], 10);
+        const richRow = mapRows[mapIdx];
+        if (richRow) {
+          const fg = richRow.fg ?? 'green';
+          const bg = richRow.bg ?? 'black';
+          resolved.rows[r] = {
+            fg,
+            bg,
+            doubleHeight: false,
+            cells: Array.isArray(richRow.cells)
+              ? enforceRowCells(richRow.cells, fg, bg)
+              : enforceRowCells(richRow.cells ?? '', fg, bg),
+          };
+        }
+      }
+    });
+  }
+
+  renderPage(resolved, _gridEl);
+}
+
+
+function renderWithSubPages(pageDef, bindings, fetchTime) {
+  let injectedRows;
+  try {
+    injectedRows = typeof bindings.__rows__ === 'string'
+      ? JSON.parse(bindings.__rows__)
+      : bindings.__rows__;
+  } catch (_) {
+    injectedRows = [];
+  }
+
+  if (!Array.isArray(injectedRows) || injectedRows.length === 0) {
+    // No rows — render base page with a "no data" indicator
+    const resolved = resolveBindings(pageDef, {
+      ...bindings,
+      __rows__: undefined,
+      fetchTime: fetchTime ?? '????',
+    });
+    renderPage(resolved, _gridEl);
+    return;
+  }
+
+  // Find the injection point in the page rows (a row whose cells is "__rows__")
+  const baseRows = pageDef.rows ?? [];
+  const injectionIdx = baseRows.findIndex(r =>
+    typeof r.cells === 'string' && r.cells.trim() === '__rows__'
+  );
+
+  if (injectionIdx === -1) {
+    // No injection slot: just render base
+    const resolved = resolveBindings(pageDef, { ...bindings, fetchTime: fetchTime ?? '????' });
+    renderPage(resolved, _gridEl);
+    return;
+  }
+
+  const staticBefore = baseRows.slice(0, injectionIdx);
+  // staticAfter: rows after the injection slot, but skip leading blank/empty rows
+  // (they were padding in the base template). Keep only the rows from the last
+  // meaningful content row onward — identified as the last N rows that have
+  // non-empty cells or the fastext row (always last).
+  const rawAfter = baseRows.slice(injectionIdx + 1);
+
+  // Trim leading blank filler rows from staticAfter so the data area is as
+  // large as possible. A "blank filler" row is one whose cells is a string of
+  // spaces (or empty) and fg/bg are both default (white/black).
+  function isBlankFiller(row) {
+    if (typeof row.cells !== 'string') return false;
+    return row.cells.trim() === '' || /^\s+$/.test(row.cells);
+  }
+
+  // Find the first non-blank row in rawAfter; keep everything from there.
+  // Also always keep the last row (fastext bar).
+  let firstNonBlank = rawAfter.length;
+  for (let i = 0; i < rawAfter.length - 1; i++) {
+    if (!isBlankFiller(rawAfter[i])) {
+      firstNonBlank = i;
+      break;
+    }
+  }
+  const staticAfter = rawAfter.slice(firstNonBlank);
+
+  // Build sub-pages: each slot holds (ROWS - static rows) data rows
+  const usableRows = ROWS - staticBefore.length - staticAfter.length;
+  const perPage    = Math.max(1, usableRows);
+
+  const subPages = [];
+  for (let i = 0; i < injectedRows.length; i += perPage) {
+    subPages.push(injectedRows.slice(i, i + perPage));
+  }
+
+  // Store sub-pages on the def for the rotation timer
+  _currentPageDef = { ...pageDef, _subPages: subPages, _fetchTime: fetchTime };
+
+  renderSubPage(subPages, _subPageIndex, pageDef, staticBefore, staticAfter, bindings, fetchTime);
+
+  // Start rotation if more than one sub-page and not on HOLD
+  if (subPages.length > 1) {
+    scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, bindings, fetchTime);
+  }
+}
+
+function renderSubPage(subPages, idx, pageDef, staticBefore, staticAfter, bindings, fetchTime) {
+  const dataRows = subPages[idx] ?? [];
+  const allRows = [
+    ...staticBefore,
+    ...dataRows,
+    ...staticAfter,
+  ];
+  const tempDef = { ...pageDef, rows: allRows };
+  const otherBindings = {};
+  Object.entries(bindings).forEach(([k, v]) => {
+    if (k !== '__rows__') otherBindings[k] = v;
+  });
+  const resolved = resolveBindings(tempDef, {
+    ...otherBindings,
+    fetchTime: fetchTime ?? '????',
+  });
+  renderPage(resolved, _gridEl);
+
+  // Patch sub-page counter into header row at cols 20-23 ("1/3" right-aligned
+  // to 4 chars) so the user can see which sub-page they're on.
+  const total = subPages.length;
+  if (total > 1) {
+    const counter = `${idx + 1}/${total}`;
+    // Cols 20-23 of row 0 (4 chars, right-aligned)
+    const padded = counter.padStart(4, ' ');
+    import('./renderer.js').then(({ patchRowText }) => {
+      patchRowText(_gridEl, 0, 20, padded, 'yellow', 'black');
+    });
+  }
+}
+
+function scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, bindings, fetchTime) {
+  const rotateSeconds = pageDef.subPageRotateSeconds ?? 10;
+
+  function advance() {
+    // Check hold state dynamically
+    if (window._ttHoldActive) {
+      _subPageTimer = setTimeout(advance, rotateSeconds * 1000);
+      return;
+    }
+    _subPageIndex = (_subPageIndex + 1) % subPages.length;
+    renderSubPage(subPages, _subPageIndex, pageDef, staticBefore, staticAfter, bindings, fetchTime);
+    _subPageTimer = setTimeout(advance, rotateSeconds * 1000);
+  }
+
+  _subPageTimer = setTimeout(advance, rotateSeconds * 1000);
+}
+
+/**
+ * Render the current page definition (used for reveal re-renders).
+ */
+function renderCurrentPage(pageDef) {
+  if (!pageDef) return;
+  if (pageDef._subPages) {
+    // Re-render current sub-page
+    const { _subPages, _fetchTime } = pageDef;
+    // Reconstruct static before/after using the same blank-trimming logic
+    const baseRows = pageDef.rows ?? [];
+    const injIdx = baseRows.findIndex(r =>
+      typeof r.cells === 'string' && r.cells.trim() === '__rows__'
+    );
+    if (injIdx !== -1) {
+      const rawAfter = baseRows.slice(injIdx + 1);
+      function isBlankFiller(row) {
+        if (typeof row.cells !== 'string') return false;
+        return row.cells.trim() === '' || /^\s+$/.test(row.cells);
+      }
+      let firstNonBlank = rawAfter.length;
+      for (let i = 0; i < rawAfter.length - 1; i++) {
+        if (!isBlankFiller(rawAfter[i])) { firstNonBlank = i; break; }
+      }
+      renderSubPage(
+        _subPages,
+        _subPageIndex,
+        pageDef,
+        baseRows.slice(0, injIdx),
+        rawAfter.slice(firstNonBlank),
+        {},
+        _fetchTime
+      );
+      return;
+    }
+  }
+  const resolved = resolveBindings(pageDef, {});
+  renderPage(resolved, _gridEl);
+}
+
+function updateHoldIndicator(active) {
+  window._ttHoldActive = active;
+  // Patch "HOLD" into header at cols 10-13 when active
+  if (!_gridEl) return;
+  if (active) {
+    // Show "HOLD" in header
+    import('./renderer.js').then(({ patchRowText }) => {
+      patchRowText(_gridEl, 0, 6, 'HOLD', 'yellow', 'black');
+    });
+  } else {
+    // Restore "TELE" portion
+    import('./renderer.js').then(({ patchRowText }) => {
+      patchRowText(_gridEl, 0, 6, 'TELETEXT LIVE', 'white', 'black');
+    });
+  }
+}
+
+function renderMetaPage(pageDef) {
+  // Render the JSON of the last visited non-meta page
+  // Stored as a module-level variable
+  const targetDef = window._ttLastPageDef;
+  const json = targetDef ? JSON.stringify(targetDef, null, 1) : '{"note":"no page visited yet"}';
+  const lines = json.split('\n');
+
+  const rows = [
+    { fg: 'white',  bg: 'black', cells: buildHeaderRow(900) },
+    { fg: 'cyan',   bg: 'black', cells: ' PAGE 900  SOURCE VIEWER              ' },
+    { fg: 'white',  bg: 'black', cells: ' ' + `Page ${targetDef?.page ?? '--'}`.padEnd(39, ' ') },
+    { fg: 'white',  bg: 'black', cells: '' },
+  ];
+
+  for (let i = 0; i < 18; i++) {
+    rows.push({
+      fg: 'green',
+      bg: 'black',
+      cells: (lines[i] ?? '').slice(0, 40).padEnd(40, ' '),
+    });
+  }
+
+  while (rows.length < 23) {
+    rows.push({ fg: 'white', bg: 'black', cells: '' });
+  }
+  rows.push({ fg: 'white', bg: 'black', cells: '' }); // row 23
+
+  const pageObj = { page: 900, title: 'META', rows };
+  renderPage(resolveBindings(pageObj, {}), _gridEl);
+}
+
+/**
+ * Quick ISS refresh — fetch new position, patch only changed cells.
+ * Falls back to full re-render if patching fails.
+ */
+async function issQuickRefresh(pageDef) {
+  if (_currentPageNum !== 500) return; // navigated away
+
+  let sourceResult = null;
+  try {
+    const mod = await import('../sources/iss.js');
+    sourceResult = await mod.fetch();
+  } catch (_) {}
+
+  if (sourceResult && !sourceResult.error) {
+    writeCache('iss', sourceResult);
+    // Re-render the whole page (ISS changes all map cells anyway)
+    const bindings = sourceResult.bindings ?? {};
+    if (bindings.__mapRows__) {
+      renderWithMapRows(pageDef, bindings, sourceResult.fetchTime);
+    } else {
+      const resolved = resolveBindings(pageDef, {
+        ...bindings,
+        fetchTime: sourceResult.fetchTime ?? '????',
+      });
+      renderPage(resolved, _gridEl);
+    }
+  }
+
+  // Schedule next refresh
+  _refreshTimer = setTimeout(() => issQuickRefresh(pageDef), 5000);
+}
+
+function clearTimers() {
+  if (_refreshTimer)  { clearTimeout(_refreshTimer);  _refreshTimer  = null; }
+  if (_subPageTimer)  { clearTimeout(_subPageTimer);  _subPageTimer  = null; }
+  if (_notFoundTimer) { clearTimeout(_notFoundTimer); _notFoundTimer = null; }
+}
+
+// ── Entry point ────────────────────────────────────────────────────────
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', boot);
+}
+
+// ── Exports (for testing) ──────────────────────────────────────────────
+export {
+  buildLoadingPage,
+  buildNotFoundPage,
+  buildErrorPage,
+  buildFormatErrorPage,
+};

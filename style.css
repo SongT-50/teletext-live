@@ -1,0 +1,288 @@
+/* ── Teletext colour palette ──────────────────────────────────────── */
+:root {
+  --tt-black:   #000000;
+  --tt-red:     #ff0000;
+  --tt-green:   #00ff00;
+  --tt-yellow:  #ffff00;
+  --tt-blue:    #0000ff;
+  --tt-magenta: #ff00ff;
+  --tt-cyan:    #00ffff;
+  --tt-white:   #ffffff;
+
+  /* Base cell size — overridden by JS scaling if needed */
+  --tt-font-size: 16px;
+  --tt-cols: 40;
+  --tt-rows: 24;
+}
+
+/* ── Reset & base ─────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: #111;
+}
+
+/* ── Frame
+   On wide screens: grid left, keypad right.
+   On narrow screens: grid on top, keypad below.
+─────────────────────────────────────────────────────────────────── */
+#tt-frame {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  min-height: 100vh;
+  /* Prevent the frame itself from scrolling horizontally */
+  overflow-x: hidden;
+}
+
+/* On narrow viewports stack vertically */
+@media (max-width: 680px) {
+  #tt-frame {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+/* ── Grid wrapper
+   We use a wrapper so the scaled inner grid doesn't affect layout flow.
+   The wrapper takes up the actual display footprint; the inner grid fills it.
+─────────────────────────────────────────────────────────────────── */
+#tt-grid-wrapper {
+  /* JS writes --tt-scale onto this element.
+     The wrapper itself occupies the scaled visual size in the layout. */
+  position: relative;
+  flex-shrink: 0;
+  /* width/height set by JS to match scaled grid */
+}
+
+/* ── Grid ─────────────────────────────────────────────────────────── */
+#tt-grid {
+  /* Teletext font: blocky, sans-serif, monospace.
+     OSD / teletext-style look — no Courier. */
+  font-family:
+    "Bedstead",
+    "Unscii",
+    "Glass TTY VT220",
+    "PxPlus IBM VGA8",
+    "Fixedsys",
+    "Terminal",
+    "Lucida Console",
+    "Consolas",
+    ui-monospace,
+    monospace;
+  font-weight: 600;
+  font-size: var(--tt-font-size);
+  line-height: 1em;
+  letter-spacing: 0;
+  display: flex;
+  flex-direction: column;
+  /* content-box so the 40ch width is the content width, not including border.
+     The 2px border sits outside via outline so it never shrinks column space. */
+  box-sizing: content-box;
+  width: calc(var(--tt-cols) * 1ch);
+  background: var(--tt-black);
+  /* Use outline instead of border so it draws outside the content box and
+     does not reduce the 40ch content area by 4px. */
+  outline: 2px solid #333;
+  border: none;
+  /* No overflow:hidden here — that clips the rightmost column */
+  transform-origin: top left;
+  flex-shrink: 0;
+}
+
+/* ── Rows ─────────────────────────────────────────────────────────── */
+.tt-row {
+  display: flex;
+  flex-direction: row;
+  /* Rows must not wrap or shrink */
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  height: 1em;
+  overflow: hidden;
+}
+
+/* Double-height rows: scale vertically, keep grid slot */
+.tt-row[data-double-height="true"] {
+  transform: scaleY(2);
+  transform-origin: top left;
+  height: 1em;
+  overflow: visible;
+}
+
+/* ── Cells ────────────────────────────────────────────────────────── */
+.tt-cell {
+  display: inline-block;
+  width: 1ch;
+  min-width: 1ch;
+  height: 1em;
+  line-height: 1em;
+  text-align: center;
+  white-space: pre;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Block graphics: fill full cell */
+.tt-cell[data-block="true"] {
+  line-height: 1em;
+  vertical-align: top;
+}
+
+/* ── Colour mappings ─────────────────────────────────────────────── */
+.tt-cell[data-fg="black"]   { color: var(--tt-black);   }
+.tt-cell[data-fg="red"]     { color: var(--tt-red);     }
+.tt-cell[data-fg="green"]   { color: var(--tt-green);   }
+.tt-cell[data-fg="yellow"]  { color: var(--tt-yellow);  }
+.tt-cell[data-fg="blue"]    { color: var(--tt-blue);    }
+.tt-cell[data-fg="magenta"] { color: var(--tt-magenta); }
+.tt-cell[data-fg="cyan"]    { color: var(--tt-cyan);    }
+.tt-cell[data-fg="white"]   { color: var(--tt-white);   }
+
+.tt-cell[data-bg="black"]   { background-color: var(--tt-black);   }
+.tt-cell[data-bg="red"]     { background-color: var(--tt-red);     }
+.tt-cell[data-bg="green"]   { background-color: var(--tt-green);   }
+.tt-cell[data-bg="yellow"]  { background-color: var(--tt-yellow);  }
+.tt-cell[data-bg="blue"]    { background-color: var(--tt-blue);    }
+.tt-cell[data-bg="magenta"] { background-color: var(--tt-magenta); }
+.tt-cell[data-bg="cyan"]    { background-color: var(--tt-cyan);    }
+.tt-cell[data-bg="white"]   { background-color: var(--tt-white);   }
+
+/* ── Flashing text ───────────────────────────────────────────────── */
+@keyframes tt-flash {
+  0%, 49%  { visibility: visible; }
+  50%, 100% { visibility: hidden; }
+}
+
+.tt-cell[data-flash="true"] {
+  animation: tt-flash 1s step-end infinite;
+}
+
+/* ── Concealed text ──────────────────────────────────────────────── */
+.tt-cell[data-conceal="true"]:not([data-reveal-active]) {
+  color: transparent;
+}
+
+/* ── Fastext bar (row 23) ────────────────────────────────────────── */
+/* Row 23 of the GRID uses coloured text on black (REQ-055):
+   the colour words (RED/GREEN/YELLOW/CYAN) are drawn in their colour,
+   the rest of that cell group is in that same colour on black. */
+
+/* Individual cells in row 23 carry data-fg matching the fastext colour.
+   The bg for fastext cells is always black; the fg is the key colour.
+   This is set by buildFastextBar() in renderer.js — see that function. */
+
+/* ── On-screen controls ──────────────────────────────────────────── */
+#tt-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  /* Wide enough to hold three buttons at 48px min-height with readable labels */
+  width: 240px;
+  flex-shrink: 0;
+  padding-top: 2px; /* align top edge with grid */
+}
+
+/* On narrow viewports the controls go below the grid */
+@media (max-width: 680px) {
+  #tt-controls {
+    width: 100%;
+    max-width: 360px;
+  }
+}
+
+#tt-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.tt-digit,
+.tt-btn {
+  font-family: inherit;
+  font-size: 1.1rem;
+  background: #222;
+  color: var(--tt-white);
+  border: 1px solid #444;
+  border-radius: 3px;
+  /* Minimum 48px tall for touch targets */
+  min-height: 48px;
+  padding: 0.4rem 0.2rem;
+  cursor: pointer;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tt-digit:hover,
+.tt-btn:hover {
+  background: #333;
+}
+
+.tt-digit:active,
+.tt-btn:active,
+.tt-digit:focus,
+.tt-btn:focus {
+  outline: 2px solid var(--tt-cyan);
+  background: #333;
+}
+
+.tt-hold   { background: #1a1a2e; }
+.tt-reveal { background: #1a2e1a; }
+
+/* Hold active state */
+.tt-hold.active {
+  background: var(--tt-yellow);
+  color: var(--tt-black);
+}
+
+/* Reveal active state */
+.tt-reveal.active {
+  background: var(--tt-green);
+  color: var(--tt-black);
+}
+
+/* ── Fastext colour keys (on-screen remote) ──────────────────────── */
+#tt-fastext {
+  display: flex;
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.tt-fastext-key {
+  flex: 1;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 3px;
+  /* Minimum 44px tall per WCAG touch target guidance */
+  min-height: 44px;
+  padding: 0.4rem 0.1rem;
+  cursor: pointer;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tt-fastext-key:focus {
+  outline: 2px solid var(--tt-white);
+}
+
+/* Real teletext Fastext colour keys */
+.tt-fastext-red    { background: var(--tt-red);     color: var(--tt-white);  }
+.tt-fastext-green  { background: var(--tt-green);   color: var(--tt-black);  }
+.tt-fastext-yellow { background: var(--tt-yellow);  color: var(--tt-black);  }
+.tt-fastext-cyan   { background: var(--tt-cyan);    color: var(--tt-black);  }
+
+.tt-fastext-key:hover  { opacity: 0.85; }
+.tt-fastext-key:active { opacity: 0.70; }

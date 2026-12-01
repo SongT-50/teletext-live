@@ -1,0 +1,38 @@
+{
+  "page": 500,
+  "title": "ISS POSITION",
+  "source": "iss",
+  "refreshSeconds": 5,
+  "fastext": {
+    "red":    100,
+    "green":  200,
+    "yellow": 400,
+    "cyan":   300
+  },
+  "rows": [
+    { "fg": "white",  "bg": "black", "cells": "P500  TELETEXT LIVE  500  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   ISS CURRENT POSITION                 " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "   Latitude : {{lat}}                   " },
+    { "fg": "yellow", "bg": "black", "cells": "   Longitude: {{lon}}                   " },
+    { "fg": "yellow", "bg": "black", "cells": "   Altitude : {{alt}}                   " },
+    { "fg": "yellow", "bg": "black", "cells": "   Velocity : {{vel}}                   " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "cyan",   "bg": "black", "cells": "   World Map  (* = ISS position)        " },
+    { "fg": "white",  "bg": "black", "cells": "   -------------------------------------" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow0}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow1}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow2}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow3}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow4}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow5}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow6}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow7}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow8}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{mapRow9}}" },
+    { "fg": "white",  "bg": "black", "cells": "   -------------------------------------" },
+    { "fg": "green",  "bg": "black", "cells": "   Source: api.wheretheiss.at           " },
+    { "fg": "white",  "bg": "black", "cells": "   Fetched: {{fetchTime}}               " },
+    { "fg": "black",  "bg": "black", "cells": "                                        " }
+  ]
+}

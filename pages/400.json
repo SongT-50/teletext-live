@@ -1,0 +1,38 @@
+{
+  "page": 400,
+  "title": "CURRENCY RATES",
+  "source": "currency",
+  "refreshSeconds": 600,
+  "fastext": {
+    "red":    100,
+    "green":  200,
+    "yellow": 300,
+    "cyan":   500
+  },
+  "rows": [
+    { "fg": "white",   "bg": "black",  "cells": "P400  TELETEXT LIVE  400  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   CURRENCY RATES                       " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "   Rates vs USD         vs EUR          " },
+    { "fg": "white",   "bg": "black",  "cells": "   ──────────────────────────────────── " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   GBP  {{GBP_USD}}       {{GBP_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   EUR  {{EUR_USD}}       ────────        " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   JPY  {{JPY_USD}}       {{JPY_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   KRW  {{KRW_USD}}       {{KRW_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   CNY  {{CNY_USD}}       {{CNY_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   CAD  {{CAD_USD}}       {{CAD_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   AUD  {{AUD_USD}}       {{AUD_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   CHF  {{CHF_USD}}       {{CHF_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   INR  {{INR_USD}}       {{INR_EUR}}    " },
+    { "fg": "cyan",    "bg": "black",  "cells": "   BRL  {{BRL_USD}}       {{BRL_EUR}}    " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "yellow",  "bg": "black",  "cells": "   USD  ────────       {{USD_EUR}}      " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "   Data date: {{rateDate}}               " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "   Source: api.frankfurter.app          " },
+    { "fg": "white",   "bg": "black",  "cells": "   Fetched: {{fetchTime}}               " },
+    { "fg": "black",   "bg": "black",  "cells": "                                        " }
+  ]
+}

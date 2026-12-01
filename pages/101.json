@@ -1,0 +1,36 @@
+{
+  "page": 101,
+  "title": "ABOUT",
+  "fastext": {
+    "red":    100,
+    "green":  null,
+    "yellow": null,
+    "cyan":   null
+  },
+  "rows": [
+    { "fg": "white",  "bg": "black", "cells": "P101  TELETEXT LIVE  101  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   ABOUT TELETEXT LIVE                  " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  NAVIGATION                            " },
+    { "fg": "white",  "bg": "black", "cells": "  Type three digits (e.g. 2-0-0) on     " },
+    { "fg": "white",  "bg": "black", "cells": "  keyboard or on-screen keypad to       " },
+    { "fg": "white",  "bg": "black", "cells": "  jump to any page directly.            " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  FASTEXT (colour keys)                 " },
+    { "fg": "white",  "bg": "black", "cells": "  Press F1-F4 or click the coloured     " },
+    { "fg": "white",  "bg": "black", "cells": "  buttons at the bottom for quick links." },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  HOLD  (key: h or F5)                  " },
+    { "fg": "white",  "bg": "black", "cells": "  Freeze sub-page rotation on page 300. " },
+    { "fg": "white",  "bg": "black", "cells": "  Press again to resume.                " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  REVEAL  (key: r or F6)                " },
+    { "fg": "white",  "bg": "black", "cells": "  Show concealed text e.g. quiz answers." },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  URL SHARING                           " },
+    { "fg": "white",  "bg": "black", "cells": "  The URL hash (#NNN) reflects the      " },
+    { "fg": "white",  "bg": "black", "cells": "  current page - bookmark or share it.  " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "black",  "bg": "black", "cells": "                                        " }
+  ]
+}

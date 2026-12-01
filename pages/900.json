@@ -1,0 +1,37 @@
+{
+  "page": 900,
+  "title": "META / SOURCE",
+  "source": "meta",
+  "fastext": {
+    "red":    100,
+    "green":  null,
+    "yellow": null,
+    "cyan":   null
+  },
+  "rows": [
+    { "fg": "white",   "bg": "black",  "cells": "P900  TELETEXT LIVE  900  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   PAGE SOURCE VIEWER                   " },
+    { "fg": "white",  "bg": "black", "cells": "   Shows JSON of the last visited page  " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "black",   "bg": "black",  "cells": "                                        " }
+  ]
+}

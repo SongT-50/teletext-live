@@ -1,0 +1,39 @@
+{
+  "page": 300,
+  "title": "EARTHQUAKES",
+  "source": "earthquakes",
+  "refreshSeconds": 300,
+  "subPageRotateSeconds": 10,
+  "fastext": {
+    "red":    100,
+    "green":  200,
+    "yellow": 400,
+    "cyan":   500
+  },
+  "rows": [
+    { "fg": "white",   "bg": "black",  "cells": "P300  TELETEXT LIVE  300  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   EARTHQUAKES M4.5+ LAST 24H           " },
+    { "fg": "yellow", "bg": "black", "cells": "   {{count}} events recorded             " },
+    { "fg": "white",  "bg": "black", "cells": "   Mag  Depth  Location                 " },
+    { "fg": "white",  "bg": "black", "cells": "   -------------------------------------" },
+    { "fg": "cyan",    "bg": "black",  "cells": "__rows__" },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "   Source: earthquake.usgs.gov          " },
+    { "fg": "white",   "bg": "black",  "cells": "   Fetched: {{fetchTime}}               " },
+    { "fg": "black",   "bg": "black",  "cells": "                                        " }
+  ]
+}

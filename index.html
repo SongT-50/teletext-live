@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teletext Live</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="tt-frame">
+    <!--
+      tt-grid-wrapper: a sizing shim so scaled #tt-grid does not collapse layout.
+      engine/main.js writes its width/height after computing the scale factor.
+    -->
+    <div id="tt-grid-wrapper">
+      <div id="tt-grid" role="region" aria-label="Teletext display"></div>
+    </div>
+    <div id="tt-controls" aria-label="Teletext remote control">
+      <div id="tt-keypad" aria-label="Page number keypad">
+        <button class="tt-digit" data-digit="1" tabindex="0" role="button" aria-label="Digit 1">1</button>
+        <button class="tt-digit" data-digit="2" tabindex="0" role="button" aria-label="Digit 2">2</button>
+        <button class="tt-digit" data-digit="3" tabindex="0" role="button" aria-label="Digit 3">3</button>
+        <button class="tt-digit" data-digit="4" tabindex="0" role="button" aria-label="Digit 4">4</button>
+        <button class="tt-digit" data-digit="5" tabindex="0" role="button" aria-label="Digit 5">5</button>
+        <button class="tt-digit" data-digit="6" tabindex="0" role="button" aria-label="Digit 6">6</button>
+        <button class="tt-digit" data-digit="7" tabindex="0" role="button" aria-label="Digit 7">7</button>
+        <button class="tt-digit" data-digit="8" tabindex="0" role="button" aria-label="Digit 8">8</button>
+        <button class="tt-digit" data-digit="9" tabindex="0" role="button" aria-label="Digit 9">9</button>
+        <button class="tt-btn tt-hold" id="btn-hold" tabindex="0" role="button" aria-label="Hold sub-page">HOLD</button>
+        <button class="tt-digit" data-digit="0" tabindex="0" role="button" aria-label="Digit 0">0</button>
+        <button class="tt-btn tt-reveal" id="btn-reveal" tabindex="0" role="button" aria-label="Reveal concealed text">REVEAL</button>
+      </div>
+      <div id="tt-fastext" aria-label="Fastext colour keys">
+        <button class="tt-fastext-key tt-fastext-red"    id="fastext-red"    tabindex="0" role="button" aria-label="Fastext red key">RED</button>
+        <button class="tt-fastext-key tt-fastext-green"  id="fastext-green"  tabindex="0" role="button" aria-label="Fastext green key">GREEN</button>
+        <button class="tt-fastext-key tt-fastext-yellow" id="fastext-yellow" tabindex="0" role="button" aria-label="Fastext yellow key">YELLOW</button>
+        <button class="tt-fastext-key tt-fastext-cyan"   id="fastext-cyan"   tabindex="0" role="button" aria-label="Fastext cyan key">CYAN</button>
+      </div>
+    </div>
+  </div>
+  <noscript>
+    <p>Teletext Live requires JavaScript. Please enable JavaScript in your browser to use this service.</p>
+  </noscript>
+  <script type="module" src="engine/main.js"></script>
+</body>
+</html>

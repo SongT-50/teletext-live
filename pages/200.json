@@ -1,0 +1,38 @@
+{
+  "page": 200,
+  "title": "WEATHER",
+  "source": "weather",
+  "refreshSeconds": 300,
+  "fastext": {
+    "red":    100,
+    "green":  null,
+    "yellow": 300,
+    "cyan":   400
+  },
+  "rows": [
+    { "fg": "white",   "bg": "black",  "cells": "P200  TELETEXT LIVE  200  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   WORLD WEATHER                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  City           Temp Condition         " },
+    { "fg": "white",  "bg": "black", "cells": "  -------------  ---- ------------------" },
+    { "fg": "green",   "bg": "black",  "cells": "  Seoul          {{Seoul_temp}} {{Seoul_condition}}" },
+    { "fg": "cyan",    "bg": "black",  "cells": "  London         {{London_temp}} {{London_condition}}" },
+    { "fg": "green",   "bg": "black",  "cells": "  New York       {{New York_temp}} {{New York_condition}}" },
+    { "fg": "cyan",    "bg": "black",  "cells": "  Tokyo          {{Tokyo_temp}} {{Tokyo_condition}}" },
+    { "fg": "green",   "bg": "black",  "cells": "  Sydney         {{Sydney_temp}} {{Sydney_condition}}" },
+    { "fg": "cyan",    "bg": "black",  "cells": "  Lagos          {{Lagos_temp}} {{Lagos_condition}}" },
+    { "fg": "green",   "bg": "black",  "cells": "  Sao Paulo      {{Sao Paulo_temp}} {{Sao Paulo_condition}}" },
+    { "fg": "cyan",    "bg": "black",  "cells": "  Mumbai         {{Mumbai_temp}} {{Mumbai_condition}}" },
+    { "fg": "green",   "bg": "black",  "cells": "  Cairo          {{Cairo_temp}} {{Cairo_condition}}" },
+    { "fg": "cyan",    "bg": "black",  "cells": "  Toronto        {{Toronto_temp}} {{Toronto_condition}}" },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "  ────────────────────────────────────  " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "white",   "bg": "black",  "cells": "                                        " },
+    { "fg": "green",   "bg": "black",  "cells": "  Source: api.open-meteo.com            " },
+    { "fg": "white",   "bg": "black",  "cells": "  Fetched: {{fetchTime}}                " },
+    { "fg": "black",   "bg": "black",  "cells": "                                        " }
+  ]
+}

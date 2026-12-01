@@ -1,0 +1,36 @@
+{
+  "page": 100,
+  "title": "INDEX",
+  "fastext": {
+    "red":    null,
+    "green":  101,
+    "yellow": 200,
+    "cyan":   300
+  },
+  "rows": [
+    { "fg": "white",  "bg": "black", "cells": "P100  TELETEXT LIVE  100  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   TELETEXT LIVE  INDEX                 " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  Page  Description                     " },
+    { "fg": "white",  "bg": "black", "cells": "  ----  --------------------------------" },
+    { "fg": "green",  "bg": "black", "cells": "   100  This index page                 " },
+    { "fg": "cyan",   "bg": "black", "cells": "   101  About & how to use              " },
+    { "fg": "green",  "bg": "black", "cells": "   200  World weather (10 cities)       " },
+    { "fg": "cyan",   "bg": "black", "cells": "   300  Earthquakes M4.5+ last 24h      " },
+    { "fg": "green",  "bg": "black", "cells": "   400  Currency rates vs USD & EUR     " },
+    { "fg": "cyan",   "bg": "black", "cells": "   500  ISS current position & map      " },
+    { "fg": "green",  "bg": "black", "cells": "   900  Meta / source viewer            " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "  --------------------------------------" },
+    { "fg": "white",  "bg": "black", "cells": "  Type three digits to navigate.        " },
+    { "fg": "white",  "bg": "black", "cells": "  Press h=HOLD  r=REVEAL  F1-F4=Fastext " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "  No ads. No tracking. No backend.      " },
+    { "fg": "white",  "bg": "black", "cells": "  github.com/SongT-50/teletext-live     " },
+    { "fg": "black",  "bg": "black", "cells": "                                        " }
+  ]
+}

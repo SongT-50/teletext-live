@@ -1,0 +1,289 @@
+/**
+ * renderer.js
+ * Turns a resolved page object into DOM grid cells.
+ *
+ * A "resolved page object" has exactly 24 row objects. Each row has:
+ *   { fg, bg, doubleHeight, cells }
+ * where `cells` is either:
+ *   - a 40-element array of cell objects: { ch, fg, bg, flash, conceal }
+ *   - a string (will be coerced to a cell array by this module)
+ */
+
+const VALID_COLOURS = new Set([
+  'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'
+]);
+
+const COLS = 40;
+const ROWS = 24;
+
+/**
+ * Validate and normalise a colour name.
+ * Falls back to the given default and warns if the name is unknown.
+ * @param {string} name
+ * @param {string} fallback
+ * @returns {string}
+ */
+function safeColour(name, fallback) {
+  if (VALID_COLOURS.has(name)) return name;
+  console.warn(`[renderer] Unknown colour "${name}", substituting "${fallback}"`);
+  return fallback;
+}
+
+/**
+ * Coerce a row's cells value into a 40-element cell array.
+ * Handles string, cell array (any length), or missing value.
+ *
+ * @param {string|Array} cells  - raw cells value
+ * @param {string} rowFg        - row-level foreground
+ * @param {string} rowBg        - row-level background
+ * @returns {Array}             - exactly 40 cell objects
+ */
+export function enforceRowCells(cells, rowFg = 'white', rowBg = 'black') {
+  const fg = safeColour(rowFg, 'white');
+  const bg = safeColour(rowBg, 'black');
+  let arr;
+
+  if (typeof cells === 'string') {
+    // Pad or truncate string to exactly COLS
+    const padded = cells.padEnd(COLS, ' ').slice(0, COLS);
+    arr = padded.split('').map(ch => ({ ch, fg, bg }));
+  } else if (Array.isArray(cells)) {
+    // Normalise each cell, then pad/truncate
+    arr = cells.slice(0, COLS).map(cell => ({
+      ch:     (typeof cell.ch === 'string' && cell.ch.length > 0) ? cell.ch : ' ',
+      fg:     safeColour(cell.fg ?? rowFg, 'white'),
+      bg:     safeColour(cell.bg ?? rowBg, 'black'),
+      flash:  cell.flash   === true,
+      conceal: cell.conceal === true,
+    }));
+    // Pad if short
+    while (arr.length < COLS) {
+      arr.push({ ch: ' ', fg, bg, flash: false, conceal: false });
+    }
+  } else {
+    // Fallback: empty row
+    arr = Array.from({ length: COLS }, () => ({ ch: ' ', fg, bg, flash: false, conceal: false }));
+  }
+
+  return arr;
+}
+
+/**
+ * Resolve data-binding placeholders in a string using a bindings map.
+ * {{key}} is replaced with bindings[key] ?? '????'.
+ * {{key|fmt}} — the format hint after | is currently unused by the renderer
+ * (formatting is the adapter's responsibility), but the placeholder is resolved.
+ *
+ * @param {string} template
+ * @param {Record<string,string>} bindings
+ * @returns {string}
+ */
+export function resolveTemplate(template, bindings) {
+  return template.replace(/\{\{([^}]+)\}\}/g, (_, expr) => {
+    const key = expr.split('|')[0].trim();
+    return Object.prototype.hasOwnProperty.call(bindings, key)
+      ? String(bindings[key])
+      : '????';
+  });
+}
+
+/**
+ * Resolve all bindings in a page object's rows.
+ * Returns a new page object where every row.cells is a 40-element cell array.
+ *
+ * @param {Object} page
+ * @param {Record<string,string>} bindings
+ * @returns {Object}
+ */
+export function resolveBindings(page, bindings = {}) {
+  const rows = (page.rows ?? []).map(row => {
+    let cells = row.cells ?? '';
+    if (typeof cells === 'string') {
+      cells = resolveTemplate(cells, bindings);
+    }
+    return {
+      fg:           row.fg ?? 'white',
+      bg:           row.bg ?? 'black',
+      doubleHeight: row.doubleHeight === true,
+      cells:        enforceRowCells(cells, row.fg ?? 'white', row.bg ?? 'black'),
+    };
+  });
+
+  // Pad to exactly ROWS rows
+  while (rows.length < ROWS) {
+    rows.push({
+      fg: 'white', bg: 'black', doubleHeight: false,
+      cells: enforceRowCells('', 'white', 'black'),
+    });
+  }
+
+  // If the page defines fastext links, replace row 23 with the fastext bar
+  if (page.fastext && rows.length >= ROWS) {
+    rows[ROWS - 1] = {
+      fg: 'white',
+      bg: 'black',
+      doubleHeight: false,
+      cells: buildFastextBar(page.fastext),
+    };
+  }
+
+  return { ...page, rows: rows.slice(0, ROWS) };
+}
+
+/**
+ * Module-level reveal state.
+ * When true, concealed cells render their actual character.
+ */
+let _revealActive = false;
+
+export function setReveal(active) {
+  _revealActive = active;
+}
+
+export function getReveal() {
+  return _revealActive;
+}
+
+/**
+ * Render a fully-resolved page object into the given grid DOM element.
+ *
+ * @param {Object} pageObj   - resolved page (24 rows, each with 40-cell array)
+ * @param {Element} gridEl   - the #tt-grid container
+ */
+export function renderPage(pageObj, gridEl) {
+  // Clear existing content
+  gridEl.innerHTML = '';
+
+  const rows = pageObj.rows ?? [];
+
+  for (let r = 0; r < ROWS; r++) {
+    const rowData = rows[r] ?? {
+      fg: 'white', bg: 'black', doubleHeight: false,
+      cells: enforceRowCells('', 'white', 'black'),
+    };
+
+    const rowEl = document.createElement('div');
+    rowEl.className = 'tt-row';
+    if (rowData.doubleHeight) {
+      rowEl.dataset.doubleHeight = 'true';
+    }
+
+    const cells = Array.isArray(rowData.cells)
+      ? rowData.cells
+      : enforceRowCells(rowData.cells, rowData.fg, rowData.bg);
+
+    for (let c = 0; c < COLS; c++) {
+      const cell = cells[c] ?? { ch: ' ', fg: 'white', bg: 'black', flash: false, conceal: false };
+
+      const span = document.createElement('span');
+      span.className = 'tt-cell';
+      span.dataset.fg = safeColour(cell.fg ?? rowData.fg ?? 'white', 'white');
+      span.dataset.bg = safeColour(cell.bg ?? rowData.bg ?? 'black', 'black');
+
+      if (cell.flash === true) {
+        span.dataset.flash = 'true';
+      }
+
+      const isConcealed = cell.conceal === true;
+      if (isConcealed) {
+        span.dataset.conceal = 'true';
+        span.textContent = _revealActive ? cell.ch : ' ';
+      } else {
+        span.textContent = cell.ch ?? ' ';
+      }
+
+      // Mark block graphics characters for styling
+      const cp = (cell.ch ?? ' ').codePointAt(0);
+      if ((cp >= 0x2580 && cp <= 0x259F) || cp === 0x2588) {
+        span.dataset.block = 'true';
+      }
+
+      rowEl.appendChild(span);
+    }
+
+    gridEl.appendChild(rowEl);
+  }
+}
+
+/**
+ * Update a single cell in the grid without re-rendering the whole page.
+ * Row and col are 0-indexed.
+ *
+ * @param {Element} gridEl
+ * @param {number}  row
+ * @param {number}  col
+ * @param {Object}  cell  { ch, fg, bg, flash, conceal }
+ */
+export function patchCell(gridEl, row, col, cell) {
+  const rowEl = gridEl.children[row];
+  if (!rowEl) return;
+  const span = rowEl.children[col];
+  if (!span) return;
+
+  if (cell.ch !== undefined) {
+    span.textContent = (cell.conceal === true && !_revealActive) ? ' ' : cell.ch;
+  }
+  if (cell.fg !== undefined) span.dataset.fg = safeColour(cell.fg, 'white');
+  if (cell.bg !== undefined) span.dataset.bg = safeColour(cell.bg, 'black');
+  if (cell.flash !== undefined) {
+    if (cell.flash) span.dataset.flash = 'true';
+    else delete span.dataset.flash;
+  }
+  if (cell.conceal !== undefined) {
+    if (cell.conceal) span.dataset.conceal = 'true';
+    else delete span.dataset.conceal;
+  }
+}
+
+/**
+ * Build the 40-char fastext bar string from a fastext links object.
+ * Layout: [RED NNN ][GREEN NNN][YELLOW NNN][CYAN NNN ]
+ * Each segment is 10 chars wide.
+ *
+ * Real teletext style: coloured text on a BLACK background (not coloured blocks).
+ * The colour keyword and page number appear in the key's colour; the fill spaces
+ * between segments are white on black.
+ *
+ * @param {{ red, green, yellow, cyan }} fastext
+ * @returns {Array} 40-element cell array
+ */
+export function buildFastextBar(fastext = {}) {
+  const COLOURS = ['red', 'green', 'yellow', 'cyan'];
+  const cells = [];
+
+  COLOURS.forEach(colour => {
+    const page = fastext[colour];
+    const label = page != null
+      ? `${colour.slice(0, 3).toUpperCase()} ${String(page).padStart(3, '0')} `.slice(0, 10)
+      : ' '.repeat(10);
+    for (let i = 0; i < 10; i++) {
+      // Coloured TEXT on black — authentic teletext Fastext style
+      cells.push({ ch: label[i] ?? ' ', fg: colour, bg: 'black' });
+    }
+  });
+
+  return cells;
+}
+
+/**
+ * Update the text of a contiguous run of cells in a single row.
+ * Used by clock.js and navigator.js for in-place header updates.
+ *
+ * @param {Element} gridEl
+ * @param {number}  row
+ * @param {number}  startCol
+ * @param {string}  text
+ * @param {string}  [fg]
+ * @param {string}  [bg]
+ */
+export function patchRowText(gridEl, row, startCol, text, fg, bg) {
+  const rowEl = gridEl.children[row];
+  if (!rowEl) return;
+  for (let i = 0; i < text.length; i++) {
+    const span = rowEl.children[startCol + i];
+    if (!span) break;
+    span.textContent = text[i];
+    if (fg) span.dataset.fg = safeColour(fg, 'white');
+    if (bg) span.dataset.bg = safeColour(bg, 'black');
+  }
+}
