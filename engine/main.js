@@ -10,6 +10,7 @@ import { initNavigator, setCurrentPage, updateFastextLinks, getRevealActive } fr
 import { startClock, buildHeaderRow } from './clock.js';
 import { readCache, writeCache } from './cache.js';
 import { initScaler } from './scaler.js';
+import { registerTimer, cancelAll as cancelAllTimers } from './timers.js';
 
 const COLS = 40;
 const ROWS = 24;
@@ -124,11 +125,8 @@ function buildSystemPage(pageNum, accentColour, textLines = [], errorRows = []) 
 let _currentPageNum = 100;
 let _currentPageDef = null;
 let _stopClock = null;
-let _refreshTimer = null;
-let _subPageTimer = null;
 let _subPageIndex = 0;
 let _gridEl = null;
-let _notFoundTimer = null;
 
 /**
  * Monotonically-increasing navigation token.
@@ -193,7 +191,7 @@ function boot() {
 // ── Navigation ─────────────────────────────────────────────────────────
 
 async function navigateTo(pageNum) {
-  clearTimers();
+  cancelAllTimers();
   _subPageIndex = 0;
 
   // Stamp this navigation so any in-flight async continuations from a previous
@@ -256,9 +254,9 @@ async function navigateTo(pageNum) {
   if (pageDef.refreshSeconds && pageDef.refreshSeconds > 0) {
     if (pageDef.page === 500 && pageDef.refreshSeconds === 5) {
       // ISS special: patch cells without full re-render flicker
-      _refreshTimer = setTimeout(() => issQuickRefresh(pageDef), pageDef.refreshSeconds * 1000);
+      registerTimer(setTimeout(() => issQuickRefresh(pageDef), pageDef.refreshSeconds * 1000));
     } else {
-      _refreshTimer = setTimeout(() => navigateTo(pageNum), pageDef.refreshSeconds * 1000);
+      registerTimer(setTimeout(() => navigateTo(pageNum), pageDef.refreshSeconds * 1000));
     }
   }
 }
@@ -269,14 +267,14 @@ async function navigateTo(pageNum) {
 function showNotFound(pageNum) {
   renderPage(buildNotFoundPage(pageNum), _gridEl);
   // Show "PAGE NNN NOT FOUND" in header for 2 s, then restore
-  _notFoundTimer = setTimeout(() => {
+  registerTimer(setTimeout(() => {
     if (_currentPageDef) {
       renderCurrentPage(_currentPageDef);
       setCurrentPage(_currentPageNum);
     }
     // Restore hash to current page
     window.location.hash = String(_currentPageNum);
-  }, 2000);
+  }, 2000));
 }
 
 /**
@@ -308,7 +306,7 @@ async function resolveAndRender(pageDef, navToken) {
     const cachedResult = { ...cachedEntry.payload, fetchTime: cachedEntry.timestamp, _cached: true };
     const cachedBindings = { ...( cachedResult.bindings ?? {}), _cacheIndicator: `CACHED ${cachedEntry.timestamp ?? ''}`.slice(0, 20) };
     if (cachedBindings.__rows__) {
-      renderWithSubPages(pageDef, cachedBindings, cachedResult.fetchTime);
+      renderWithSubPages(pageDef, cachedBindings, cachedResult.fetchTime, navToken);
     } else {
       const resolved = resolveBindings(pageDef, {
         ...cachedBindings,
@@ -353,7 +351,7 @@ async function resolveAndRender(pageDef, navToken) {
 
   // Handle __rows__ injection for sub-pages (earthquakes etc.)
   if (bindings.__rows__) {
-    renderWithSubPages(pageDef, bindings, sourceResult.fetchTime);
+    renderWithSubPages(pageDef, bindings, sourceResult.fetchTime, navToken);
   } else if (bindings.__mapRows__) {
     // Inject rich row objects from the ISS map (or any source that provides
     // __mapRows__ as a JSON array of row objects with per-cell flash support).
@@ -423,7 +421,7 @@ function renderWithMapRows(pageDef, bindings, fetchTime) {
 }
 
 
-function renderWithSubPages(pageDef, bindings, fetchTime) {
+function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
   let injectedRows;
   try {
     injectedRows = typeof bindings.__rows__ === 'string'
@@ -499,7 +497,7 @@ function renderWithSubPages(pageDef, bindings, fetchTime) {
 
   // Start rotation if more than one sub-page and not on HOLD
   if (subPages.length > 1) {
-    scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, bindings, fetchTime);
+    scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, bindings, fetchTime, navToken);
   }
 }
 
@@ -534,21 +532,23 @@ function renderSubPage(subPages, idx, pageDef, staticBefore, staticAfter, bindin
   }
 }
 
-function scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, bindings, fetchTime) {
+function scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, bindings, fetchTime, navToken) {
   const rotateSeconds = pageDef.subPageRotateSeconds ?? 10;
 
   function advance() {
+    // Discard if the user has navigated away since this timer was started.
+    if (navToken !== _navToken) return;
     // Check hold state dynamically
     if (window._ttHoldActive) {
-      _subPageTimer = setTimeout(advance, rotateSeconds * 1000);
+      registerTimer(setTimeout(advance, rotateSeconds * 1000));
       return;
     }
     _subPageIndex = (_subPageIndex + 1) % subPages.length;
     renderSubPage(subPages, _subPageIndex, pageDef, staticBefore, staticAfter, bindings, fetchTime);
-    _subPageTimer = setTimeout(advance, rotateSeconds * 1000);
+    registerTimer(setTimeout(advance, rotateSeconds * 1000));
   }
 
-  _subPageTimer = setTimeout(advance, rotateSeconds * 1000);
+  registerTimer(setTimeout(advance, rotateSeconds * 1000));
 }
 
 /**
@@ -644,12 +644,17 @@ function renderMetaPage(pageDef) {
  */
 async function issQuickRefresh(pageDef) {
   if (_currentPageNum !== 500) return; // navigated away
+  const token = _navToken; // capture before any await
 
   let sourceResult = null;
   try {
     const mod = await import('../sources/iss.js');
+    if (token !== _navToken) return; // navigated away while loading module
     sourceResult = await mod.fetch();
+    if (token !== _navToken) return; // navigated away while fetching data
   } catch (_) {}
+
+  if (token !== _navToken) return; // final guard
 
   if (sourceResult && !sourceResult.error) {
     writeCache('iss', sourceResult);
@@ -666,14 +671,10 @@ async function issQuickRefresh(pageDef) {
     }
   }
 
-  // Schedule next refresh
-  _refreshTimer = setTimeout(() => issQuickRefresh(pageDef), 5000);
-}
-
-function clearTimers() {
-  if (_refreshTimer)  { clearTimeout(_refreshTimer);  _refreshTimer  = null; }
-  if (_subPageTimer)  { clearTimeout(_subPageTimer);  _subPageTimer  = null; }
-  if (_notFoundTimer) { clearTimeout(_notFoundTimer); _notFoundTimer = null; }
+  // Schedule next refresh only if still on this page
+  if (token === _navToken) {
+    registerTimer(setTimeout(() => issQuickRefresh(pageDef), 5000));
+  }
 }
 
 // ── Entry point ────────────────────────────────────────────────────────

@@ -31,7 +31,7 @@
     { "fg": "white",   "bg": "black",  "cells": "   Data date: {{rateDate}}               " },
     { "fg": "white",   "bg": "black",  "cells": "                                        " },
     { "fg": "white",   "bg": "black",  "cells": "                                        " },
-    { "fg": "green",   "bg": "black",  "cells": "   Source: api.frankfurter.app          " },
+    { "fg": "green",   "bg": "black",  "cells": "   Source: api.frankfurter.dev          " },
     { "fg": "white",   "bg": "black",  "cells": "   Fetched: {{fetchTime}}               " },
     { "fg": "black",   "bg": "black",  "cells": "                                        " }
   ]

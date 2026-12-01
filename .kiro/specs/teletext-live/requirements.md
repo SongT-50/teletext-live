@@ -290,3 +290,29 @@ As a user, I want page 200 to load quickly because all 10 cities are fetched in 
 
 - WHEN `sources/weather.js` fetches weather data, THEN it makes exactly one HTTP request to Open-Meteo using comma-separated latitude and longitude lists.
 - WHEN the single response is received, THEN bindings are populated for all 10 cities.
+
+---
+
+## Bug fixes — round 3 (2026-12)
+
+**REQ-066** — Sub-page timer cancelled on navigation  
+As a user, I want navigating away from a sub-paged page to immediately stop that page's rotation timer so a previous page never overwrites the current one.
+
+- WHEN `navigateTo()` is called, THEN all page-scoped timers (sub-page rotation, auto-refresh, not-found revert) are cancelled before any new page load begins.
+- WHEN a sub-page rotation callback fires, THEN it checks the navigation token before rendering; if the token does not match, it discards the render and does not reschedule.
+- WHEN `resolveAndRender` calls `renderWithSubPages` for cached data and then again for fresh data, THEN the timer started for the cached render is superseded by the fresh-data timer, so at most one rotation timer is live at any time.
+- A pure `engine/timers.js` module exports `registerTimer(id)`, `cancelAll()`, and `timerCount()`; all page-scoped `setTimeout` calls go through `registerTimer` and are cancelled by `cancelAll()` on navigation.
+
+**REQ-067** — Page 500 legend and page 400 source URL  
+As a user, I want the on-screen text to accurately describe what I see.
+
+- WHEN page 500 renders, THEN the legend row reads "World Map (flashing block = ISS)" (40 chars), not "* = ISS position".
+- WHEN page 400 renders, THEN the source row reads "Source: api.frankfurter.dev", not "api.frankfurter.app".
+- WHEN either row is rendered, THEN it is exactly 40 characters wide.
+
+**REQ-068** — Magnitude colours preserved on cached sub-pages  
+As a user, I want earthquake rows to keep their magnitude-based colours (red/yellow/cyan) even when rotating to a sub-page that was rendered from cache.
+
+- WHEN a sub-paged source renders from cache and then refreshes, THEN every sub-page retains the magnitude colour encoded in `__rows__` row objects.
+- WHEN the rotation timer advances from sub-page 1/2 to 2/2, THEN rows on sub-page 2 are still coloured by magnitude, not all cyan.
+- The fix requires that the timer closure captures the `subPages` array built from the full (coloured) `__rows__` payload, not a stale fallback.

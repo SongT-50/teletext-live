@@ -145,3 +145,13 @@ T-27..T-31 (final polish, need everything above)
 - [x] **T-44** Fix ISS world map and marker (REQ-064): rewrite `BASE_MAP` in `sources/iss.js` with improved continent outlines. Export `latLonToCell()` as a pure function. Change ISS marker to U+2588 (█), fg white, bg red, flash true — always wins over any map character. Add tests: lat=0/lon=0 → (row 5, col 20); boundary lon ±180 → cols 0/39; marker colour/flash assertions. _(REQ-064, REQ-045)_
 
 - [x] **T-45** Confirm weather batch request (REQ-065): verify `sources/weather.js` already makes exactly one Open-Meteo request with comma-separated lat/lon lists (no change needed). Add a test asserting `globalThis.fetch` is called exactly once. _(REQ-065, REQ-042)_
+
+---
+
+## Phase 10 — Bug-fix pass round 3 (2026-12)
+
+- [x] **T-46** Fix sub-page timer leak on navigation (REQ-066): create `engine/timers.js` exporting `registerTimer(id)`, `cancelAll()`, `timerCount()`. Replace all page-scoped `setTimeout` calls in `engine/main.js` with `registerTimer(setTimeout(...))`. Call `cancelAll()` at the start of `navigateTo()`. Pass the nav token into `renderWithSubPages` and `scheduleSubPageRotation`; the rotation `advance` callback checks `navToken !== _navToken` before rendering or rescheduling. _(REQ-066)_
+
+- [x] **T-47** Fix page 500 legend and page 400 source URL (REQ-067): change `pages/500.json` row 8 `cells` from "World Map  (* = ISS position)" to "World Map (flashing block = ISS)" (padded to 40 chars). Change `pages/400.json` row 21 `cells` from "Source: api.frankfurter.app" to "Source: api.frankfurter.dev" (padded to 40 chars). Run `validate-pages.mjs` to confirm both files remain 40 × 24. _(REQ-067)_
+
+- [x] **T-48** Fix magnitude colours on cached sub-pages (REQ-068): pass the current nav token to `renderWithSubPages` from both the cache pre-render path and the fresh-data path in `resolveAndRender`. Because each `scheduleSubPageRotation` call now carries its own nav token, the timer started for the cached render is implicitly superseded when the fresh-data render starts its own timer with the same (still-valid) token. Add tests: (a) timer module unit tests (registerTimer, cancelAll, timerCount); (b) assert that sub-page 2/2 rows retain fg colours after a cache→refresh cycle. _(REQ-068, REQ-062)_

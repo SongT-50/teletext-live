@@ -18,7 +18,7 @@
     { "fg": "yellow", "bg": "black", "cells": "   Altitude : {{alt}}                   " },
     { "fg": "yellow", "bg": "black", "cells": "   Velocity : {{vel}}                   " },
     { "fg": "white",  "bg": "black", "cells": "                                        " },
-    { "fg": "cyan",   "bg": "black", "cells": "   World Map  (* = ISS position)        " },
+    { "fg": "cyan",   "bg": "black", "cells": "   World Map (flashing block = ISS)     " },
     { "fg": "white",  "bg": "black", "cells": "   -------------------------------------" },
     { "fg": "green",  "bg": "black", "cells": "{{mapRow0}}" },
     { "fg": "green",  "bg": "black", "cells": "{{mapRow1}}" },
