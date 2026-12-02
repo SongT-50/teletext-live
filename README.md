@@ -109,7 +109,7 @@ Start a session with the agent:
 kiro-cli chat --v3 --agent teletext-dev
 ```
 
-**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is local to your machine and is not committed (see `.gitignore`). The IDE hooks are prompts run by the IDE agent and do not write to this log.
+**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is tracked in the repo. The IDE hooks are prompts run by the IDE agent and do not write to this log.
 ## Hackathon
 
 Built for **Kiroween 2026 — Resurrection**: bringing a dead technology back to life to solve a modern problem.
