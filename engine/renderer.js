@@ -55,6 +55,8 @@ export function enforceRowCells(cells, rowFg = 'white', rowBg = 'black') {
       bg:     safeColour(cell.bg ?? rowBg, 'black'),
       flash:  cell.flash   === true,
       conceal: cell.conceal === true,
+      // Decorative cells (static noise) are hidden from assistive technology.
+      ...(cell.decor === true ? { decor: true } : {}),
     }));
     // Pad if short
     while (arr.length < COLS) {
@@ -214,6 +216,8 @@ export function renderPage(pageObj, gridEl) {
       if (cell.flash === true) {
         span.dataset.flash = 'true';
       }
+
+      if (cell.decor === true) span.setAttribute('aria-hidden', 'true');
 
       const isConcealed = cell.conceal === true;
       if (isConcealed) {

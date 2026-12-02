@@ -1,6 +1,8 @@
 /**
  * engine/lost.js
- * "The Lost Broadcast" game state. Pure module: no DOM, no timers, no imports.
+ * "The Lost Broadcast" game state. Pure module: no DOM, no imports. The only
+ * timer is the per-source timeout in loadBulletinSources(), and its timer
+ * functions are injectable.
  *
  * State machine:  LOCKED -> TUNING -> RESTORING -> RESTORED
  *   LOCKED     fewer than four fragments collected
@@ -59,42 +61,50 @@ export function fragmentForPage(page) {
  * @param {() => Storage|undefined} [provider]
  */
 export function createSafeStorage(provider = () => globalThis.localStorage) {
-  const memory = new Map();
+  // Reading and writing are independent: a full or write-protected storage can
+  // still hold progress that must be loaded (REQ-096).
+  const memory = new Map(); // session writes; `null` marks a removal that could not be stored
   let backing = null;
+  let writable = false;
   try {
     const s = provider();
     if (s) {
-      const probe = '__ttl_probe__';
-      s.setItem(probe, '1');
-      s.removeItem(probe);
       backing = s;
+      try {
+        const probe = '__ttl_probe__';
+        s.setItem(probe, '1');
+        s.removeItem(probe);
+        writable = true;
+      } catch (_) {
+        writable = false;
+      }
     }
   } catch (_) {
     backing = null;
   }
 
   return {
-    get persistent() { return backing !== null; },
+    get persistent() { return writable; },
     getItem(key) {
+      if (memory.has(key)) return memory.get(key);
       if (backing) {
         try {
           const v = backing.getItem(key);
           if (v !== null && v !== undefined) return v;
-        } catch (_) { /* fall through to memory */ }
+        } catch (_) { /* unreadable: treat as empty */ }
       }
-      return memory.has(key) ? memory.get(key) : null;
+      return null;
     },
     setItem(key, value) {
-      memory.set(key, String(value));
-      if (backing) {
-        try { backing.setItem(key, String(value)); } catch (_) { /* memory copy kept */ }
-      }
+      const v = String(value);
+      memory.set(key, v);
+      if (!backing) return;
+      try { backing.setItem(key, v); writable = true; } catch (_) { writable = false; }
     },
     removeItem(key) {
-      memory.delete(key);
-      if (backing) {
-        try { backing.removeItem(key); } catch (_) { /* ignore */ }
-      }
+      memory.set(key, null);
+      if (!backing) return;
+      try { backing.removeItem(key); memory.delete(key); } catch (_) { /* tombstone kept */ }
     },
   };
 }
@@ -277,29 +287,64 @@ export function restoreFrameRows(frame, totalFrames, rows = 22, rng = Math.rando
 
 export const BULLETIN_SOURCES = Object.freeze(['weather', 'earthquakes', 'currency', 'iss']);
 
+export const BULLETIN_TIMEOUT_MS = 6000;
+
 /**
- * Load all bulletin sources. A failing source falls back to the cache, then null.
+ * Load all bulletin sources independently. Each source has its own timeout; a
+ * failing or stalled source falls back to the cache, then to null.
  * @param {{ fetchSource: (name:string)=>Promise<Object>,
  *           readCache?: (name:string)=>({payload:Object,timestamp:string}|null),
- *           writeCache?: (name:string, payload:Object)=>void }} deps
+ *           writeCache?: (name:string, payload:Object)=>void,
+ *           timeoutMs?: number,
+ *           setTimer?: (fn:Function, ms:number)=>*,
+ *           clearTimer?: (id:*)=>void,
+ *           onSource?: (name:string, result:Object|null)=>void }} deps
+ *        `onSource` is called as each source settles, so callers can draw lines
+ *        one by one. The timer functions are injectable so the caller can make
+ *        them page-scoped.
  * @returns {Promise<Record<string, Object|null>>}
  */
-export async function loadBulletinSources({ fetchSource, readCache = () => null, writeCache = () => {} }) {
-  const entries = await Promise.all(BULLETIN_SOURCES.map(async name => {
+export async function loadBulletinSources({
+  fetchSource, readCache = () => null, writeCache = () => {},
+  timeoutMs = BULLETIN_TIMEOUT_MS,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = id => clearTimeout(id),
+  onSource = () => {},
+}) {
+  const withTimeout = promise => new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimer(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('timeout'));
+    }, timeoutMs);
+    Promise.resolve(promise).then(
+      v => { if (!settled) { settled = true; clearTimer(timer); resolve(v); } },
+      e => { if (!settled) { settled = true; clearTimer(timer); reject(e); } },
+    );
+  });
+
+  const loadOne = async name => {
+    let result = null;
     try {
-      const res = await fetchSource(name);
+      const res = await withTimeout(fetchSource(name));
       if (res && !res.error && res.bindings) {
-        writeCache(name, res);
-        return [name, res];
+        try { writeCache(name, res); } catch (_) { /* cache is best effort */ }
+        result = res;
       }
-    } catch (_) { /* fall through to cache */ }
-    const cached = readCache(name);
-    if (cached && cached.payload && cached.payload.bindings) {
-      return [name, { ...cached.payload, fetchTime: cached.timestamp, _cached: true }];
+    } catch (_) { /* timeout or failure: fall through to cache */ }
+    if (!result) {
+      let cached = null;
+      try { cached = readCache(name); } catch (_) { cached = null; }
+      if (cached && cached.payload && cached.payload.bindings) {
+        result = { ...cached.payload, fetchTime: cached.timestamp, _cached: true };
+      }
     }
-    return [name, null];
-  }));
-  return Object.fromEntries(entries);
+    try { onSource(name, result); } catch (_) { /* a drawing error must not break loading */ }
+    return [name, result];
+  };
+
+  return Object.fromEntries(await Promise.all(BULLETIN_SOURCES.map(loadOne)));
 }
 
 function clip(text, width = 40) {
@@ -359,13 +404,16 @@ function issLine(res) {
 
 /**
  * Compose the four summary lines. Each failing source yields its own
- * fallback text and never affects the other lines.
+ * fallback text and never affects the other lines. Sources listed in
+ * `pending` have not answered yet: they show "..." and do not count as failed.
  * @param {Record<string, Object|null>} results
+ * @param {string[]} [pending]
  * @returns {{ weather:string, earthquakes:string, currency:string, iss:string,
  *             fetchTime:string|null, failed:string[] }}
  */
-export function composeBulletin(results = {}) {
+export function composeBulletin(results = {}, pending = []) {
   const make = (name, fn, fallback) => {
+    if (pending.includes(name)) return '...';
     let line = null;
     try { line = fn(results[name]); } catch (_) { line = null; }
     return line ? clip(line, 38) : fallback;
@@ -380,7 +428,7 @@ export function composeBulletin(results = {}) {
     weather: 'Weather: no signal', earthquakes: 'Earthquakes: no signal',
     currency: 'Currency: no signal', iss: 'ISS: no signal',
   };
-  const failed = BULLETIN_SOURCES.filter(n => lines[n] === fallbacks[n]);
+  const failed = BULLETIN_SOURCES.filter(n => !pending.includes(n) && lines[n] === fallbacks[n]);
   const times = BULLETIN_SOURCES
     .map(n => results[n]?.fetchTime)
     .filter(t => typeof t === 'string')

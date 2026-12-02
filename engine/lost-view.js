@@ -9,7 +9,7 @@
  */
 
 import {
-  STATE, FRAGMENTS, FRAGMENT_COUNT,
+  STATE, FRAGMENTS, FRAGMENT_COUNT, BULLETIN_SOURCES,
   staticRowCells, restoreFrameRows, composeBulletin,
 } from './lost.js';
 import { buildHeaderRow } from './clock.js';
@@ -41,12 +41,28 @@ export function formatStamp(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** Index-page (100) row for the hidden channel. 40 chars. */
+/**
+ * Index-page (100) row for the hidden channel: 40 cells.
+ * Locked: cyan "P777" and dots with a magenta "NO SIGNAL". Dark blue on black
+ * was nearly invisible, so the quiet look comes from the short, dotted text.
+ */
 export function indexLostRow(state) {
   if (state === STATE.RESTORED) {
     return textRow('  P777 LAST BULLETIN ... ON AIR', 'yellow');
   }
-  return textRow('  P777 ......... NO SIGNAL', 'blue');
+  const text = '  P777 ......... NO SIGNAL'.padEnd(COLS, ' ');
+  const signalAt = text.indexOf('NO SIGNAL');
+  const cells = [...text].map((ch, i) => ({
+    ch,
+    fg: i >= signalAt && i < signalAt + 'NO SIGNAL'.length ? 'magenta' : 'cyan',
+    bg: 'black',
+  }));
+  return { fg: 'cyan', bg: 'black', cells };
+}
+
+/** Mark static-noise cells so the renderer hides them from assistive technology. */
+function decorate(cells) {
+  return cells.map(c => ({ ...c, decor: true }));
 }
 
 /**
@@ -64,7 +80,7 @@ export function overlayCells(noiseCells, text, { fg = 'white', bg = 'black', fla
 
 /** Fresh array of 22 noise rows (cell arrays). */
 export function makeNoise(rng = Math.random, density = 1) {
-  return Array.from({ length: BODY_ROWS }, () => staticRowCells(rng, density));
+  return Array.from({ length: BODY_ROWS }, () => decorate(staticRowCells(rng, density)));
 }
 
 /**
@@ -76,7 +92,7 @@ export function makeNoise(rng = Math.random, density = 1) {
 export function composeNoisePage(page, noise, lines, fastext, header = buildHeaderRow(page)) {
   const rows = [textRow(header)];
   for (let r = 1; r <= BODY_ROWS; r++) {
-    const cells = noise[r - 1] ?? staticRowCells(() => 0.99, 0);
+    const cells = noise[r - 1] ?? decorate(staticRowCells(() => 0.99, 0));
     const line = lines.find(l => l.row === r);
     rows.push({
       fg: 'blue', bg: 'black',
@@ -204,7 +220,7 @@ export function fastextFor(mode) {
  * @param {(fn:Function|null) => void} [deps.setCapture] digit capture hook
  * @param {(id:*) => *} deps.registerTimer
  * @param {(id:*) => void} [deps.releaseTimer]
- * @param {() => Promise<Object>} deps.loadSources
+ * @param {(opts:{onSource:Function}) => Promise<Object>} deps.loadSources  calls onSource(name, result) as each source settles
  * @param {() => number} [deps.rng]
  * @param {() => boolean} [deps.reducedMotion]
  */
@@ -222,6 +238,7 @@ export function createLostView({
   let frame = 0;
   let bulletin = null;
   let loadedGen = -1;     // generation in which `bulletin` was last loaded
+  let lastResults = null; // raw per-source results of the last finished load
 
   const alive = g => g === gen && isCurrent();
 
@@ -247,7 +264,7 @@ export function createLostView({
     } else if (mode === 'restoring') {
       const swept = restoreFrameRows(frame, RESTORE_FRAMES, BODY_ROWS, rng);
       const n = swept.map(t => [...t].map(ch => ({
-        ch, fg: 'blue', bg: 'black',
+        ch, fg: 'blue', bg: 'black', decor: true,
       })));
       const pct = Math.round((frame / RESTORE_FRAMES) * 100);
       present(composeNoisePage(777, n, [
@@ -331,9 +348,21 @@ export function createLostView({
   }
 
   async function loadBulletin(g) {
+    // Lines fill in as each source answers. On a refresh the old lines stay
+    // until their own source answers; on the first load they show "...".
+    const partial = lastResults ? { ...lastResults } : {};
+    const pending = new Set(lastResults ? [] : BULLETIN_SOURCES);
+    const onSource = (name, res) => {
+      if (!alive(g)) return;
+      partial[name] = res;
+      pending.delete(name);
+      bulletin = composeBulletin(partial, [...pending]);
+      if (mode === 'restored') draw();
+    };
     let results = {};
-    try { results = await loadSources(); } catch (_) { results = {}; }
+    try { results = await loadSources({ onSource }); } catch (_) { results = {}; }
     if (!alive(g)) return;
+    lastResults = results;
     bulletin = composeBulletin(results);
     loadedGen = g;
     if (mode === 'restored') {
@@ -357,6 +386,7 @@ export function createLostView({
       if (page === 778) {
         game.reset();
         bulletin = null;
+        lastResults = null;
         mode = 'reset';
         draw();
         announce('Signal reset. Progress cleared. Find the fragments again with Reveal.');

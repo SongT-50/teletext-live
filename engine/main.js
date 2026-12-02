@@ -138,6 +138,27 @@ let _gridEl = null;
  */
 let _navToken = 0;
 
+/**
+ * Token of the navigation whose page definition is currently in `_currentPageDef`.
+ * While `_loadedToken !== _navToken` a navigation is in progress and the stored
+ * definition belongs to a page that is being left.
+ */
+let _loadedToken = 0;
+
+/**
+ * Which page definition a REVEAL toggle may re-render. Returns null while a
+ * navigation is in progress (REQ-092): the definition on hand belongs to the
+ * page being left, and re-rendering it, or restarting the lost view for it,
+ * would revive a page the user has already left.
+ * @param {Object|null} pageDef
+ * @param {number} loadedToken
+ * @param {number} navToken
+ * @returns {Object|null}
+ */
+function revealRerenderTarget(pageDef, loadedToken, navToken) {
+  return pageDef && loadedToken === navToken ? pageDef : null;
+}
+
 // ── The Lost Broadcast (hidden second mode) ────────────────────────────
 
 let _lostGame = null;
@@ -162,10 +183,16 @@ function initLostBroadcast() {
     setCapture: setDigitCapture,
     registerTimer,
     releaseTimer,
-    loadSources: () => loadBulletinSources({
+    loadSources: ({ onSource } = {}) => loadBulletinSources({
       fetchSource: async name => (await import(`../sources/${name}.js`)).fetch(),
       readCache,
       writeCache,
+      onSource,
+      setTimer: (fn, ms) => {
+        const id = registerTimer(setTimeout(() => { releaseTimer(id); fn(); }, ms));
+        return id;
+      },
+      clearTimer: id => { clearTimeout(id); releaseTimer(id); },
     }),
     reducedMotion: () =>
       typeof window.matchMedia === 'function' &&
@@ -209,10 +236,10 @@ function boot() {
   window.addEventListener('navigate', e => navigateTo(e.detail.page));
   window.addEventListener('reveal-change', e => {
     setReveal(e.detail.active);
-    if (_currentPageDef) {
-      // Re-render current page with updated reveal state
-      renderCurrentPage(_currentPageDef);
-    }
+    // Re-render only a settled page. While a navigation is in progress the
+    // stored definition belongs to the page being left (REQ-092).
+    const target = revealRerenderTarget(_currentPageDef, _loadedToken, _navToken);
+    if (target) renderCurrentPage(target);
   });
 
   // Listen for hold-change to update header indicator
@@ -280,6 +307,7 @@ async function navigateTo(pageNum) {
 
   _currentPageNum = pageNum;
   _currentPageDef = pageDef;
+  _loadedToken = myToken;
   setCurrentPage(pageNum);
 
   // Page 100: the hidden channel's index line reflects the game state.
@@ -332,6 +360,7 @@ function showNotFound(pageNum) {
   // Show "PAGE NNN NOT FOUND" in header for 2 s, then restore
   registerTimer(setTimeout(() => {
     if (_currentPageDef) {
+      _loadedToken = _navToken; // the previous page is on screen again
       renderCurrentPage(_currentPageDef);
       setCurrentPage(_currentPageNum);
     }
@@ -768,4 +797,5 @@ export {
   buildNotFoundPage,
   buildErrorPage,
   buildFormatErrorPage,
+  revealRerenderTarget,
 };

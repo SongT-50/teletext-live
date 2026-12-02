@@ -1,9 +1,0 @@
-{
-  "name": "validate-pages",
-  "description": "Validates a page JSON file against the schema and 40×24 invariant whenever a file under pages/ is saved.",
-  "event": "file_saved",
-  "filters": {
-    "path_pattern": "pages/[0-9][0-9][0-9]\\.json$"
-  },
-  "prompt": "A file under pages/ was just saved: {{file_path}}\n\nRead the file and validate it against the page schema defined in .kiro/specs/teletext-live/design.md.\n\nSpecifically check:\n1. The file is valid JSON.\n2. Required fields are present: `page` (integer 100–999), `title` (string ≤ 20 chars), `rows` (array).\n3. `rows` contains exactly 24 entries.\n4. Every row has a `cells` field.\n5. Where `cells` is a plain string, its display length (after resolving any `{{binding}}` placeholders as 1-char stand-ins) is ≤ 40 characters. If it is shorter the renderer will pad it, which is acceptable; flag it as a warning if it is longer than 40.\n6. Where `cells` is an array, its length is exactly 40.\n7. `fg` and `bg` values, if present on rows or cell objects, are one of: black, red, green, yellow, blue, magenta, cyan, white.\n8. `fastext` values, if present, are integers 100–999 or null.\n9. The `page` number in the filename matches the `page` field value (e.g. pages/300.json must have `\"page\": 300`).\n\nIf any violation is found, fix it directly in the file and explain what was changed. If the file is valid, respond with a one-line confirmation: \"✓ {{file_path}} passes schema and 40×24 validation.\""
-}

@@ -1,0 +1,15 @@
+{
+    "version":  "v1",
+    "hooks":  [
+                  {
+                      "name":  "validate-pages",
+                      "description":  "Validates a page JSON file against the schema and 40×24 invariant whenever a file under pages/ is saved.",
+                      "trigger":  "PostFileSave",
+                      "matcher":  "pages/[0-9][0-9][0-9]\\.json$",
+                      "action":  {
+                                     "type":  "agent",
+                                     "prompt":  "A file under pages/ was just saved (the most recent file the agent wrote; it matches pages/NNN.json).\n\nRead it and validate it against the page schema defined in .kiro/specs/teletext-live/design.md.\n\nCheck:\n1. The file is valid JSON.\n2. Required fields are present: page (integer 100-999), title (string, at most 20 chars), rows (array).\n3. rows contains exactly 24 entries.\n4. Every row has a cells field.\n5. Where cells is a plain string, its display length (resolving any {{binding}} placeholder as 1 char) is at most 40. Shorter is fine, the renderer pads it. Longer is a warning.\n6. Where cells is an array, its length is exactly 40.\n7. fg and bg values, if present, are one of: black, red, green, yellow, blue, magenta, cyan, white.\n8. fastext values, if present, are integers 100-999 or null.\n9. The page number in the filename matches the page field (pages/300.json must have \"page\": 300).\n\nIf any violation is found, fix it in the file and explain the change. If the file is valid, reply with one line: \"\u003cfile\u003e passes schema and 40x24 validation.\""
+                                 }
+                  }
+              ]
+}

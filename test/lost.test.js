@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,8 +22,9 @@ import {
   createLostView, indexLostRow, buildBulletinPage, buildResetPage, composeNoisePage,
   lockedLines, tuningLines, makeNoise, formatStamp, NOISE_INTERVAL_MS,
 } from '../engine/lost-view.js';
-import { resolveBindings, applyFragment } from '../engine/renderer.js';
+import { resolveBindings, applyFragment, renderPage } from '../engine/renderer.js';
 import { registerTimer, releaseTimer, cancelAll, timerCount } from '../engine/timers.js';
+import { revealRerenderTarget } from '../engine/main.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -84,6 +85,11 @@ function makeView(game, opts = {}) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** Text of a row whose cells are a string or an array of cell objects. */
+function rowTextOf(row) {
+  return typeof row.cells === 'string' ? row.cells : row.cells.map(c => c.ch).join('');
+}
 
 // ── Single source of truth for the code ────────────────────────────────
 
@@ -414,18 +420,16 @@ test('REQ-081: restored page shows SIGNAL RESTORED, local restore time and 24 x 
 
 // ── Index and about pages ──────────────────────────────────────────────
 
-test('REQ-082: page 100 line is dim before solving and bright after', () => {
+test('REQ-082: page 100 line says NO SIGNAL before solving and ON AIR after', () => {
   const locked = indexLostRow(STATE.LOCKED);
   const restored = indexLostRow(STATE.RESTORED);
-  assert.equal(locked.cells.length, 40);
-  assert.equal(restored.cells.length, 40);
-  assert.ok(locked.cells.includes('P777') && locked.cells.includes('NO SIGNAL'));
-  assert.ok(restored.cells.includes('LAST BULLETIN') && restored.cells.includes('ON AIR'));
-  assert.equal(locked.fg, 'blue');
+  assert.equal(rowTextOf(locked).length, 40);
+  assert.equal(rowTextOf(restored).length, 40);
+  assert.ok(rowTextOf(locked).includes('P777') && rowTextOf(locked).includes('NO SIGNAL'));
+  assert.ok(rowTextOf(restored).includes('LAST BULLETIN') && rowTextOf(restored).includes('ON AIR'));
   assert.equal(restored.fg, 'yellow');
   const page100 = JSON.parse(readFileSync(join(ROOT, 'pages', '100.json'), 'utf8'));
   assert.ok(page100.rows[page100.lostLine].cells.includes('P777 ......... NO SIGNAL'));
-  assert.equal(page100.rows[page100.lostLine].fg, 'blue');
 });
 
 test('REQ-083: page 101 hints at REVEAL without spoiling the code', () => {
@@ -642,4 +646,330 @@ test('REQ-091: lost.js has no DOM access and no imports', () => {
   const src = readFileSync(join(ROOT, 'engine', 'lost.js'), 'utf8');
   assert.ok(!/\b(document|window|navigator)\./.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
   assert.ok(!/^\s*import\s/m.test(src));
+});
+
+// ══ Review round 1 (2026-12-03) ════════════════════════════════════════
+
+// ── REQ-092 / REQ-093: navigation away from 777 ────────────────────────
+
+function tuningView() {
+  cancelAll();
+  const { game } = gameWith(PAGES);
+  const made = makeView(game, { reducedMotion: () => true });
+  made.view.show(777, () => true);
+  assert.equal(made.view.getMode(), 'tuning');
+  return { game, ...made };
+}
+
+test('REQ-092: revealRerenderTarget only returns a page that belongs to the current navigation', () => {
+  const def = { page: 777, view: 'lost' };
+  assert.equal(revealRerenderTarget(def, 5, 6), null, 'old page while a newer navigation loads');
+  assert.equal(revealRerenderTarget(def, 6, 6), def, 'settled page');
+  assert.equal(revealRerenderTarget(null, 6, 6), null, 'nothing loaded');
+});
+
+test('REQ-092: RED then REVEAL while 100 loads does not restart the 777 view or capture digits', () => {
+  const { view, calls } = tuningView();
+  const loadedToken = 1;
+  let navToken = 1;
+  const def = { page: 777, view: 'lost' };
+
+  // RED: navigateTo(100) starts. cancelAll() then leave() run before any await.
+  navToken += 1;
+  cancelAll();
+  view.leave();
+  assert.equal(calls.capture.at(-1), null, 'capture released as soon as navigation starts');
+
+  // REVEAL pressed while 100 is still loading: main.js asks the seam what to re-render.
+  const target = revealRerenderTarget(def, loadedToken, navToken);
+  if (target) view.show(777, () => loadedToken === navToken); // the old, buggy path
+  assert.equal(view.getMode(), null, 'view was not restarted');
+  assert.equal(calls.capture.at(-1), null, 'no digit capture installed');
+  assert.equal(timerCount(), 0, 'no static timer started');
+
+  // The user types 2, 0, 0: the capture is gone, so the digits reach page entry.
+  const handled = calls.capture.at(-1) ? calls.capture.at(-1)('2') : false;
+  assert.equal(handled, false);
+  assert.equal(view.getInput(), '');
+  cancelAll();
+});
+
+test('REQ-093: leave() clears digit capture and a later refresh() draws nothing', () => {
+  const { view, calls, renders } = tuningView();
+  assert.equal(typeof calls.capture.at(-1), 'function', 'capture installed while tuning');
+  view.leave();
+  assert.equal(calls.capture.at(-1), null);
+  const before = renders.length;
+  view.refresh();
+  assert.equal(renders.length, before, 'refresh after leave must not draw');
+  assert.equal(view.handleDigit('2'), false, 'a stale capture does not swallow digits');
+  cancelAll();
+});
+
+test('REQ-092: main.js reveal handler and not-found revert use the settled-token check', () => {
+  const main = readFileSync(join(ROOT, 'engine', 'main.js'), 'utf8');
+  const handler = main.match(/addEventListener\('reveal-change'[\s\S]*?\n  \}\);/)?.[0] ?? '';
+  assert.match(handler, /revealRerenderTarget\(/, 'reveal-change must go through the seam');
+  assert.match(handler, /_loadedToken/);
+  assert.match(main, /_loadedToken\s*=\s*myToken/, 'navigateTo marks the page settled');
+  assert.match(main, /_loadedToken\s*=\s*_navToken/, 'not-found revert marks the page settled');
+});
+
+// ── REQ-094 / REQ-095: bulletin resilience ─────────────────────────────
+
+const hang = () => new Promise(() => {});
+
+test('REQ-094: a stalled source times out to cache, the other three are not held up', async () => {
+  const cache = new Map([['weather', { payload: GOOD.weather, timestamp: '2026-01-01T00:00:00Z' }]]);
+  const order = [];
+  const t0 = Date.now();
+  const res = await loadBulletinSources({
+    fetchSource: async name => (name === 'weather' ? hang() : GOOD[name]),
+    readCache: n => cache.get(n) ?? null,
+    timeoutMs: 40,
+    onSource: name => order.push(name),
+  });
+  assert.ok(Date.now() - t0 < 1000);
+  assert.equal(res.weather._cached, true, 'weather fell back to cache');
+  assert.equal(res.weather.fetchTime, '2026-01-01T00:00:00Z');
+  assert.ok(res.earthquakes && res.currency && res.iss);
+  assert.equal(order.at(-1), 'weather', 'the three healthy sources were reported first');
+  assert.equal(order.length, 4);
+});
+
+test('REQ-094: a stalled source without a cache becomes null; a late answer is ignored; timers are cleared', async () => {
+  let started = 0;
+  let cleared = 0;
+  let resolveLate;
+  const res = await loadBulletinSources({
+    fetchSource: name => (name === 'iss'
+      ? new Promise(r => { resolveLate = () => r(GOOD.iss); })
+      : Promise.resolve(GOOD[name])),
+    timeoutMs: 20,
+    setTimer: (fn, ms) => { started += 1; return setTimeout(fn, ms); },
+    clearTimer: id => { cleared += 1; clearTimeout(id); },
+  });
+  assert.equal(res.iss, null);
+  assert.equal(composeBulletin(res).iss, 'ISS: no signal');
+  resolveLate();
+  await sleep(10);
+  assert.equal(res.iss, null, 'late answer does not change the result');
+  assert.equal(started, 4);
+  assert.equal(cleared, 3, 'timers of sources that answered in time are cleared');
+});
+
+test('REQ-095: composeBulletin shows "..." only for pending sources and never counts them as failed', () => {
+  const b = composeBulletin({ weather: GOOD.weather }, ['earthquakes', 'currency', 'iss']);
+  assert.equal(b.weather, 'Warm Lagos 33C  Cold New York -12C');
+  assert.equal(b.earthquakes, '...');
+  assert.equal(b.currency, '...');
+  assert.equal(b.iss, '...');
+  assert.deepEqual(b.failed, []);
+  const mixed = composeBulletin({ weather: null }, ['iss']);
+  assert.equal(mixed.weather, 'Weather: no signal');
+  assert.deepEqual(mixed.failed, ['weather', 'earthquakes', 'currency']);
+  assert.equal(composeBulletin(GOOD).failed.length, 0, 'two-argument default is unchanged');
+});
+
+test('REQ-095: LAST BULLETIN lines fill in independently while another source is still loading', async () => {
+  cancelAll();
+  const { game } = gameWith(PAGES);
+  game.submitCode(CODE);
+  game.finishRestore();
+  let push;
+  let finish;
+  const { view, renders } = makeView(game, {
+    reducedMotion: () => true,
+    loadSources: ({ onSource } = {}) => {
+      push = onSource;
+      return new Promise(r => { finish = r; });
+    },
+  });
+  view.show(777, () => true);
+  const lastText = () => renders.at(-1).rows.map(rowTextOf);
+  assert.ok(lastText().some(t => t.includes('  ...')), 'everything pending at first');
+  assert.equal(typeof push, 'function', 'view passes onSource to loadSources');
+
+  push('weather', GOOD.weather);
+  push('currency', GOOD.currency);
+  let text = lastText();
+  assert.ok(text.some(t => t.includes('Warm Lagos')), 'weather line filled in');
+  assert.ok(text.some(t => t.includes('1 USD = 0.9200 EUR')), 'currency line filled in');
+  assert.ok(text.some(t => t.trim() === '...'), 'quake and ISS lines still pending');
+  assert.ok(!text.some(t => t.includes('no signal')), 'pending is not shown as failed');
+  for (const p of renders) assert.equal(p.rows.length, 24);
+
+  finish({ weather: GOOD.weather, currency: GOOD.currency, earthquakes: null, iss: null });
+  await sleep(10);
+  text = lastText();
+  assert.ok(text.some(t => t.includes('Earthquakes: no signal')));
+  assert.ok(text.some(t => t.includes('ISS: no signal')));
+  assert.ok(text.some(t => t.includes('Warm Lagos')));
+  view.leave();
+  cancelAll();
+});
+
+test('REQ-094: main.js registers bulletin timeout timers with timers.js', () => {
+  const main = readFileSync(join(ROOT, 'engine', 'main.js'), 'utf8');
+  assert.match(main, /setTimer:[\s\S]{0,160}registerTimer\(setTimeout/);
+  assert.match(main, /clearTimer:/);
+});
+
+// ── REQ-096: storage read independent of write ─────────────────────────
+
+test('REQ-096: saved progress loads even when every write throws', () => {
+  const raw = serialise({ collected: PAGES, restoredAt: '2026-01-01T00:00:00.000Z' });
+  const full = {
+    getItem: k => (k === STORAGE_KEY ? raw : null),
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem() { throw new Error('SecurityError'); },
+  };
+  const storage = createSafeStorage(() => full);
+  assert.equal(storage.getItem(STORAGE_KEY), raw);
+  assert.equal(storage.persistent, false, 'writes are not persistent');
+  const game = createLostGame({ storage });
+  assert.equal(game.getState(), STATE.RESTORED, 'a RESTORED game must not load as LOCKED');
+  assert.equal(game.getRestoredAt(), '2026-01-01T00:00:00.000Z');
+  game.reset();
+  assert.equal(game.getState(), STATE.LOCKED);
+  assert.equal(createLostGame({ storage }).getState(), STATE.LOCKED, 'removal hides the stored value');
+});
+
+test('REQ-096: a write that failed is kept in memory and wins over the older stored value', () => {
+  const raw = serialise({ collected: [200], restoredAt: null });
+  const full = {
+    getItem: k => (k === STORAGE_KEY ? raw : null),
+    setItem() { throw new Error('QuotaExceededError'); },
+    removeItem() {},
+  };
+  const storage = createSafeStorage(() => full);
+  const game = createLostGame({ storage });
+  assert.deepEqual(game.progress().collected, [200]);
+  assert.equal(game.collect(300, true), true);
+  assert.deepEqual(createLostGame({ storage }).progress().collected, [200, 300]);
+});
+
+test('REQ-096: a throwing getItem is tolerated and a working storage still persists', () => {
+  const broken = { getItem() { throw new Error('x'); }, setItem() {}, removeItem() {} };
+  const storage = createSafeStorage(() => broken);
+  assert.equal(storage.getItem('k'), null);
+  storage.setItem('k', 'v');
+  assert.equal(storage.getItem('k'), 'v');
+});
+
+// ── REQ-097: noise is aria-hidden ──────────────────────────────────────
+
+class FakeEl {
+  constructor() { this.className = ''; this.dataset = {}; this.textContent = ''; this.children = []; this.attrs = {}; }
+  appendChild(c) { this.children.push(c); }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+}
+
+function renderToFake(pageObj) {
+  globalThis.document = { createElement: () => new FakeEl() };
+  const grid = new FakeEl();
+  Object.defineProperty(grid, 'innerHTML', { set() { grid.children = []; }, get() { return ''; } });
+  renderPage(resolveBindings(pageObj, {}), grid);
+  return grid;
+}
+
+test('REQ-097: static cells are aria-hidden, panel text and the code prompt are not', () => {
+  const { game } = gameWith(PAGES);
+  const { view, renders } = makeView(game, { reducedMotion: () => true });
+  view.show(777, () => true);
+  assert.equal(view.getMode(), 'tuning');
+  const page = renders.at(-1);
+  const grid = renderToFake(page);
+  assert.equal(grid.children.length, 24);
+
+  // Row 12 holds the CODE prompt at panel columns 2..37; its static margin is cols 0,1,38,39.
+  const codeRow = grid.children[12];
+  assert.equal(codeRow.children.length, 40);
+  for (let c = 2; c < 38; c++) {
+    assert.equal(codeRow.children[c].attrs['aria-hidden'], undefined, `panel cell ${c} must stay exposed`);
+  }
+  for (const c of [0, 1, 38, 39]) {
+    assert.equal(codeRow.children[c].attrs['aria-hidden'], 'true', `noise cell ${c} must be hidden`);
+  }
+  // A body row with no panel text is noise only.
+  const noiseRow = grid.children[2];
+  assert.ok(noiseRow.children.every(s => s.attrs['aria-hidden'] === 'true'));
+  // Header and Fastext rows stay exposed.
+  for (const r of [0, 23]) {
+    assert.ok(grid.children[r].children.every(s => s.attrs['aria-hidden'] === undefined), `row ${r}`);
+  }
+  // The code prompt text is still there for a screen reader.
+  assert.ok(codeRow.children.map(s => s.textContent).join('').includes('CODE ['));
+  view.leave();
+  cancelAll();
+});
+
+test('REQ-097: noise-only pages are aria-hidden in the body and normal pages carry no flag', () => {
+  const sweep = composeNoisePage(777, makeNoise(seeded(3)), [], { red: 100 });
+  const grid = renderToFake(sweep);
+  assert.ok(grid.children[5].children.every(s => s.attrs['aria-hidden'] === 'true'));
+  const normal = renderToFake({ page: 100, rows: [{ fg: 'white', bg: 'black', cells: 'hello' }] });
+  for (const row of normal.children) {
+    assert.ok(row.children.every(s => s.attrs['aria-hidden'] === undefined));
+  }
+});
+
+// ── REQ-098: readable index line ───────────────────────────────────────
+
+test('REQ-098: locked P777 line uses cyan dots and a magenta NO SIGNAL, never blue on black', () => {
+  const row = indexLostRow(STATE.LOCKED);
+  assert.equal(row.cells.length, 40);
+  assert.equal(rowTextOf(row).trimEnd(), '  P777 ......... NO SIGNAL');
+  const at = word => row.cells[rowTextOf(row).indexOf(word)];
+  assert.equal(at('P777').fg, 'cyan');
+  assert.equal(at('.').fg, 'cyan');
+  assert.equal(at('NO SIGNAL').fg, 'magenta');
+  for (const cell of row.cells) {
+    assert.ok(['cyan', 'magenta', 'white', 'black'].includes(cell.fg), cell.fg);
+    assert.ok(!(cell.fg === 'blue' && cell.bg === 'black'));
+  }
+  const page100 = JSON.parse(readFileSync(join(ROOT, 'pages', '100.json'), 'utf8'));
+  const line = page100.rows[page100.lostLine];
+  assert.equal(line.cells.length, 40);
+  assert.notEqual(line.fg, 'blue');
+  // Still a full 40 x 24 page once resolved.
+  assertGrid({ ...page100, rows: page100.rows.map((r, i) => (i === page100.lostLine ? row : r)) });
+});
+
+// ── REQ-099 / REQ-100 / REQ-101: documentation ─────────────────────────
+
+test('REQ-099: README judges note says every live page must be shown once with REVEAL on', () => {
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const judges = readme.split(/^## /m).find(s => s.startsWith('For judges')) ?? '';
+  assert.match(judges, /LOCKED/);
+  assert.match(judges, /never captures digits/i);
+  assert.match(judges, /each of (the four live pages|200, 300, 400 and 500)/i);
+  assert.match(judges, /once with REVEAL on/i);
+  assert.ok(!/To skip the hunt/i.test(judges), 'the misleading skip claim is gone');
+});
+
+test('REQ-100: structure steering lists every top-level engine, test, tools and agent file', () => {
+  const steer = readFileSync(join(ROOT, '.kiro', 'steering', 'structure.md'), 'utf8');
+  for (const name of ['scaler.js', 'timers.js', 'fixes-round2.test.js', 'fixes-round3.test.js', 'tools/', 'hooks/', 'agents/', 'teletext-dev.json']) {
+    assert.ok(steer.includes(name), name);
+  }
+  for (const dir of ['engine', 'test', 'sources', 'pages']) {
+    const files = readdirSync(join(ROOT, dir)).filter(f => /\.(js|json|sh)$/.test(f));
+    for (const f of files) assert.ok(steer.includes(f), `structure.md must mention ${dir}/${f}`);
+  }
+});
+
+test('REQ-101: requirement counts stated in README and both requirements.md match the IDs defined', () => {
+  const count = file => {
+    const text = readFileSync(join(ROOT, '.kiro', 'specs', file, 'requirements.md'), 'utf8');
+    return new Set([...text.matchAll(/^\*\*REQ-(\d+)\*\*/gm)].map(m => m[1])).size;
+  };
+  const base = count('teletext-live');
+  const lost = count('lost-broadcast');
+  const first = n => readFileSync(join(ROOT, '.kiro', 'specs', n, 'requirements.md'), 'utf8').split('\n').slice(0, 12).join('\n');
+  assert.match(first('teletext-live'), new RegExp(`\\b${base} requirements`));
+  assert.match(first('lost-broadcast'), new RegExp(`\\b${lost} requirements`));
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8').split('\n').slice(0, 12).join('\n');
+  assert.match(readme, new RegExp(`\\b${base + lost} requirements`));
+  assert.match(readme, /gaps/i);
 });

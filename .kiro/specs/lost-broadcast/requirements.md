@@ -2,6 +2,8 @@
 
 Requirement IDs continue from `.kiro/specs/teletext-live/requirements.md` (last used: REQ-068). Each user story uses EARS acceptance criteria format.
 
+**Count: this file defines 33 requirements** (REQ-069 to REQ-101, no gaps). The base spec defines 44 more, and its numbering has gaps: 77 in total. A REQ number is an identifier, not a count.
+
 The Lost Broadcast is a hidden second mode. Behind the live data pages sits a dead channel (page 777). The visitor brings it back by collecting four concealed fragments with REVEAL, typing the four-digit restore code, and watching the signal return as a live "last bulletin". It fits the Kiroween "Resurrection" category: the visitor personally resurrects a broadcast.
 
 All rules from the product and tech steering files still apply: no backend, no build step, no dependencies, every page exactly 40 × 24, eight-colour palette.
@@ -174,3 +176,73 @@ As a screen-reader user, I want each state announced.
 - `index.html` contains a visually hidden `aria-live="polite"` region (`#tt-live`); the game announces state changes, fragment collection, digit entry, wrong codes and the restored bulletin there.
 - Hidden channel text is always spelled out (FOUND/HIDDEN, NO SIGNAL, NO CARRIER); colour is never the only signal. Flashing uses the existing flash rate.
 - No inline scripts, no new dependencies, no build step.
+
+---
+
+## Review round 1 (2026-12-03)
+
+An independent code review and a mock judging pass found the issues below. Each requirement has a regression test, except REQ-099 to REQ-101 which are documentation and are checked by static assertions.
+
+**REQ-092** - A reveal re-render never restarts a page that is being left  
+As a visitor, I want REVEAL pressed while a page is loading to leave the loading state alone.
+
+- WHILE a navigation is in progress (the page definition on screen belongs to an older navigation token than the current one), THEN a REVEAL toggle updates the reveal state but does not re-render, and never calls `show()` on the lost view.
+- WHEN a "page not found" notice reverts to the previous page, THEN that page is marked settled again so later REVEAL toggles re-render it.
+- Regression: on page 777 in TUNING, press RED (go to 100), press REVEAL while 100 loads, type `200`. The digits go to the three-digit page entry, P777 is not redrawn, and the hash stays on the page being loaded.
+
+**REQ-093** - Digit capture is released when navigation away starts  
+As a visitor, I want the keypad back the moment I leave page 777.
+
+- WHEN `navigateTo()` starts, THEN the lost view's digit capture is cleared before any await, so digits typed while the next page loads are never consumed as restore-code digits.
+- `refresh()` on a view that has been left draws nothing and installs no capture.
+
+**REQ-094** - Per-source timeout and fallback in the bulletin  
+As a visitor, I want one stalled API not to hold up the other three.
+
+- Each bulletin source has its own timeout (default 6 s). WHEN a source does not answer in time, THEN that source falls back to its cached payload, then to `null` (the per-line fallback text).
+- The timeout timer is injectable, cleared as soon as the source settles, and registered with `engine/timers.js` by `main.js` so navigation cancels it.
+- A late answer after the timeout is ignored.
+
+**REQ-095** - Bulletin lines fill in independently  
+As a visitor, I want each LAST BULLETIN line to appear as soon as its own source is ready.
+
+- `loadBulletinSources()` accepts `onSource(name, result)` and calls it as each source settles.
+- `composeBulletin(results, pending)` shows "..." only for the sources listed in `pending`; pending sources never count as failed.
+- WHILE the bulletin refreshes, THEN lines that already have data keep it until their own source answers.
+- The page stays exactly 24 × 40 at every step.
+
+**REQ-096** - Reading saved progress does not depend on writing  
+As a visitor with full storage, I want my saved progress to load.
+
+- WHEN storage can be read but a write throws (for example quota exceeded), THEN `createSafeStorage()` still reads the saved value, so a RESTORED game loads as RESTORED.
+- Failed writes fall back to memory; a value written in the session takes precedence over an older stored value that could not be overwritten, and a removal that could not be stored hides the stored value.
+- No call throws.
+
+**REQ-097** - Noise cells are hidden from assistive technology  
+As a screen-reader user, I want hundreds of changing static cells not to appear in the accessibility tree.
+
+- Cells that only carry static noise are marked `decor: true` by `lost-view.js` and rendered with `aria-hidden="true"` by `renderer.js`; the flag survives `enforceRowCells()`.
+- Panel text (SIGNAL FOUND, FRAGMENTS n/4, the code prompt, NO CARRIER) is not marked and stays readable.
+- Normal pages are unchanged: no cell outside the lost view carries the flag.
+
+**REQ-098** - The locked index line is readable  
+As a visitor, I want to see the P777 line on page 100.
+
+- WHEN the game is not RESTORED, THEN the line shows "P777 ......... NO SIGNAL" with the dots and "P777" in cyan and "NO SIGNAL" in magenta (eight-colour palette only), no cell blue on black.
+- The line stays 40 cells, keeps the words, and `pages/100.json` carries the same line with a readable colour.
+
+**REQ-099** - README "For judges" states the real rule  
+As a judge, I want to know that knowing the code does not skip the hunt.
+
+- The README says that the LOCKED state never captures digits, so each of pages 200, 300, 400 and 500 must be shown once with REVEAL on before the code works on page 777.
+
+**REQ-100** - Structure steering matches the tree  
+As a maintainer, I want `.kiro/steering/structure.md` to describe the real repository.
+
+- It lists `engine/scaler.js`, `engine/timers.js`, `test/fixes-round2.test.js`, `test/fixes-round3.test.js`, `tools/` (with `tools/hooks/`) and `.kiro/agents/`, and every other file in the tree.
+
+**REQ-101** - Requirement counts are stated  
+As a reader, I want to know how many requirements exist so that "REQ-0xx" is not read as a count.
+
+- `README.md` and each `requirements.md` state the number of requirement IDs actually defined and say that the numbering has gaps.
+- Defined counts: teletext-live 44 (IDs run to REQ-068 with 24 unused), lost-broadcast 33 (REQ-069 to REQ-101, no gaps), 77 in total.

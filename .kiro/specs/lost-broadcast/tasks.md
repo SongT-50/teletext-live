@@ -50,3 +50,38 @@ Tasks continue from `.kiro/specs/teletext-live/tasks.md` (last used: T-48). They
 
 - [x] **T-64** Run `node tools/validate-pages.mjs` and the full `node --test` command including `test/lost.test.js`; all existing tests must still pass. _(REQ-001, REQ-070)_  
   _Done 2026-12-03 (run by the maintainer; an earlier session had been blocked by a shell that could not start processes). `node tools/validate-pages.mjs`: all 9 page files valid. `node --test test/*.test.js test/grid-invariant.js`: 109 tests, 109 pass, 0 fail._
+
+---
+
+## Review round 1 (2026-12-03)
+
+Order per item: failing test, then fix. Tests go in `test/lost.test.js` unless noted.
+
+- [x] **T-65** Add this section to `requirements.md` and `tasks.md`. _(REQ-092 – REQ-101)_
+
+- [x] **T-66** Write failing tests for the navigation bug: reveal during navigation does not re-render or call `show()`, a settled page still re-renders, `leave()` clears capture, `refresh()` after `leave()` draws nothing, and `main.js` wiring uses the seam. _(REQ-092, REQ-093)_
+
+- [x] **T-67** `engine/main.js`: track `_loadedToken`; export `revealRerenderTarget()`; the `reveal-change` handler re-renders only a settled page; the not-found revert marks the page settled. _(REQ-092, REQ-093)_
+
+- [x] **T-68** Write failing tests for the bulletin: a stalled source times out to cache then fallback, other lines fill in at once, `onSource` fires per source, `composeBulletin` pending lines, view fills lines independently. _(REQ-094, REQ-095)_
+
+- [x] **T-69** `engine/lost.js`, `engine/lost-view.js`, `engine/main.js`: per-source timeout with injectable timer, `onSource`, `pending` in `composeBulletin`, progressive drawing; `main.js` registers the timeout timers. _(REQ-094, REQ-095)_
+
+- [x] **T-70** Write failing tests for storage: readable but write-throwing storage loads RESTORED; session writes win over unwritable stored values; removal hides stored value. _(REQ-096)_
+
+- [x] **T-71** `engine/lost.js`: split read and write handling in `createSafeStorage()`. _(REQ-096)_
+
+- [x] **T-72** Write failing tests for `aria-hidden` on noise cells (`test/lost.test.js`, renderer shim). _(REQ-097)_
+
+- [x] **T-73** `engine/renderer.js` and `engine/lost-view.js`: `decor` flag, `aria-hidden="true"`; panel text unmarked. _(REQ-097)_
+
+- [x] **T-74** Write the failing test for the readable index line, then change `indexLostRow()` and `pages/100.json`. _(REQ-098)_
+
+- [x] **T-75** `README.md`: "For judges" states that every live page must be shown once with REVEAL on. _(REQ-099)_
+
+- [x] **T-76** `.kiro/steering/structure.md`: bring in line with the real tree. _(REQ-100)_
+
+- [x] **T-77** State the defined-requirement counts in `README.md` and both `requirements.md` files. _(REQ-101)_
+
+- [x] **T-78** Run `node tools/validate-pages.mjs` and the full `node --test` command; record the result here. _(REQ-092 – REQ-101)_
+  _Done 2026-12-03. `node tools/validate-pages.mjs`: all 9 page files valid. `node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js test/fixes-round3.test.js test/lost.test.js`: 127 tests, 127 pass, 0 fail. The main.js navigation fix is covered by the `revealRerenderTarget` seam, a view-level scenario and wiring assertions; there is no browser-level test._

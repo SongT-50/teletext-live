@@ -2,6 +2,8 @@
 
 Teletext Live resurrects 1980s broadcast teletext (Ceefax/Oracle style) as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
+**77 requirements are defined** (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`). The REQ numbering has gaps, so the highest number (REQ-101) is not the count.
+
 ## Running locally
 
 ```bash
@@ -44,7 +46,9 @@ Then open `http://localhost:8080` (or the port your server reports).
 
 Page 777 is a hidden channel showing animated static. Each live page (200, 300, 400, 500) hides one concealed fragment. Press REVEAL (`r`) on each page to see it. Then open 777 and type the four fragment digits in order. The static clears and the page becomes a live "last bulletin" built from all four sources.
 
-Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, `500`, then `777`, and type the code. To skip the hunt, the code is defined in `engine/lost.js` (`FRAGMENTS`). To replay, open page 778 (or press GREEN on the restored page). Progress is stored in `localStorage` under `ttl.lost.v1`.
+Knowing the code does not skip the hunt. While the channel is LOCKED, page 777 never captures digits. Each of the four live pages (200, 300, 400 and 500) must be shown once with REVEAL on; after that the channel is tuned and the code works.
+
+Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, `500`, then `777`, and type the code. The code is defined in `engine/lost.js` (`FRAGMENTS`). To replay, open page 778 (or press GREEN on the restored page). Progress is stored in `localStorage` under `ttl.lost.v1`.
 
 ## Adding a new page
 
@@ -87,7 +91,7 @@ No external test framework is required — uses Node's built-in `node:test`.
 
 Two sets of hooks automate checks while working on this repo with Kiro.
 
-**Kiro IDE hooks** (`.kiro/hooks/*.kiro.hook`, run on file save):
+**Kiro IDE hooks** (`.kiro/hooks/<id>.json`, trigger `PostFileSave`, action type `agent`). These three are written in the documented v1 hook format (<https://kiro.dev/docs/hooks/>) but **have not been fired**: this project was built with the Kiro CLI, not the IDE, so there is no evidence they work. Only the CLI agent hooks below have a firing record.
 
 | Hook | Fires when | What it does |
 |------|------------|--------------|
@@ -109,7 +113,7 @@ Start a session with the agent:
 kiro-cli chat --v3 --agent teletext-dev
 ```
 
-**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is tracked in the repo. The IDE hooks are prompts run by the IDE agent and do not write to this log.
+**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
 ## Hackathon
 
 Built for **Kiroween 2026 — Resurrection**: bringing a dead technology back to life to solve a modern problem.

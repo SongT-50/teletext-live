@@ -2,6 +2,8 @@
 
 Requirement IDs: REQ-NNN. Each user story uses EARS acceptance criteria format.
 
+**Count: this file defines 44 requirements.** The IDs run from REQ-001 to REQ-068 but the numbering has gaps (24 numbers are unused), so a number is an identifier, not a count. The Lost Broadcast adds 33 more in `.kiro/specs/lost-broadcast/requirements.md`: 77 in total.
+
 ---
 
 ## Grid and rendering
