@@ -17,6 +17,16 @@ The user sees a 40-column × 24-row character grid styled with the eight-colour 
 | 400  | Currency rates vs USD and EUR (Frankfurter API / ECB data) |
 | 500  | ISS current position on a block-graphics world map |
 | 900  | Meta — the page's own source definition rendered on-screen |
+| 777  | The Lost Broadcast — a hidden dead channel (animated static) that the visitor restores into a live "last bulletin" built from all four sources |
+| 778  | Reset signal — clears Lost Broadcast progress so it can be replayed |
+
+## The Lost Broadcast
+
+A hidden second mode that fits the Resurrection theme: the visitor personally resurrects a broadcast. Pages 200, 300, 400 and 500 each hide one concealed fragment, uncovered with REVEAL. Collecting all four gives the restore code, typed on page 777. The static clears and 777 becomes a live bulletin. Progress lives in `localStorage` (`ttl.lost.v1`). Page 100 carries one dim line, "P777 ......... NO SIGNAL".
+
+- The code and fragments are defined only in `engine/lost.js`; `tools/validate-pages.mjs` fails if any page disagrees.
+- No new network calls before the game is solved; afterwards it reuses the existing source adapters and cache.
+- Pages 777 and 778 are still exactly 40 × 24 and use only the eight-colour palette. 778 is static and carries no data source.
 
 ## Non-negotiable rules
 

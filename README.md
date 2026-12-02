@@ -37,6 +37,14 @@ Then open `http://localhost:8080` (or the port your server reports).
 | 400 | Currency rates vs USD & EUR | [Frankfurter / ECB](https://www.frankfurter.dev/) |
 | 500 | ISS current position on map | [Where The ISS At](https://wheretheiss.at/) |
 | 900 | Meta — JSON source of last page | Engine |
+| 777 | The Lost Broadcast — a dead channel. Find the four fragments with REVEAL to bring it back | All four sources, once restored |
+| 778 | Reset signal — clears Lost Broadcast progress so you can replay it | Static |
+
+## For judges: The Lost Broadcast
+
+Page 777 is a hidden channel showing animated static. Each live page (200, 300, 400, 500) hides one concealed fragment. Press REVEAL (`r`) on each page to see it. Then open 777 and type the four fragment digits in order. The static clears and the page becomes a live "last bulletin" built from all four sources.
+
+Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, `500`, then `777`, and type the code. To skip the hunt, the code is defined in `engine/lost.js` (`FRAGMENTS`). To replay, open page 778 (or press GREEN on the restored page). Progress is stored in `localStorage` under `ttl.lost.v1`.
 
 ## Adding a new page
 
@@ -51,7 +59,7 @@ Then open `http://localhost:8080` (or the port your server reports).
 4. Run the validator and tests:
    ```bash
    node tools/validate-pages.mjs
-   node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js
+   node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js test/fixes-round3.test.js test/lost.test.js
    ```
 
 ## Project layout
@@ -59,22 +67,49 @@ Then open `http://localhost:8080` (or the port your server reports).
 ```
 index.html          Entry point
 style.css           Teletext palette, grid, animations
-engine/             Core engine (renderer, navigator, clock, cache, main)
+engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view)
 pages/              One JSON file per page
 sources/            One ES module per live data source
 test/               Node --test tests (no install required)
-tools/              validate-pages.mjs — schema + 40×24 checker
+tools/              validate-pages.mjs — schema + 40×24 checker; hooks/ has the Kiro CLI hook scripts
 ```
 
 ## Tests
 
 ```bash
-node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js
+node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js test/fixes-round3.test.js test/lost.test.js
 node tools/validate-pages.mjs
 ```
 
 No external test framework is required — uses Node's built-in `node:test`.
 
+## Kiro hooks
+
+Two sets of hooks automate checks while working on this repo with Kiro.
+
+**Kiro IDE hooks** (`.kiro/hooks/*.kiro.hook`, run on file save):
+
+| Hook | Fires when | What it does |
+|------|------------|--------------|
+| `validate-pages` | a `pages/NNN.json` file is saved | Checks the page against the schema and the 40 × 24 invariant and fixes violations |
+| `run-tests-on-engine-save` | a `.js` file under `engine/`, `sources/` or `test/` is saved | Runs the `node --test` suite and fixes failures |
+| `spec-sync-on-task-change` | a `tasks.md` under `.kiro/specs/` is saved | Checks that every `[x]` task has matching code or tests and REQ cross-references, and reports drift without editing |
+
+**Kiro CLI agent hooks** (`.kiro/agents/teletext-dev.json`, scripts in `tools/hooks/`, Node only, no dependencies):
+
+| Hook | Trigger | What it does |
+|------|---------|--------------|
+| `session-context` | `SessionStart` | Prints the git branch, `git status --short` and the number of unchecked tasks in `.kiro/specs/*/tasks.md` |
+| `check-after-write` | `PostToolUse`, matcher `write` | If the written path is under `pages/`, runs `node tools/validate-pages.mjs`. If it is under `engine/`, `sources/` or `test/`, runs the node tests. A failure prints the output tail to the agent and a warning to the user. Other paths are skipped |
+| `turn-summary` | `Stop` | Runs the validator and the full tests once and prints a one-line summary. It never forces another turn, so a failure is reported but cannot cause a loop |
+
+Start a session with the agent:
+
+```bash
+kiro-cli chat --v3 --agent teletext-dev
+```
+
+**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is local to your machine and is not committed (see `.gitignore`). The IDE hooks are prompts run by the IDE agent and do not write to this log.
 ## Hackathon
 
 Built for **Kiroween 2026 — Resurrection**: bringing a dead technology back to life to solve a modern problem.

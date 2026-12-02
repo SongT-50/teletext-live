@@ -20,10 +20,13 @@
 
 import { readdir, readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PAGES_DIR = join(__dirname, '..', 'pages');
+const { FRAGMENTS, CODE, fragmentText } = await import(
+  pathToFileURL(join(__dirname, '..', 'engine', 'lost.js')).href
+);
 
 const VALID_COLOURS = new Set([
   'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'
@@ -101,6 +104,71 @@ function validatePage(filename, json) {
   return errors;
 }
 
+/**
+ * Cross-check "The Lost Broadcast" fragments against engine/lost.js (the single
+ * source of truth for the restore code) and the hidden-channel pages.
+ * @param {Map<number, Object>} pages  parsed page JSON keyed by page number
+ * @returns {string[]} error messages
+ */
+function validateLost(pages) {
+  const errors = [];
+  const defined = new Set(FRAGMENTS.map(f => f.page));
+
+  if (!/^\d{4}$/.test(CODE)) errors.push(`lost.js CODE must be 4 digits, got "${CODE}"`);
+  const idx = FRAGMENTS.map(f => f.index).sort((a, b) => a - b).join(',');
+  if (idx !== '1,2,3,4') errors.push(`lost.js fragment indexes must be 1,2,3,4, got ${idx}`);
+
+  for (const def of FRAGMENTS) {
+    const label = `${def.page}.json`;
+    const page = pages.get(def.page);
+    const fr = page?.fragment;
+    if (!fr) { errors.push(`${label}: missing "fragment" (lost.js defines one for page ${def.page})`); continue; }
+    if (fr.index !== def.index) errors.push(`${label}: fragment.index ${fr.index} != lost.js ${def.index}`);
+    if (fr.row !== def.row) errors.push(`${label}: fragment.row ${fr.row} != lost.js ${def.row}`);
+    if (fr.col !== def.col) errors.push(`${label}: fragment.col ${fr.col} != lost.js ${def.col}`);
+    const expected = fragmentText(def);
+    if (fr.text !== expected) errors.push(`${label}: fragment.text "${fr.text}" != lost.js "${expected}"`);
+
+    // Placement: inside the grid, on a static blank stretch (no live data overlap).
+    if (!Number.isInteger(fr.row) || fr.row < 1 || fr.row > 22) {
+      errors.push(`${label}: fragment.row must be 1..22`);
+      continue;
+    }
+    const len = typeof fr.text === 'string' ? [...fr.text].length : 0;
+    if (!Number.isInteger(fr.col) || fr.col < 0 || fr.col + len > COLS) {
+      errors.push(`${label}: fragment does not fit in ${COLS} columns (col ${fr.col}, ${len} chars)`);
+      continue;
+    }
+    const cells = page.rows?.[fr.row]?.cells;
+    if (typeof cells !== 'string' || containsBinding(cells)) {
+      errors.push(`${label}: fragment row ${fr.row} must be a static string row (no bindings)`);
+    } else if (cells.slice(fr.col, fr.col + len).trim() !== '') {
+      errors.push(`${label}: fragment overlaps text on row ${fr.row}`);
+    }
+  }
+
+  for (const [num, page] of pages) {
+    if (page.fragment && !defined.has(num)) {
+      errors.push(`${num}.json: has a "fragment" but lost.js defines none for page ${num}`);
+    }
+  }
+
+  for (const num of [777, 778]) {
+    const page = pages.get(num);
+    if (!page) errors.push(`${num}.json: missing`);
+    else if (page.view !== 'lost') errors.push(`${num}.json: "view" must be "lost"`);
+  }
+
+  const idxPage = pages.get(100);
+  if (!idxPage || !Number.isInteger(idxPage.lostLine) || idxPage.lostLine < 1 || idxPage.lostLine > 22) {
+    errors.push('100.json: "lostLine" must be a row number 1..22');
+  } else if (!/P777/.test(String(idxPage.rows?.[idxPage.lostLine]?.cells ?? ''))) {
+    errors.push(`100.json: row ${idxPage.lostLine} must contain the P777 line`);
+  }
+
+  return errors;
+}
+
 async function main() {
   let files;
   try {
@@ -117,6 +185,7 @@ async function main() {
   }
 
   let totalErrors = 0;
+  const parsedPages = new Map();
 
   for (const filename of jsonFiles.sort()) {
     const filepath = join(PAGES_DIR, filename);
@@ -139,6 +208,7 @@ async function main() {
     }
 
     const errors = validatePage(filename, json);
+    if (typeof json?.page === 'number') parsedPages.set(json.page, json);
     if (errors.length === 0) {
       console.log(`${filename}: OK (page ${json.page}, ${json.rows.length} rows)`);
     } else {
@@ -146,6 +216,10 @@ async function main() {
       totalErrors += errors.length;
     }
   }
+
+  const lostErrors = validateLost(parsedPages);
+  lostErrors.forEach(e => console.error(`lost-broadcast: ERROR — ${e}`));
+  totalErrors += lostErrors.length;
 
   console.log('');
   if (totalErrors === 0) {

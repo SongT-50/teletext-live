@@ -170,6 +170,19 @@ html, body {
   color: transparent;
 }
 
+/* Visually hidden live region for screen-reader announcements. */
+.tt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ── Fastext bar (row 23) ────────────────────────────────────────── */
 /* Row 23 of the GRID uses coloured text on black (REQ-055):
    the colour words (RED/GREEN/YELLOW/CYAN) are drawn in their colour,

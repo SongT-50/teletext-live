@@ -1,0 +1,3 @@
+2026-12-02T21:41:49.641Z | session-context | SessionStart | exit=0 | branch main, 27 changed, 0 unchecked tasks
+2026-12-02T21:41:54.124Z | check-after-write | PostToolUse fs_write test/zz-hook-probe.txt | exit=0 | node --test OK: 109/109 pass, 0 fail
+2026-12-02T21:41:57.535Z | turn-summary | Stop | exit=0 | OK | validate-pages exit 0: All 9 page file(s) are valid. | node --test exit 0: 109/109 pass, 0 fail

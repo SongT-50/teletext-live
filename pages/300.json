@@ -1,6 +1,7 @@
 {
   "page": 300,
   "title": "EARTHQUAKES",
+  "fragment": { "index": 2, "row": 3, "col": 25, "text": "FRAGMENT 2/4: 9" },
   "source": "earthquakes",
   "refreshSeconds": 300,
   "subPageRotateSeconds": 10,

@@ -30,7 +30,7 @@
     { "fg": "yellow", "bg": "black", "cells": "  URL SHARING                           " },
     { "fg": "white",  "bg": "black", "cells": "  The URL hash (#NNN) reflects the      " },
     { "fg": "white",  "bg": "black", "cells": "  current page - bookmark or share it.  " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "blue",   "bg": "black", "cells": "  REVEAL also hides something else...   " },
     { "fg": "black",  "bg": "black", "cells": "                                        " }
   ]
 }

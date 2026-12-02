@@ -39,6 +39,8 @@ let _currentPage = 100;
 let _digits = [];
 let _holdActive = false;
 let _revealActive = false;
+/** Optional page-specific digit handler; return true to consume the digit. */
+let _digitCapture = null;
 let _currentFastext = { red: null, green: null, yellow: null, cyan: null };
 
 /**
@@ -70,6 +72,7 @@ function restorePageInHeader(pageNum) {
  * Handle a single digit input.
  */
 function handleDigit(d) {
+  if (_digitCapture && _digitCapture(String(d)) === true) return;
   _digits.push(d);
   showPartialPage();
 
@@ -206,6 +209,16 @@ export function updateFastextLinks(fastext) {
       btn.style.opacity = '0.3';
     }
   });
+}
+
+/**
+ * Install (or clear with null) a handler that sees every digit before the
+ * three-digit page FSM. Installing or clearing discards partial page input.
+ * @param {((digit:string) => boolean)|null} fn
+ */
+export function setDigitCapture(fn) {
+  _digitCapture = typeof fn === 'function' ? fn : null;
+  _digits = [];
 }
 
 /**

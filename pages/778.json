@@ -1,0 +1,37 @@
+{
+  "page": 778,
+  "title": "RESET SIGNAL",
+  "view": "lost",
+  "fastext": {
+    "red":    100,
+    "green":  777,
+    "yellow": null,
+    "cyan":   null
+  },
+  "rows": [
+    { "fg": "white",  "bg": "black", "cells": "P778  TELETEXT LIVE  778  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   RESET SIGNAL                         " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "  Progress cleared.                     " },
+    { "fg": "white",  "bg": "black", "cells": "  The channel is off the air again.     " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "black",  "bg": "black", "cells": "                                        " }
+  ]
+}

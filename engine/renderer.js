@@ -127,7 +127,28 @@ export function resolveBindings(page, bindings = {}) {
     };
   }
 
+  if (page.fragment) applyFragment(rows, page.fragment);
+
   return { ...page, rows: rows.slice(0, ROWS) };
+}
+
+/**
+ * Draw a concealed fragment ("The Lost Broadcast") into a resolved row array.
+ * The text is visible only while REVEAL is active. Mutates the rows array.
+ * Out-of-range placements are ignored so the 40 x 24 grid is never altered.
+ *
+ * @param {Array}  rows      resolved rows (cells are 40-element arrays)
+ * @param {{row:number,col:number,text:string}} fragment
+ */
+export function applyFragment(rows, fragment) {
+  const { row, col, text } = fragment ?? {};
+  if (!Number.isInteger(row) || !Number.isInteger(col) || typeof text !== 'string') return;
+  if (row < 0 || row >= rows.length || col < 0 || col + text.length > COLS) return;
+  const cells = rows[row].cells;
+  if (!Array.isArray(cells)) return;
+  [...text].forEach((ch, i) => {
+    cells[col + i] = { ch, fg: 'magenta', bg: 'black', flash: false, conceal: true };
+  });
 }
 
 /**
@@ -142,6 +163,16 @@ export function setReveal(active) {
 
 export function getReveal() {
   return _revealActive;
+}
+
+/**
+ * Optional callback invoked at the end of every renderPage() call with the
+ * rendered page object and the current reveal state.
+ * @param {((pageObj:Object, revealActive:boolean) => void)|null} fn
+ */
+let _renderHook = null;
+export function setRenderHook(fn) {
+  _renderHook = typeof fn === 'function' ? fn : null;
 }
 
 /**
@@ -187,6 +218,7 @@ export function renderPage(pageObj, gridEl) {
       const isConcealed = cell.conceal === true;
       if (isConcealed) {
         span.dataset.conceal = 'true';
+        if (_revealActive) span.dataset.revealActive = 'true';
         span.textContent = _revealActive ? cell.ch : ' ';
       } else {
         span.textContent = cell.ch ?? ' ';
@@ -203,6 +235,8 @@ export function renderPage(pageObj, gridEl) {
 
     gridEl.appendChild(rowEl);
   }
+
+  if (_renderHook) _renderHook(pageObj, _revealActive);
 }
 
 /**

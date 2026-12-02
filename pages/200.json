@@ -1,6 +1,7 @@
 {
   "page": 200,
   "title": "WEATHER",
+  "fragment": { "index": 1, "row": 19, "col": 3, "text": "FRAGMENT 1/4: 1" },
   "source": "weather",
   "refreshSeconds": 300,
   "fastext": {

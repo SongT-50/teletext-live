@@ -5,12 +5,14 @@
  * starts the clock.
  */
 
-import { renderPage, resolveBindings, setReveal, enforceRowCells } from './renderer.js';
-import { initNavigator, setCurrentPage, updateFastextLinks, getRevealActive } from './navigator.js';
+import { renderPage, resolveBindings, setReveal, enforceRowCells, setRenderHook, applyFragment } from './renderer.js';
+import { initNavigator, setCurrentPage, updateFastextLinks, getRevealActive, setDigitCapture } from './navigator.js';
 import { startClock, buildHeaderRow } from './clock.js';
 import { readCache, writeCache } from './cache.js';
 import { initScaler } from './scaler.js';
-import { registerTimer, cancelAll as cancelAllTimers } from './timers.js';
+import { registerTimer, releaseTimer, cancelAll as cancelAllTimers } from './timers.js';
+import { createLostGame, loadBulletinSources } from './lost.js';
+import { createLostView, indexLostRow } from './lost-view.js';
 
 const COLS = 40;
 const ROWS = 24;
@@ -136,6 +138,50 @@ let _gridEl = null;
  */
 let _navToken = 0;
 
+// ── The Lost Broadcast (hidden second mode) ────────────────────────────
+
+let _lostGame = null;
+let _lostView = null;
+
+/** Write a message to the visually hidden aria-live region. */
+function announce(text) {
+  const el = typeof document !== 'undefined' ? document.getElementById('tt-live') : null;
+  if (!el) return;
+  el.textContent = '';
+  // Re-set on the next tick so identical consecutive messages are re-announced.
+  setTimeout(() => { el.textContent = text; }, 30);
+}
+
+function initLostBroadcast() {
+  _lostGame = createLostGame();
+  _lostView = createLostView({
+    game: _lostGame,
+    render: pageObj => renderPage(resolveBindings(pageObj, {}), _gridEl),
+    announce,
+    onFastext: links => updateFastextLinks(links),
+    setCapture: setDigitCapture,
+    registerTimer,
+    releaseTimer,
+    loadSources: () => loadBulletinSources({
+      fetchSource: async name => (await import(`../sources/${name}.js`)).fetch(),
+      readCache,
+      writeCache,
+    }),
+    reducedMotion: () =>
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+
+  // A fragment counts as collected when REVEAL is active while its page is shown.
+  setRenderHook((pageObj, revealActive) => {
+    if (!pageObj.fragment || pageObj.page !== _currentPageNum) return;
+    if (_lostGame.collect(pageObj.page, revealActive)) {
+      const p = _lostGame.progress();
+      announce(`Fragment ${pageObj.fragment.index} of ${p.total} collected. ${p.count} of ${p.total} found.`);
+    }
+  });
+}
+
 // ── Boot ───────────────────────────────────────────────────────────────
 
 function boot() {
@@ -157,6 +203,7 @@ function boot() {
 
   // Init navigator
   initNavigator(_gridEl);
+  initLostBroadcast();
 
   // Listen for navigation events (from keypad / keyboard)
   window.addEventListener('navigate', e => navigateTo(e.detail.page));
@@ -192,6 +239,7 @@ function boot() {
 
 async function navigateTo(pageNum) {
   cancelAllTimers();
+  if (_lostView) _lostView.leave(); // reset partial code input, release digit capture
   _subPageIndex = 0;
 
   // Stamp this navigation so any in-flight async continuations from a previous
@@ -233,6 +281,21 @@ async function navigateTo(pageNum) {
   _currentPageNum = pageNum;
   _currentPageDef = pageDef;
   setCurrentPage(pageNum);
+
+  // Page 100: the hidden channel's index line reflects the game state.
+  if (Number.isInteger(pageDef.lostLine) && _lostGame) {
+    const rows = pageDef.rows.slice();
+    rows[pageDef.lostLine] = indexLostRow(_lostGame.getState());
+    pageDef = { ...pageDef, rows };
+    _currentPageDef = pageDef;
+  }
+
+  // Hidden channel pages (777, 778) are drawn by lost-view.js.
+  if (pageDef.view === 'lost' && _lostView) {
+    window._ttLastPageDef = pageDef;
+    _lostView.show(pageNum, () => myToken === _navToken);
+    return;
+  }
 
   // Update fastext links
   if (pageDef.fastext) {
@@ -335,7 +398,13 @@ async function resolveAndRender(pageDef, navToken) {
       usedCache = true;
     } else {
       const errMsg = sourceResult?.error ?? 'Network error';
-      renderPage(buildErrorPage(_currentPageNum, errMsg), _gridEl);
+      const errPage = buildErrorPage(_currentPageNum, errMsg);
+      if (pageDef.fragment) {
+        // Keep the Lost Broadcast fragment collectable even when offline.
+        applyFragment(errPage.rows, pageDef.fragment);
+        errPage.fragment = pageDef.fragment;
+      }
+      renderPage(errPage, _gridEl);
       return;
     }
   } else {
@@ -556,6 +625,16 @@ function scheduleSubPageRotation(subPages, pageDef, staticBefore, staticAfter, b
  */
 function renderCurrentPage(pageDef) {
   if (!pageDef) return;
+  if (pageDef.view === 'lost' && _lostView) {
+    if (_lostView.getMode()) {
+      _lostView.refresh();
+    } else {
+      // e.g. reverting from a "page not found" back to 777 after leave()
+      const token = _navToken;
+      _lostView.show(_currentPageNum, () => token === _navToken);
+    }
+    return;
+  }
   if (pageDef._subPages) {
     // Re-render current sub-page
     const { _subPages, _fetchTime } = pageDef;

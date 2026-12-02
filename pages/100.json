@@ -1,6 +1,7 @@
 {
   "page": 100,
   "title": "INDEX",
+  "lostLine": 12,
   "fastext": {
     "red":    null,
     "green":  101,
@@ -20,7 +21,7 @@
     { "fg": "green",  "bg": "black", "cells": "   400  Currency rates vs USD & EUR     " },
     { "fg": "cyan",   "bg": "black", "cells": "   500  ISS current position & map      " },
     { "fg": "green",  "bg": "black", "cells": "   900  Meta / source viewer            " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "blue",   "bg": "black", "cells": "  P777 ......... NO SIGNAL              " },
     { "fg": "white",  "bg": "black", "cells": "  --------------------------------------" },
     { "fg": "white",  "bg": "black", "cells": "  Type three digits to navigate.        " },
     { "fg": "white",  "bg": "black", "cells": "  Press h=HOLD  r=REVEAL  F1-F4=Fastext " },

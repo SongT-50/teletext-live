@@ -49,3 +49,12 @@ export function cancelAll() {
 export function timerCount() {
   return _ids.size;
 }
+
+/**
+ * Forget a timer that has already fired (does not clear it). Keeps the set
+ * small for self-rescheduling loops such as the static animation.
+ * @param {number} id
+ */
+export function releaseTimer(id) {
+  _ids.delete(id);
+}

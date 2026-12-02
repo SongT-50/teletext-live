@@ -1,6 +1,7 @@
 {
   "page": 400,
   "title": "CURRENCY RATES",
+  "fragment": { "index": 3, "row": 20, "col": 3, "text": "FRAGMENT 3/4: 8" },
   "source": "currency",
   "refreshSeconds": 600,
   "fastext": {

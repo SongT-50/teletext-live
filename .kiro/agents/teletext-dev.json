@@ -1,0 +1,35 @@
+{
+  "name": "teletext-dev",
+  "description": "Works on the Teletext Live repo. Hooks print repo context on start, validate pages or run tests after file writes, and summarise checks at the end of each turn. Every hook run is logged to .kiro/hooks/FIRINGS.log.",
+  "prompt": "You work on Teletext Live: plain HTML, CSS and vanilla ES modules, no build step, no dependencies. Every page is exactly 40 columns by 24 rows. Follow the steering files in .kiro/steering. Hooks validate pages and run tests after writes; if a hook reports a failure, fix it before continuing.",
+  "tools": ["read", "write", "shell"],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/structure.md",
+    "file://.kiro/steering/tech.md"
+  ],
+  "hooks": [
+    {
+      "name": "session-context",
+      "trigger": "SessionStart",
+      "description": "Print git branch, git status --short and the unchecked task count.",
+      "timeout": 20,
+      "action": { "type": "command", "command": "node tools/hooks/session-start.mjs" }
+    },
+    {
+      "name": "check-after-write",
+      "trigger": "PostToolUse",
+      "matcher": "write",
+      "description": "pages/ -> validate-pages; engine/, sources/, test/ -> node --test. Logs every firing.",
+      "timeout": 120,
+      "action": { "type": "command", "command": "node tools/hooks/post-write.mjs" }
+    },
+    {
+      "name": "turn-summary",
+      "trigger": "Stop",
+      "description": "Validator plus full tests once per turn; prints a one-line summary.",
+      "timeout": 300,
+      "action": { "type": "command", "command": "node tools/hooks/stop.mjs" }
+    }
+  ]
+}
