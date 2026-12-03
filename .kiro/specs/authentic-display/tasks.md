@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 59 tasks** (T-95 to T-113 and T-126 to T-165; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 67 tasks** (T-95 to T-113 and T-126 to T-173; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -210,3 +210,31 @@ Requirements REQ-197 to REQ-206 are written first (`requirements.md`, same headi
 
 - [x] **T-165** Update the count lines and the pinned totals; run the validator and the full test command; record the result. _(REQ-197 to REQ-206)_
   Result 2026-12-03: validator: all 12 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 455 tests, 455 pass, 0 fail (32 new: `test/records-round.test.js`). Not done: a fresh `git clone` run with `core.autocrlf=true`, a look at the credit line in a browser at 1080p, and nothing was committed.
+
+## Round 3 (2026-12-03): the screen must explain itself
+
+Requirements REQ-207 to REQ-212 are written first (`requirements.md`, same heading). Tests come before the change they check (`test/explain-round.test.js`, plus edits to the tests that pinned the old totals, the old kiosk list and the old page count).
+
+- [x] **T-166** Write REQ-207 to REQ-212 in `requirements.md`, this section and the design, and the count lines. _(REQ-207 to REQ-212)_
+  Result 2026-12-03: 6 requirements, 8 tasks. Counts: 70 requirements here, 188 in all specs; 67 tasks here, 173 in all specs.
+
+- [x] **T-167** Tests first, then `engine/caption.js`: `DEFAULT_CAPTION`, `CAPTION_MAX`, `parseCaption()` (decode, strip control and bidi characters, collapse whitespace, cap at 120 code points, default) and `nextLabel()`. _(REQ-208, REQ-210)_
+  Result 2026-12-03: parseCaption decodes with URLSearchParams, strips C0/C1 controls and bidi marks, collapses whitespace and cuts at 120 code points; nextLabel rounds seconds up and cuts the title at 24. 13 unit tests in test/explain-round.test.js.
+
+- [x] **T-168** Tests first, then `index.html` (`#tt-caption`, `#tt-caption-text`, `#tt-next`) and `style.css` (`--tt-caption-h`, 28 px system font, kiosk-only, budget in the picture width and the frame height). _(REQ-207)_
+  Result 2026-12-03: `#tt-caption` (classes tt-caption, tt-caption-text, tt-caption-next) sits between the frame and the credit footer; `--tt-caption-h` is 0px, and 108px under body.tt-kiosk; the kiosk picture width and frame min-height subtract it. Not looked at in a browser at 1080p: checked by formula and class-name tests.
+
+- [x] **T-169** Tests first, then `pages/110.json`, its index entry, the `kiosk` array and `DEFAULT_KIOSK_PAGES`. _(REQ-209)_
+  Result 2026-12-03: Page 110 written (generated once with `bitmapToSextants`, eight rising bars in magenta); index slot 11 (row 13, left); kiosk array and DEFAULT_KIOSK_PAGES start 100, 110. The existing ten slots did not move. The site address answered 200 before it was put on the page.
+
+- [x] **T-170** Tests first, then `dueAt()` and `next()` in `engine/kiosk.js`, and in `engine/main.js` the caption (`textContent`), the once-per-second countdown and the title lookup. _(REQ-208, REQ-210)_
+  Result 2026-12-03: `dueAt()` and `next()` added to createKiosk; main.js `initCaption()` sets the caption with textContent, and a single unregistered 1 s interval writes the label when it changes. Titles come from pages/NNN.json, one request per page.
+
+- [x] **T-171** README "Kiosk mode" (caption, page 110, countdown, Korean example URL), page table, project layout; steering `product.md`, `structure.md`, `tech.md`. _(REQ-211)_
+  Result 2026-12-03: README Kiosk section (caption, page 110, countdown, Korean example URL encoded and decoded), page table row, project layout; product, structure and tech steering updated.
+
+- [x] **T-172** Update the count lines and the pinned totals in the specs, the README and the tests that state them. _(REQ-212)_
+  Result 2026-12-03: Counts: 70 requirements here, 188 in all specs; 67 tasks here, 173 in all specs; pinned totals in authentic-display, round2 and pages-from-api tests, README intro and Facts table (pages 13, index slots 11).
+
+- [x] **T-173** Run the validator and the full test command; record the result. _(REQ-207 to REQ-212)_
+  Result 2026-12-03: validator: all 13 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 494 tests, 491 pass, 2 fail, 1 skipped (39 new, 31 of them in `test/explain-round.test.js`). The 2 failures are the two REQ-182 line-ending subtests, which already failed before this round: `git ls-files --eol` reports `i/crlf` for the two `-text` transcript `.jsonl` files that REQ-198 keeps byte for byte. Because of them `tools/count-facts.mjs` reports `fail: 2` and the Facts-table test, which requires 0, fails too. Not done: a look in a browser at 1080p, a fresh clone with `core.autocrlf=true`, and nothing was committed. Capacity note: page 110 took slot 11 of 16, five remain; the two capacity tests now ask for five free slots instead of six.

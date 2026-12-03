@@ -46,6 +46,15 @@
       </div>
     </div>
   </div>
+  <!--
+    Caption strip (kiosk mode only, REQ-207): explains the screen to a passer-by.
+    Outside the 40 x 24 grid, in the system UI font. engine/main.js fills both
+    elements with textContent; the default caption lives in engine/caption.js.
+  -->
+  <div id="tt-caption" class="tt-caption">
+    <p id="tt-caption-text" class="tt-caption-text"></p>
+    <p id="tt-next" class="tt-caption-next" aria-live="off"></p>
+  </div>
   <footer id="tt-credit" data-empty="true" aria-label="Data source credit"></footer>
   <noscript>
     <p>Teletext Live requires JavaScript. Please enable JavaScript in your browser to use this service.</p>

@@ -176,3 +176,13 @@
 2026-12-03T05:31:16.990Z | check-after-write | PostToolUse fs_write test/records-round.test.js | exit=1 | node --test FAILED: 446/455 pass, 9 fail
 2026-12-03T05:32:06.820Z | check-after-write | PostToolUse fs_append .kiro/specs/authentic-display/tasks.md | exit=0 | skipped: .kiro/specs/authentic-display/tasks.md is not under pages/, engine/, sources/ or test/
 2026-12-03T05:35:00.738Z | turn-summary | Stop | exit=0 | OK | validate-pages exit 0: All 12 page file(s) are valid. | node --test exit 0: 455/455 pass, 0 fail
+2026-12-03T05:36:08.416Z | session-context | SessionStart | exit=0 | branch main, 0 changed, 0 unchecked tasks
+2026-12-03T05:39:58.391Z | check-after-write | PostToolUse fs_write test/explain-round.test.js | exit=1 | node --test FAILED: 448/456 pass, 8 fail
+2026-12-03T05:40:51.515Z | check-after-write | PostToolUse fs_write engine/caption.js | exit=1 | node --test FAILED: 465/486 pass, 21 fail
+2026-12-03T05:49:03.933Z | turn-summary | Stop | exit=1 | FAIL | validate-pages exit 0: All 13 page file(s) are valid. | node --test exit 1: 491/494 pass, 3 fail
+2026-12-03T05:50:20.642Z | session-context | SessionStart | exit=0 | branch main, 20 changed, 0 unchecked tasks
+2026-12-03T05:50:35.314Z | check-after-write | PostToolUse str_replace .kiro/specs/authentic-display/requirements.md | exit=0 | skipped: .kiro/specs/authentic-display/requirements.md is not under pages/, engine/, sources/ or test/
+2026-12-03T05:50:58.608Z | check-after-write | PostToolUse str_replace test/consistency.test.js | exit=1 | node --test FAILED: 468/469 pass, 1 fail
+2026-12-03T05:50:58.889Z | check-after-write | PostToolUse str_replace test/consistency.test.js | exit=1 | node --test FAILED: 468/469 pass, 1 fail
+2026-12-03T05:51:28.152Z | check-after-write | PostToolUse str_replace test/consistency.test.js | exit=0 | node --test OK: 494/494 pass, 0 fail
+2026-12-03T05:53:18.238Z | turn-summary | Stop | exit=0 | OK | validate-pages exit 0: All 13 page file(s) are valid. | node --test exit 0: 494/494 pass, 0 fail

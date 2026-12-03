@@ -4,7 +4,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 64 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-206): 182 in total. The REQ numbering has gaps, so the highest number (REQ-206) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 70 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-212): 188 in total. The REQ numbering has gaps, so the highest number (REQ-212) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Facts
 
@@ -13,12 +13,12 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 182 |
-| Tasks defined | 165 |
-| Tasks ticked | 165 |
-| Tests (full `node --test` run) | 455 |
-| Pages | 12 |
-| Index slots used | 10 |
+| Requirements defined | 188 |
+| Tasks defined | 173 |
+| Tasks ticked | 173 |
+| Tests (full `node --test` run) | 494 |
+| Pages | 13 |
+| Index slots used | 11 |
 | Index slots in total | 16 |
 | Kiro IDE hooks (not yet fired) | 3 |
 | Kiro CLI agent hooks | 3 |
@@ -50,7 +50,21 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 ## Kiosk mode
 
-For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600, 610; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 110, 200, 300, 400, 500, 600, 610; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
+
+**The screen explains itself.** A passer-by should not need someone to explain it, so kiosk mode adds three things (`engine/caption.js`, page 110):
+
+- **Caption strip** under the picture and above the credit line, outside the 40 × 24 grid, in the system UI font (28 px, white on black) so it can be in any language, Korean included, which the teletext typeface cannot draw. The picture scales to the height that remains. The default text is `Live public data, 1980s teletext style - pages turn by themselves - no login, no ads, no tracking`. Replace it with `?caption=<text>` (only together with `?kiosk=1`): the value is URL-decoded, shown as plain text only (set with `textContent`, so markup is not interpreted), control characters and bidirectional override characters are removed, whitespace runs become one space, and it is cut at 120 characters (code points, so a Korean character counts as one). An empty or missing value gives the default text.
+- **Page 110, WHAT IS THIS SCREEN?** A static page, listed in the index and first after 100 in the rotation: what the screen shows, where the data comes from, no login, ads or tracking, the site address in large letters, "type three digits to change page", and a line about the dead channel (page 777).
+- **Countdown** in the caption strip: `next: 300 EARTHQUAKES in 12 s`. It reads the same deadline as the rotation, updates once per second and has no animation, so `prefers-reduced-motion` needs no special case. The page titles come from the page JSON files the site already serves.
+
+Example with a Korean caption (percent-encoded, as you would type it into the address bar):
+
+```
+https://songt-50.github.io/teletext-live/?kiosk=1&caption=%EC%8B%A4%EC%8B%9C%EA%B0%84%20%EA%B3%B5%EA%B3%B5%20%EB%8D%B0%EC%9D%B4%ED%84%B0%20-%20%ED%8E%98%EC%9D%B4%EC%A7%80%EB%8A%94%20%EC%A0%80%EC%A0%88%EB%A1%9C%20%EB%84%98%EC%96%B4%EA%B0%91%EB%8B%88%EB%8B%A4%20-%20%EB%A1%9C%EA%B7%B8%EC%9D%B8%2C%20%EA%B4%91%EA%B3%A0%2C%20%EC%B6%94%EC%A0%81%20%EC%97%86%EC%9D%8C
+```
+
+Decoded, the caption reads: `실시간 공공 데이터 - 페이지는 저절로 넘어갑니다 - 로그인, 광고, 추적 없음`
 
 While kiosk mode runs, the engine keeps a run log in `localStorage` under `ttl.kiosklog.v1`: first start, time the tab was visible and running (a 5 s heartbeat and the Page Visibility API, so sleep or a closed lid is not counted), page turns, fetch attempts and failures per source, last failure and reason, the size of the site's own files, the size of the API bodies, requests whose size the browser withholds (counted as "unmeasured", not as 0 bytes), reloads and rotation pauses. Page 910 (KIOSK LOG, not in the rotation) shows it in large type, with times in your local time and the zone offset (for example `since 03Dec 18:14 +09:00`), and says what is and is not measured. Press `x` twice within 5 s on page 910 to reset the log. Use one kiosk tab per browser profile. Pure logic: `engine/kiosk-log.js`; view glue: `engine/kiosk-log-view.js`.
 
@@ -82,7 +96,7 @@ Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
 - A free page number from 600 to 799 except 777 and 778, grouped by topic in steps of 10 (610 next to 600). Existing pages are never renumbered.
 - An adapter may import only `engine/mosaic.js`. A test scans `sources/*.js`.
 - Add "and add it to the kiosk rotation" to the request to have the page number appended to the `kiosk` array of `pages/100.json`.
-- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 10 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
+- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 11 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
 
 It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. Pages 600 (AIR QUALITY) and 610 (DAEJEON TODAY, two endpoints) were added with it; the five-line record of each run, and of the one refusal, is in `docs/kiro-sessions/LOG.md`. The machinery is built and tested without calling a model (spec: `.kiro/specs/page-from-api/`).
 
@@ -101,6 +115,7 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 |------|---------|--------|
 | 100 | Index | Static |
 | 101 | About / how to use | Static |
+| 110 | WHAT IS THIS SCREEN?: what the board shows, the site address, how to change page, and a pointer to page 777 | Static |
 | 200 | World weather — 10 cities | [Open-Meteo](https://open-meteo.com/) |
 | 300 | Earthquakes M4.5+, last 24 h | [USGS GeoJSON](https://earthquake.usgs.gov/) |
 | 400 | Currency rates vs USD & EUR | [Frankfurter / ECB](https://www.frankfurter.dev/) |
@@ -164,7 +179,7 @@ A static page is one JSON file in `pages/`. A live page is a page JSON plus a sm
 index.html          Entry point
 style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, animations
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
-engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, kiosk-log, kiosk-log-view, snapshot)
+engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, snapshot)
 data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
 pages/              One JSON file per page (a live page also needs its adapter in sources/)
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)

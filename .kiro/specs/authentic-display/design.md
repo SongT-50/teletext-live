@@ -223,3 +223,49 @@ Agent Skills are a folder with `SKILL.md`: YAML frontmatter with `name` and `des
 - Two tabs on the same origin both run a heartbeat and would both add visible time. The kiosk is one tab; the page says "kiosk tab" and the README states one tab per profile.
 - A snapshot is only as new as its last recording. The `Fetched:` line and the marker show its date, so an old one is visibly old.
 - The Agent Skills frontmatter fields were written from the format's published rules. No Kiro build was available in this session to load the skill, so loading it is checked by the person who opens the next session.
+
+# Round 3 (2026-12-03): the screen must explain itself
+
+## Verified starting point
+
+- `#tt-credit` is a footer after `#tt-frame`; the picture width is `--tt-pw`, a `min()` of the width budget and the height budget, and the height budget already subtracts `--tt-credit-h` (normal and kiosk). The caption reuses that mechanism: one more variable, subtracted in the same places.
+- `createKiosk()` keeps an absolute `dueAt` and re-arms it after every navigation, so the deadline is the one value both the rotation and the countdown can read.
+- `parseDisplayOptions()` already reads `?kiosk=1`; `engine/main.js` `initKiosk()` is the only place that runs in kiosk mode.
+
+## Caption helper (`engine/caption.js`)
+
+Pure, no DOM, no imports. `parseCaption(search)` -> `URLSearchParams.get('caption')` (decoding is done there; a malformed percent sequence is kept literally by the parser, so it cannot throw). Then, in this order: remove `[\u0000-\u001F\u007F-\u009F]`, remove `[\u200E\u200F\u202A-\u202E\u2066-\u2069]`, collapse `\s+` to one space, trim, cut with `Array.from(s).slice(0, 120).join('')` so a surrogate pair is never split. An empty result returns `DEFAULT_CAPTION`. Control characters are removed before the whitespace step, so a tab or a newline in the URL does not leave a gap of two spaces.
+
+`nextLabel({ page, title, seconds })` -> `next: 300 EARTHQUAKES in 12 s`; seconds are `Math.max(0, Math.ceil(seconds))`; the title is `String(title).toUpperCase()` cut to 24 code points; with no title the label is `next: 300 in 12 s`.
+
+Why a separate module and not `display.js`: `display.js` returns booleans and is pinned by existing tests; the caption is text that goes to the screen and needs its own contract and tests.
+
+## Layout
+
+```
+#tt-frame        picture (kiosk: fills the width and the height that remain)
+#tt-caption      kiosk only: 28 px system-ui, white on black, up to 2 lines
+  #tt-caption-text
+  #tt-next       20 px, #e8e8e8 on black, one line, aria-live="off"
+#tt-credit       16 px, unchanged
+```
+
+`--tt-caption-h` is `0px` by default and `108px` under `body.tt-kiosk`: two lines of 28 px at line-height 1.25 (70 px), one line of 20 px at 1.3 (26 px) and 12 px of padding. It is subtracted next to `--tt-credit-h` in `--tt-pw` and in the kiosk `min-height` of `#tt-frame`. On a 1920 x 1080 screen the picture height is 1080 - 108 - 56 - 12 = 904 px, so the grid is 1205 x 904: roughly 0.84 of the old height. The caption strip reserves two lines even when the default text needs one, so a longer operator caption never moves the picture. Longer than two lines is cut with `-webkit-line-clamp: 2` and `overflow: hidden`.
+
+The caption does not use the Bedstead font and does not use `lang`: the browser picks a system font per script. `font-family: system-ui, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", sans-serif`.
+
+## Page 110
+
+Rows (all 40 cells): 0 header; 1 double-height title `WHAT IS THIS SCREEN?` (cyan); 3 `It shows live public data.`; 5 `Public sources, named on every page.`; 7 `No login. No ads. No tracking.` (white, one blank row between each); 9 `TRY IT YOURSELF` (yellow); 10 `Open this address:`; 11 double-height `songt-50.github.io/teletext-live` (cyan); 13 `Type three digits to change page.`; 15 to 17 mosaic motif (eight rising bars, magenta, built once with `bitmapToSextants` and pasted into the file); 19 and 20 the dead-channel line (yellow); 21 and 22 blank; 23 black filler like the other static pages. Fastext: red 100, green 101, yellow 200, cyan 300 (no key to 777). The validator checks 24 x 40.
+
+## Countdown wiring (`engine/main.js`)
+
+`initKiosk()` starts one self-rescheduling `setTimeout(loop, 1000)` chain, unregistered (not `setInterval`: a test keeps `main.js` free of it) (the page timer registry is cleared on every navigation). `tick()` reads `_kiosk.next()` and `_kiosk.dueAt()`, takes the title from a `Map` filled by `fetch('pages/NNN.json')` (one request per page, started on first need, failures cached as empty), and writes `nextLabel(...)` into `#tt-next.textContent` only when the string changed. It runs once immediately at boot. `createKiosk().next()` is `nextKioskPage(list, current())`; `dueAt()` returns the stored deadline or `null` before the first arm.
+
+## Risks
+
+- The picture is smaller in kiosk mode by the caption height. At 1080p this is 16 percent of the height; the owner asked for 28 px text, so this is the cost.
+- The title fetches add up to eight small same-origin requests to the first kiosk cycle. They show in the kiosk log's site-files figure.
+- A very long unbroken string without spaces (120 characters of one script) cannot wrap at spaces; `overflow-wrap: anywhere` lets it wrap, and the two-line clamp still cuts it.
+- Not looked at in a browser on a real 27-inch monitor in this session; the check is by formula, by class-name tests and by a local server smoke test.
+- Page 110 takes the eleventh of the 16 index slots; five remain. The capacity tests now ask for five free slots instead of six.

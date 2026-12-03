@@ -3,7 +3,7 @@
   "title": "INDEX",
   "lostLine": 16,
   "listRows": [8, 15],
-  "kiosk": [100, 200, 300, 400, 500, 600, 610],
+  "kiosk": [100, 110, 200, 300, 400, 500, 600, 610],
   "fastext": {
     "red":    null,
     "green":  101,
@@ -24,7 +24,7 @@
     { "fg": "green", "bg": "black", "cells": " 400 Currency        500 ISS & map      " },
     { "fg": "cyan", "bg": "black", "cells": " 600 Air quality     900 Meta / source  " },
     { "fg": "green", "bg": "black", "cells": " 610 Daejeon today   910 Kiosk log      " },
-    { "fg": "cyan", "bg": "black", "cells": "                                        " },
+    { "fg": "cyan", "bg": "black", "cells": " 110 What is this?                      " },
     { "fg": "green", "bg": "black", "cells": "                                        " },
     { "fg": "cyan", "bg": "black", "cells": "                                        " },
     { "fg": "cyan",   "bg": "black", "cells": "  P777 ......... NO SIGNAL              " },

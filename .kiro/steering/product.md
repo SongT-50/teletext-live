@@ -12,6 +12,7 @@ The user sees a 40-column × 24-row character grid styled with the eight-colour 
 |------|---------|
 | 100  | Index |
 | 101  | About / how to use |
+| 110  | What is this screen? Static explainer page: what the board shows, the site address, how to change page, a pointer to page 777. First after 100 in the kiosk rotation |
 | 200  | World weather — ~10 cities (Open-Meteo, keyless) |
 | 300  | Earthquakes last 24 h, M 4.5+ (USGS GeoJSON), sub-pages |
 | 400  | Currency rates vs USD and EUR (Frankfurter API / ECB data) |
@@ -33,7 +34,7 @@ A hidden second mode that fits the Resurrection theme: the visitor personally re
 
 ## Kiosk mode, snapshots and new pages
 
-- **Kiosk mode** (`?kiosk=1`): the remote is hidden and the picture rotates through the `kiosk` list of `pages/100.json` every 20 s. A run log (counters in `localStorage`, shown on page 910) says how long the display ran and what it fetched. Times on page 910 are local, with the zone offset.
+- **Kiosk mode** (`?kiosk=1`): the remote is hidden and the picture rotates through the `kiosk` list of `pages/100.json` every 20 s. A caption strip under the picture (system font, 28 px, outside the grid; default English text, replaceable with `?caption=<text>`, plain text, 120 characters) and a "next: 300 EARTHQUAKES in 12 s" countdown explain the screen to a passer-by. A run log (counters in `localStorage`, shown on page 910) says how long the display ran and what it fetched. Times on page 910 are local, with the zone offset.
 - **Snapshots:** the fallback order is live, then the cached copy, then a bundled snapshot (always with a `SNAPSHOT` marker row), then the DATA ERROR page.
 - **New pages:** anyone can add a page from one to three keyless public APIs with the `page-maker` agent or by hand (the `add-teletext-page` skill). Page numbers 600-799 except 777 and 778, grouped by topic in steps of 10.
 - **Data attribution:** the README section "Data sources and licences" names each provider, its URL and its licence or attribution terms. A new data page adds its provider there.

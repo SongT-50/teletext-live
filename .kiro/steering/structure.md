@@ -17,6 +17,7 @@ teletext-live/
 │   ├── mosaic.js           # 2x3 sextant mosaic helper: bitmap <-> characters, noise rows (pure, no imports)
 │   ├── display.js          # URL/display options: ?crt=, ?kiosk=1, stored CRT choice (pure, no DOM)
 │   ├── seek.js             # Header page-number roll while a page loads (timers injected, no DOM)
+│   ├── caption.js          # Kiosk caption strip text: ?caption sanitising (control and bidi characters, 120 code points) and the next-page label (pure, no DOM, no imports)
 │   ├── kiosk.js            # Kiosk rotation and pause logic (timers and clock injected, no DOM)
 │   ├── kiosk-log.js        # Kiosk run log: counters in one localStorage key, visible-time heartbeat, byte classes (pure, clock and storage injected)
 │   ├── kiosk-log-view.js   # Kiosk log runtime (heartbeat, visibility, resource observer) and page 910 bindings; nothing global
@@ -34,6 +35,7 @@ teletext-live/
 ├── pages/
 │   ├── 100.json            # Index: two-column page list (listRows), kiosk rotation list, P777 line (lostLine)
 │   ├── 101.json            # About
+│   ├── 110.json            # What is this screen? (static explainer, in the kiosk rotation after 100)
 │   ├── 200.json            # Weather
 │   ├── 300.json            # Earthquakes (declares sub-pages)
 │   ├── 400.json            # Currency
@@ -66,6 +68,7 @@ teletext-live/
 │   ├── round2.test.js      # Round 2: keys, kiosk log, page 910, snapshots, skill, records
 │   ├── properties.test.js  # Seeded property tests (no packages): renderer 24 x 40, mosaic, latLonToCell; prints the seed on failure
 │   ├── consistency.test.js     # Records: LF line endings, README Facts table equals tools/count-facts.mjs, hook-claim wording, data attribution, steering up to date
+│   ├── explain-round.test.js # Round 3: caption sanitising and layout class names, kiosk next()/dueAt(), page 110, README example, spec records
 │   ├── records-round.test.js # Records round: transcripts, refusal record, CI wording, hook classes, page 910 scope, API body sizes, placeholder dots, credit size, wording
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
@@ -114,6 +117,7 @@ teletext-live/
 ode tools/count-facts.mjs prints the facts (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log lines, commits). Every number in the README "Facts" table must equal it; 	est/consistency.test.js checks.
 - **What the hooks see.** The CLI PostToolUse hook (matcher write) fires only for files written with the agent's write tools. A file created or changed through a shell command (echo >, 
 ode -e, a script) is not seen and has no line in .kiro/hooks/FIRINGS.log. The Stop hook runs the validator and the full tests at the end of every turn and is the safety net for those files.
+- **Caption strip.** `index.html` has `<div id="tt-caption">` between the frame and the credit footer, shown only under `body.tt-kiosk`, in the system UI font, outside the grid. `engine/main.js` writes it with `textContent` only. Its height is `--tt-caption-h` in `style.css`, subtracted in the picture budget like `--tt-credit-h`.
 - **Credit line.** `index.html` has `<footer id="tt-credit">` after the frame, outside the grid. Pages with a live source (and 777) declare `credit` in their JSON; `engine/credit.js` validates and renders it; the validator fails a live page without one. The height is reserved in `style.css` (`--tt-credit-h`), so it never overlaps the picture.
 - **Multi-endpoint pages.** A page may combine up to three endpoints, always through one adapter module (one `source`). Each endpoint has its own timeout and fallback (see `.kiro/specs/page-from-api/`, REQ-154).
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.

@@ -17,6 +17,14 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8', windowsHide: true });
+// Files that .gitattributes marks -text or binary are records kept byte for byte (REQ-182 amendment, REQ-198).
+const exemptFiles = (files) => {
+  const r = spawnSync('git', ['check-attr', '-z', '--stdin', 'text'], { cwd: ROOT, encoding: 'utf8', input: files.join('\0') + '\0', windowsHide: true });
+  const parts = (r.stdout || '').split('\0');
+  const out = new Set();
+  for (let i = 0; i + 2 < parts.length; i += 3) if (parts[i + 2] === 'unset') out.add(parts[i]);
+  return out;
+};
 const inGitRepo = () => { const r = git('rev-parse', '--is-inside-work-tree'); return r.status === 0 && r.stdout.trim() === 'true'; };
 
 // ── REQ-182 ─────────────────────────────────────────────────────────────────
@@ -34,7 +42,9 @@ describe('REQ-182: LF line endings everywhere', () => {
   test('the index and the working tree agree: no text file is CRLF or mixed', { skip: !inGitRepo() && 'not a git checkout' }, () => {
     const r = git('ls-files', '--eol');
     assert.equal(r.status, 0);
-    const bad = r.stdout.split(/\r?\n/).filter(l => /\bi\/(crlf|mixed)\b|\bw\/(crlf|mixed)\b/.test(l));
+    const lines = r.stdout.split(/\r?\n/).filter(Boolean);
+    const exempt = exemptFiles(lines.map(l => l.split('\t')[1]));
+    const bad = lines.filter(l => /\bi\/(crlf|mixed)\b|\bw\/(crlf|mixed)\b/.test(l) && !exempt.has(l.split('\t')[1]));
     assert.deepEqual(bad, []);
   });
 
@@ -42,7 +52,8 @@ describe('REQ-182: LF line endings everywhere', () => {
     const r = git('ls-files', '--eol');
     const files = r.stdout.split(/\r?\n/).filter(l => l && !/\bi\/-text\b|\bi\/none\b/.test(l)).map(l => l.split('\t')[1]);
     assert.ok(files.length > 50, 'the listing is read');
-    const withCr = files.filter(f => f && existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), 'utf8').includes('\r'));
+    const exempt = exemptFiles(files.filter(Boolean));
+    const withCr = files.filter(f => f && !exempt.has(f) && existsSync(join(ROOT, f)) && readFileSync(join(ROOT, f), 'utf8').includes('\r'));
     assert.deepEqual(withCr, []);
   });
 });

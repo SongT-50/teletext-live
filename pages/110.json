@@ -1,0 +1,36 @@
+{
+  "page": 110,
+  "title": "WHAT IS THIS SCREEN?",
+  "fastext": {
+    "red": 100,
+    "green": 101,
+    "yellow": 200,
+    "cyan": 300
+  },
+  "rows": [
+    { "fg": "white", "bg": "black", "cells": "P110  TELETEXT LIVE  110  01Dec 00:00:00" },
+    { "fg": "cyan", "bg": "black", "doubleHeight": true, "cells": "  WHAT IS THIS SCREEN?                  " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "  It shows live public data.            " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "  Public sources, named on every page.  " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "  No login. No ads. No tracking.        " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  TRY IT YOURSELF                       " },
+    { "fg": "white", "bg": "black", "cells": "  Open this address:                    " },
+    { "fg": "cyan", "bg": "black", "doubleHeight": true, "cells": "  songt-50.github.io/teletext-live      " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "  Type three digits to change page.     " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "magenta", "bg": "black", "cells": "            🬭 🬹 █                       " },
+    { "fg": "magenta", "bg": "black", "cells": "      🬭 🬹 █ █ █ █                       " },
+    { "fg": "magenta", "bg": "black", "cells": "  🬹 █ █ █ █ █ █ █                       " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": "  One channel is off the air.           " },
+    { "fg": "yellow", "bg": "black", "cells": "  Can you bring it back? See page 777   " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "black", "bg": "black", "cells": "                                        " }
+  ]
+}

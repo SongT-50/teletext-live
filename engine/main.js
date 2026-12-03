@@ -17,6 +17,7 @@ import { createSeeker } from './seek.js';
 import { renderCredit, creditKey } from './credit.js';
 import { parseDisplayOptions, resolveCrt, CRT_KEY } from './display.js';
 import { createKiosk, DEFAULT_KIOSK_PAGES } from './kiosk.js';
+import { parseCaption, nextLabel } from './caption.js';
 import { createKioskLog } from './kiosk-log.js';
 import { resolveSource, snapshotUrl, snapshotMarkerCells } from './snapshot.js';
 import { createKioskLogRuntime, createResetGate, kioskLogBindings, LOG_REFRESH_MS } from './kiosk-log-view.js';
@@ -424,6 +425,7 @@ function initKiosk() {
     ownOrigin: window.location.origin,
   });
   _logRuntime.start();
+  initCaption();
   // The rotation list lives in pages/100.json ("kiosk").
   fetch('pages/100.json')
     .then(res => (res.ok ? res.json() : null))
@@ -444,6 +446,43 @@ function initKiosk() {
   window.addEventListener('touchstart', interact, { passive: true, capture: true });
 }
 
+// ── Caption strip and next-page countdown (REQ-207, REQ-208, REQ-210) ──
+
+/** Page titles for the "next:" label, from the page JSON the site already serves. '' = none (yet). */
+const _titles = new Map();
+
+function titleOf(page) {
+  if (!_titles.has(page)) {
+    _titles.set(page, '');
+    fetch(`pages/${page}.json`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(def => { if (def && typeof def.title === 'string') _titles.set(page, def.title); })
+      .catch(() => {});
+  }
+  return _titles.get(page);
+}
+
+/**
+ * Fills the caption (plain text, textContent only) and starts the once-per-second
+ * countdown. The timer is not a page timer: navigation does not clear it.
+ * No animation: the text is simply replaced when it changes.
+ */
+function initCaption() {
+  const textEl = document.getElementById('tt-caption-text');
+  const nextEl = document.getElementById('tt-next');
+  if (textEl) textEl.textContent = parseCaption(window.location.search);
+  if (!nextEl) return;
+  let last = '';
+  const tick = () => {
+    if (!_kiosk || _kiosk.dueAt() === null) return;
+    const page = _kiosk.next();
+    const label = nextLabel({ page, title: titleOf(page), seconds: (_kiosk.dueAt() - Date.now()) / 1000 });
+    if (label !== last) { last = label; nextEl.textContent = label; }
+  };
+  // A self-rescheduling timer, not a page timer: navigation does not clear it.
+  const loop = () => { tick(); setTimeout(loop, 1000); };
+  loop();
+}
 // ── Navigation ─────────────────────────────────────────────────────────
 
 async function navigateTo(pageNum) {

@@ -12,7 +12,7 @@
 
 export const KIOSK_ROTATE_MS = 20 * 1000;
 export const KIOSK_PAUSE_MS = 60 * 1000;
-export const DEFAULT_KIOSK_PAGES = Object.freeze([100, 200, 300, 400, 500]);
+export const DEFAULT_KIOSK_PAGES = Object.freeze([100, 110, 200, 300, 400, 500]);
 /** Pages that never rotate: the hidden channel (777, 778) and the kiosk log (910, REQ-173). */
 const HIDDEN = new Set([777, 778, 910]);
 
@@ -110,6 +110,10 @@ export function createKiosk({
     },
     setPages(value) { list = normaliseKioskPages(value); },
     pausedUntil: () => pausedUntil,
+    /** Absolute time of the next rotation (ms), or null before the first arm(). The countdown reads it (REQ-210). */
+    dueAt: () => dueAt,
+    /** The page the next rotation goes to. */
+    next: () => nextKioskPage(list, current()),
     pages: () => [...list],
   };
 }

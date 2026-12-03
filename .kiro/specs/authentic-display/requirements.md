@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 64 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-206; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 182 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 70 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-212; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 188 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -368,6 +368,7 @@ As a developer on Windows, I want a fresh clone to pass the tests.
 - A root `.gitattributes` sets `* text=auto eol=lf` and marks fonts and images (`*.woff2`, `*.woff`, `*.otf`, `*.ttf`, `*.png`, `*.jpg`, `*.jpeg`, `*.gif`, `*.webp`, `*.ico`) binary.
 - The index and the working tree agree: `git ls-files --eol` shows no `i/crlf` and no `w/crlf` or `w/mixed` for a text file.
 - A fresh `git clone . <temp folder>` passes the full test command with `core.autocrlf=true` in force. The result line is reported separately from the working-tree result.
+- Amendment (resolves the conflict with REQ-198): the LF rule applies to text files that Git normalises. A file that `.gitattributes` marks `-text` or `binary` is a record kept byte for byte and is exempt. The tests find these files with `git check-attr text` (attribute `unset`), not by file name, so a new `-text` rule needs no test change. Every other tracked file must still be LF.
 
 **REQ-183** - Task lists state what is done  
 As a reviewer, I want every task box to match the repo.
@@ -523,3 +524,52 @@ As a reader, I want sentences that match the product.
 
 - Page 300 and the README say that it lists earthquakes of magnitude 4.5 and above from the last 24 hours, not "every earthquake".
 - A live page is a page JSON plus a small adapter module; a static page is one JSON file. No sentence in the README, steering, the skill or the docs says "one file" for a live page.
+
+# Round 3 (2026-12-03): the screen must explain itself
+
+The first real screen was shown to people with nobody standing next to it. Feedback: "Looking at the screen alone, people cannot tell what it is. I have to explain it before anyone can say what they think." A noticeboard that needs a person beside it has failed. This round adds a caption under the picture, a "what is this?" page in the rotation and a visible countdown to the next page. New ids continue after REQ-206 and T-165. Nothing here changes the Lost Broadcast, the 40 x 24 rule or the data layer. The round adds no network request to any outside host: page 110 is static, and the countdown reads titles from page JSON files the site already serves.
+
+**REQ-207** - A caption strip explains the screen in kiosk mode  
+As a passer-by, I want one plain sentence under the picture that says what I am looking at.
+
+- `index.html` has `<div id="tt-caption">` after `#tt-frame` and before `<footer id="tt-credit">`, outside the 40 x 24 grid. It holds a text element `#tt-caption-text` and a status element `#tt-next` (REQ-210). It is hidden unless `body` has the class `tt-kiosk`; normal mode is unchanged.
+- The default text is `Live public data, 1980s teletext style - pages turn by themselves - no login, no ads, no tracking`. It is plain ASCII, so it is the same on every machine.
+- The strip uses the system UI font (`system-ui` first, then Korean-capable fallbacks), not the teletext typeface, because Bedstead cannot draw Korean or most other scripts.
+- The caption text is 28 px, white on black (21:1), centred, wraps to at most two lines (a third line is cut with an ellipsis), so about 3 m reading distance on a 27-inch 1080p monitor works.
+- The strip reserves its height in the picture budget through `--tt-caption-h`, set only in kiosk mode and used by the same `calc()` as `--tt-credit-h`. The picture scales to the height that remains. The strip never overlaps the picture, the credit line or the remote. The class names that carry this layout are `tt-kiosk`, `tt-caption`, `tt-caption-text` and `tt-caption-next`, and tests check them.
+
+**REQ-208** - The operator can replace the caption with `?caption=<text>`  
+As an operator, I want to say it in my own language.
+
+- `engine/caption.js` (pure, no DOM, no imports) exports `DEFAULT_CAPTION`, `CAPTION_MAX` (120) and `parseCaption(search)`. `parseCaption` reads `caption` from the query string with `URLSearchParams` (so it is URL-decoded), removes control characters (U+0000 to U+001F, U+007F to U+009F), removes the bidirectional override and isolate characters (U+202A to U+202E, U+2066 to U+2069, U+200E, U+200F) that can reorder text visually, replaces runs of whitespace with one space, trims, and cuts the result to 120 code points (never inside a surrogate pair). If nothing is left, or the parameter is absent, it returns `DEFAULT_CAPTION`.
+- The caption is written with `textContent` only. It is never given to `innerHTML`, `insertAdjacentHTML` or a template. The text `<img src=x onerror=alert(1)>` is therefore shown as those characters. A test scans `engine/` for such calls on the caption.
+- Korean text works: it is drawn by the system font, and the 120-code-point cap counts Korean characters as one each.
+- The parameter is read once at boot, and only when `?kiosk=1` is also set. Without `?kiosk=1` it has no effect.
+
+**REQ-209** - Page 110 "WHAT IS THIS SCREEN?" is in the index and first after 100 in the rotation  
+As a passer-by who waits one page turn, I want the screen to tell me what it is.
+
+- `pages/110.json` is a static page (no `source`, no `credit`): header row, a double-height title `WHAT IS THIS SCREEN?`, three short lines (it shows live public data; the data comes from public sources named on each page; no login, no ads, no tracking), a "try it yourself" block with the site address `songt-50.github.io/teletext-live` in a double-height row and the line `Type three digits to change page.`, a small mosaic motif built with `engine/mosaic.js`, and the dead-channel line `One channel is off the air. Can you bring it back? See page 777`. Lines are short (at most 38 characters), groups are separated by a blank row, and the title and the address are double height, so it reads across a room.
+- It is exactly 24 rows of 40 cells, uses the eight colours only, and passes `tools/validate-pages.mjs`. It does not reveal the restore code or any fragment.
+- `pages/100.json` lists it as `110 What is this?` in the next empty slot of the two-column list (the existing slots do not move), and the `kiosk` array becomes `[100, 110, 200, 300, 400, 500, 600, 610]`. `DEFAULT_KIOSK_PAGES` in `engine/kiosk.js` gets 110 in the same place. Page 110 is not hidden: it is not in the `HIDDEN` set of the kiosk.
+- The site address was checked: `https://songt-50.github.io/teletext-live/` answered 200 on 2026-12-03.
+
+**REQ-210** - The screen says what comes next and when  
+As a passer-by, I want to know that the screen turns by itself and that waiting pays off.
+
+- In kiosk mode `#tt-next` shows `next: <NNN> <TITLE> in <S> s`, for example `next: 300 EARTHQUAKES in 12 s`. The title is the `title` field of that page's JSON, fetched once per page from the site (`pages/<NNN>.json`, cached in memory); until it arrives, or if the fetch fails, the text is `next: <NNN> in <S> s`.
+- The deadline and the next page come from the kiosk object (`dueAt()` and `next()` in `engine/kiosk.js`), the same values the rotation uses, so the text cannot disagree with what happens. During a pause (a key or tap) the deadline is the end of the pause and the text keeps counting down to it.
+- The text updates once per second from one self-rescheduling timer (`setTimeout`, no `setInterval`: page 910 tests forbid it in `main.js`) started at kiosk boot. There is no animation, fade or transition on it, so `prefers-reduced-motion` needs no special case; a test confirms the strip declares no `animation` or `transition`. The status element has `aria-live="off"` so a screen reader is not interrupted every second.
+- `engine/caption.js` exports `nextLabel({ page, title, seconds })`, which builds the text (seconds are rounded up and never below 0). The title is upper-cased and cut so the text stays one line.
+- The timer is not a page timer: it survives `cancelAll()`. It does not fetch anything except the title files above.
+
+**REQ-211** - The README documents the caption and page 110  
+As an operator, I want to set this up from the README alone.
+
+- The README "Kiosk mode" section documents `?caption=`, the 120-code-point cap, the stripping rules, that it is plain text, the default text, page 110, the countdown, and an example URL with a Korean caption, once percent-encoded and once decoded. The README page table has a row for 110.
+- `.kiro/steering/product.md` and `structure.md` list page 110 and `engine/caption.js` and the new test file; `tech.md` mentions the caption strip. The page-from-api and authentic-display count lines, the README intro and the README Facts table equal the output of `node tools/count-facts.mjs`.
+
+**REQ-212** - Counts and records stay equal  
+As a judge, I want the numbers to agree.
+
+- After this round there are 188 requirements in total (70 in `authentic-display`, REQ-130 to REQ-152 and REQ-166 to REQ-212) and 173 tasks (67 in `authentic-display`, T-95 to T-113 and T-126 to T-173). Every task of the round is ticked, states a result, and cites requirements that exist; every new requirement is cited by a task. The README Facts table (requirements, tasks, pages, index slots) equals `tools/count-facts.mjs`.
