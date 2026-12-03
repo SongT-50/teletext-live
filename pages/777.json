@@ -2,6 +2,12 @@
   "page": 777,
   "title": "LOST BROADCAST",
   "view": "lost",
+  "credit": [
+    { "name": "Open-Meteo", "url": "https://open-meteo.com/", "licence": "CC BY 4.0", "licenceUrl": "https://open-meteo.com/en/licence" },
+    { "name": "USGS Earthquake Hazards Program", "url": "https://earthquake.usgs.gov/" },
+    { "name": "Frankfurter", "url": "https://frankfurter.dev/" },
+    { "name": "Where The ISS At", "url": "https://wheretheiss.at/" }
+  ],
   "fastext": {
     "red":    100,
     "green":  200,

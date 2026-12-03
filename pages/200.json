@@ -3,6 +3,9 @@
   "title": "WEATHER",
   "fragment": { "index": 1, "row": 19, "col": 3, "text": "FRAGMENT 1/4: 1" },
   "source": "weather",
+  "credit": [
+    { "name": "Open-Meteo", "url": "https://open-meteo.com/", "licence": "CC BY 4.0", "licenceUrl": "https://open-meteo.com/en/licence" }
+  ],
   "refreshSeconds": 300,
   "fastext": {
     "red":    100,

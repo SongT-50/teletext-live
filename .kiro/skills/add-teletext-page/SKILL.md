@@ -26,6 +26,7 @@ Free number from 600 to 799, except 777 and 778, grouped by topic in steps of 10
   "page": 620,
   "title": "SHORT TITLE",
   "source": "name",
+  "credit": [{ "name": "Provider", "url": "https://provider.example.org/" }],
   "refreshSeconds": 300,
   "fastext": { "red": 100, "green": null, "yellow": null, "cyan": null },
   "rows": [
@@ -45,6 +46,7 @@ The skeleton shows the shape only. A real file has all 24 rows (pad with blank r
 - `page` equals the file name. `title` is at most 20 characters. `refreshSeconds` is at least 60 for a generated page.
 - A `cells` string without `{{bindings}}` is exactly 40 characters (code points, so a sextant mosaic character counts as one). A row with `{{key}}` is resolved at runtime and cut or padded to 40.
 - A double-height row covers the row below it: leave the next row blank.
+- `credit` is required for a page with a live source (the validator fails without it): one to four `{ "name", "url", "licence", "licenceUrl" }`, `https` URLs. Add `licence` (and `licenceUrl`) only if you read the provider's terms; otherwise leave them out and write "not verified" in the README table. The engine shows it as a link line under the picture.
 - Show the source host and path and `Fetched: {{fetchTime}}` near the bottom (REQ: every data page shows its source and fetch time).
 - No `fragment`, no concealed text on a new page.
 - Many rows: bind one row to `__rows__` and return `bindings.__rows__` from the adapter; sub-pages are automatic (see `pages/300.json`). A map or chart: `bindings.__mapRows__` or `{{chart1}}`-style bindings built with `engine/mosaic.js` (see `pages/500.json`, `pages/610.json`).

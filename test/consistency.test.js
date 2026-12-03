@@ -178,7 +178,7 @@ describe('REQ-187: the remote keys are comfortable on wide screens', () => {
   test('the remote column and the picture width formula are unchanged, so the picture still fills the height', () => {
     assert.match(css, /--tt-remote-w:\s*240px/);
     assert.match(css, /#tt-controls\s*\{[^}]*width:\s*240px/);
-    assert.match(css, /--tt-pw:\s*min\(calc\(\(100dvh - 2 \* var\(--tt-gap\) - 2 \* var\(--tt-bezel\)\) \* 4 \/ 3\)/);
+    assert.match(css, /--tt-pw:\s*min\(calc\(\(100dvh - var\(--tt-credit-h\) - 2 \* var\(--tt-gap\) - 2 \* var\(--tt-bezel\)\) \* 4 \/ 3\)/);
     assert.ok(!/--tt-remote-w/.test(wide) && !/#tt-controls\s*\{[^}]*width/.test(wide), 'the wide block does not change the remote width');
     // 56 px keys in a 240 px remote: three keys and two gaps fit in the padded column
     assert.ok(3 * 56 + 2 * 8 <= 240 - 2 * 12);

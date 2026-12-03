@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 49 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-191; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 167 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 54 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-196; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 172 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -422,3 +422,43 @@ As a visitor and a re-user, I want to know where each number comes from and on w
 
 - The README has "Data sources and licences": for each provider its API URL, its licence or attribution term, the page that states it, and the date it was checked. A term that could not be checked is written "not verified".
 - Open-Meteo is covered by CC BY 4.0 with a link to Open-Meteo next to displayed data, and by its non-commercial free tier. The README does not claim more than the provider's page says.
+
+### Addition: continuous integration and credit line (REQ-192 to REQ-196)
+
+Two items added to the same round. New ids continue after REQ-191 and T-148. They extend REQ-191 (the README records the Open-Meteo link gap) and REQ-182 (tests need LF and no network).
+
+**REQ-192** - The tests run on every push  
+As a maintainer, I want a failing change to be visible without running anything locally.
+
+- `.github/workflows/test.yml` runs on `push` and on `pull_request`, with a matrix of `ubuntu-latest` and `windows-latest`, Node 22.
+- The steps are `actions/checkout@v4`, `actions/setup-node@v4` (`node-version: 22`), then `node tools/validate-pages.mjs`, then `node --test "test/*.test.js" test/grid-invariant.js`. No other action is used, and each action is pinned to a major version.
+- The workflow has `permissions: contents: read` and installs nothing (no `npm install`). On Windows the steps run under `bash` so the quoted glob reaches Node unchanged.
+
+**REQ-193** - The tests need no network  
+As a maintainer on a CI runner, I want the same result as on my machine.
+
+- No test calls a real external API. The audit ran the full suite with `globalThis.fetch` wrapped to log every URL that is not loopback; it logged none. The MCP probe tests use a local HTTP server.
+- A test fails when a test file or the workflow would need a secret, a token or an `npm` install.
+
+**REQ-194** - The README shows the build status and one test command  
+As a visitor, I want to see at once whether the repository passes.
+
+- The first lines of `README.md` hold the status badge of the workflow for `SongT-50/teletext-live` (badge image `https://github.com/SongT-50/teletext-live/actions/workflows/test.yml/badge.svg`, linked to the workflow's page).
+- A test reads the test command from the workflow and from the README and fails if they differ. The README's own copy of the command is the one in its "Running locally" block.
+
+**REQ-195** - A credit line sits under the picture  
+As a viewer, I want to follow a link to the provider of the data on screen, as Open-Meteo's CC BY 4.0 terms ask.
+
+- `index.html` has a `<footer id="tt-credit">` after the frame, outside the 40 x 24 grid. `engine/credit.js` (pure, no imports) builds its content from a list of credits; `engine/main.js` sets it when a page loads.
+- It reads `Data: <name> (<licence>)` for each credit. The name is a real link (`https`, `target="_blank"`, `rel="noopener noreferrer"`); the licence is a link when a licence URL is given, else plain text. A page without a credit leaves the footer empty and invisible but keeps its height, so a page change moves nothing (REQ-138).
+- The footer follows the keypad and the fastext keys in the focus order, so the keys are reached first. The footer is named "Data source credit"; each link ends in visually hidden text "(opens in a new tab)" and the licence link starts with hidden text "licence". Link focus uses the same visible outline as the remote's keys.
+- The picture height budget in `style.css` reserves the footer height (`--tt-credit-h`), so the footer never overlaps the picture, in kiosk mode too. It is therefore never hidden. A refresh of the same page does not rebuild the footer, so a focused link keeps focus.
+- Page 777 shows its credits only after the signal is restored; 778 and the static pages show none.
+
+**REQ-196** - Every live page declares its credit  
+As a maintainer, I want a missing credit to fail the validator.
+
+- A page JSON has an optional `credit`: an array of one to four objects `{ "name", "url", "licence", "licenceUrl" }`. `name` is 1 to 40 characters and `url` is an `https://` URL. `licence` is at most 24 characters and is given only where the provider's terms were read (REQ-191); `licenceUrl` is an `https://` URL and needs `licence`. Any other key, a duplicate URL and an unknown shape are errors.
+- `tools/validate-pages.mjs` (`validatePage`, also used by the `validate_page` MCP tool) fails a page that has a `source` other than `meta`, and page 777, when `credit` is missing. A cross-check fails if the credits of page 777 do not cover the URLs of pages 200, 300, 400 and 500.
+- Pages 200, 300, 400, 500, 600, 610 and 777 carry a credit. Open-Meteo has `CC BY 4.0` with `https://open-meteo.com/en/licence`. USGS, Frankfurter and Where The ISS At have no licence label because the README says "not verified".
+- The `page-maker` agent prompt and the `add-teletext-page` skill name the `credit` field. The README "Known gap" paragraph is replaced by the footer.

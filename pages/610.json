@@ -2,6 +2,9 @@
   "page": 610,
   "title": "DAEJEON TODAY",
   "source": "daejeon",
+  "credit": [
+    { "name": "Open-Meteo", "url": "https://open-meteo.com/", "licence": "CC BY 4.0", "licenceUrl": "https://open-meteo.com/en/licence" }
+  ],
   "refreshSeconds": 600,
   "fastext": {
     "red": 100,

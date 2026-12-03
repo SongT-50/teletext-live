@@ -1,0 +1,33 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Node 22)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        # One shell on both systems, so the quoted glob reaches Node unchanged.
+        shell: bash
+    steps:
+      # Full history: tools/count-facts.mjs counts commits.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate pages
+        run: node tools/validate-pages.mjs
+      - name: Tests
+        run: node --test "test/*.test.js" test/grid-invariant.js

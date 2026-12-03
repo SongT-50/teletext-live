@@ -3,6 +3,9 @@
   "title": "EARTHQUAKES",
   "fragment": { "index": 2, "row": 3, "col": 25, "text": "FRAGMENT 2/4: 9" },
   "source": "earthquakes",
+  "credit": [
+    { "name": "USGS Earthquake Hazards Program", "url": "https://earthquake.usgs.gov/" }
+  ],
   "refreshSeconds": 300,
   "subPageRotateSeconds": 10,
   "fastext": {

@@ -279,7 +279,7 @@ function goodPage(over = {}) {
   rows[3] = row('   Value: {{value}}', 'yellow');
   rows[21] = row('   Source: demo.example.org/v1/thing');
   rows[22] = row('   Fetched: {{fetchTime}}');
-  return { page: 699, title: 'DEMO', source: 'demo', refreshSeconds: 120, fastext: { red: 100, green: null, yellow: null, cyan: null }, rows, ...over };
+  return { page: 699, title: 'DEMO', source: 'demo', credit: [{ name: 'Demo', url: 'https://demo.example.org/' }], refreshSeconds: 120, fastext: { red: 100, green: null, yellow: null, cyan: null }, rows, ...over };
 }
 
 const URL_OK = 'https://demo.example.org/v1/thing';
@@ -1041,7 +1041,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 167);
+    assert.equal(total, 172);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));

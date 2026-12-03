@@ -246,6 +246,7 @@ export function fastextFor(mode) {
  * @param {(pageObj:Object) => void} deps.render      draws a page object
  * @param {(text:string) => void}   [deps.announce]   screen-reader live region
  * @param {(links:Object) => void}  [deps.onFastext]
+ * @param {(show:boolean) => void}  [deps.onCredit]    true once the bulletin is on screen (credit line, REQ-195)
  * @param {(fn:Function|null) => void} [deps.setCapture] digit capture hook
  * @param {(id:*) => *} deps.registerTimer
  * @param {(id:*) => void} [deps.releaseTimer]
@@ -254,7 +255,7 @@ export function fastextFor(mode) {
  * @param {() => boolean} [deps.reducedMotion]
  */
 export function createLostView({
-  game, render, announce = () => {}, onFastext = () => {}, setCapture = () => {},
+  game, render, announce = () => {}, onFastext = () => {}, onCredit = () => {}, setCapture = () => {},
   registerTimer, releaseTimer = () => {}, loadSources,
   rng = Math.random, reducedMotion = () => false,
 }) {
@@ -358,6 +359,7 @@ export function createLostView({
   function finishRestore() {
     game.finishRestore();
     mode = 'restored';
+    onCredit(true);
     draw();
     announceBulletin('Signal restored.');
     // If the data arrived during the animation, its refresh was not scheduled yet.
@@ -403,6 +405,7 @@ export function createLostView({
     show(page, current = () => true) {
       gen += 1;
       isCurrent = current;
+      onCredit(false);
       const g = gen;
       input = '';
       noCarrier = false;
@@ -424,6 +427,7 @@ export function createLostView({
 
       if (state === STATE.RESTORED) {
         mode = 'restored';
+        onCredit(true);
         draw();
         announceBulletin('Signal restored.');
         loadBulletin(g);

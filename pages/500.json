@@ -3,6 +3,9 @@
   "title": "ISS POSITION",
   "fragment": { "index": 4, "row": 7, "col": 3, "text": "FRAGMENT 4/4: 4" },
   "source": "iss",
+  "credit": [
+    { "name": "Where The ISS At", "url": "https://wheretheiss.at/" }
+  ],
   "refreshSeconds": 5,
   "fastext": {
     "red":    100,

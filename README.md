@@ -1,8 +1,10 @@
 # Teletext Live
 
+[![test](https://github.com/SongT-50/teletext-live/actions/workflows/test.yml/badge.svg)](https://github.com/SongT-50/teletext-live/actions/workflows/test.yml)
+
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 49 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-191): 167 in total. The REQ numbering has gaps, so the highest number (REQ-191) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 54 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-196): 172 in total. The REQ numbering has gaps, so the highest number (REQ-196) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Facts
 
@@ -11,10 +13,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 167 |
-| Tasks defined | 148 |
-| Tasks ticked | 148 |
-| Tests (full `node --test` run) | 401 |
+| Requirements defined | 172 |
+| Tasks defined | 154 |
+| Tasks ticked | 154 |
+| Tests (full `node --test` run) | 423 |
 | Pages | 12 |
 | Index slots used | 10 |
 | Index slots in total | 16 |
@@ -124,7 +126,7 @@ Every page fetches from the browser, with no key and no proxy. The terms below w
 | [Frankfurter](https://frankfurter.dev/) | 400 | `https://api.frankfurter.dev/v1/latest` | No key. The FAQ says the API is free, including for commercial use, and that caching is encouraged. The same site says v1 "is deprecated in favor of v2, but will continue to work". Its v1 page does not name the data source, so that the rates are ECB reference rates is **not verified**. If they are, the ECB allows free use of its published information if it is reproduced accurately and the ECB is cited as the source (<https://www.ecb.europa.eu/services/disclaimer/html/index.en.html>) | <https://frankfurter.dev/>, <https://frankfurter.dev/v1> |
 | [Where The ISS At](https://wheretheiss.at/) | 500 | `https://api.wheretheiss.at/v1/satellites/25544` | No key. The developer page asks for no more than about one request a second. It states no licence or attribution term, so those are **not verified** | <https://wheretheiss.at/w/developer> |
 
-Known gap: the pages show the provider's host name as text (for example `api.open-meteo.com/v1/forecast`), not as a link. Open-Meteo asks for a link next to the data, so for now this README is the link. Page 777 (the restored bulletin) reuses the same four sources and carries the same terms.
+Credit line: a footer under the picture, outside the 40 x 24 grid, names the provider of the page on screen with a real link and, where the terms were read, the licence (`Data: Open-Meteo (CC BY 4.0)`). It is driven by the `credit` field of the page JSON (REQ-195, REQ-196), which the validator requires on every live page. That meets Open-Meteo's request for a link next to the data. USGS, Frankfurter and Where The ISS At show a link without a licence, because their terms are "not verified" above. Page 777 (the restored bulletin) reuses the same four sources, shows all four credits once the signal is restored, and carries the same terms.
 
 ## For judges: The Lost Broadcast
 
@@ -173,6 +175,8 @@ tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs (sc
 node --test "test/*.test.js" test/grid-invariant.js
 node tools/validate-pages.mjs
 ```
+
+GitHub Actions (`.github/workflows/test.yml`) runs the validator and this command on every push and pull request, on Ubuntu and Windows with Node 22; the badge at the top shows the result. The workflow has not been seen running yet: it is checked by `test/ci-credit.test.js` only.
 
 The glob needs Node 21 or newer and picks up new test files without edits. `test/mcp.test.js` starts the MCP server and a local HTTP server; it needs no internet. `test/consistency.test.js` runs `tools/count-facts.mjs`, which runs the whole suite once more, so a full run takes about twice as long as the sum of the other files.
 

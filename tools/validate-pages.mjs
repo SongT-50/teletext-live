@@ -30,6 +30,10 @@ const { FRAGMENTS, CODE, fragmentText } = await import(
   pathToFileURL(join(__dirname, '..', 'engine', 'lost.js')).href
 );
 
+const { creditErrors } = await import(
+  pathToFileURL(join(__dirname, '..', 'engine', 'credit.js')).href
+);
+
 const VALID_COLOURS = new Set([
   'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'
 ]);
@@ -56,6 +60,14 @@ export function validatePage(filename, json) {
   if (!Array.isArray(json.rows)) {
     errors.push('"rows" must be an array');
     return errors;
+  }
+
+  // Credit line (REQ-196): every page with a live source, and the restored
+  // bulletin (777), must name its provider.
+  if (json.credit !== undefined) {
+    creditErrors(json.credit).forEach(e => errors.push(e));
+  } else if ((typeof json.source === 'string' && json.source !== 'meta') || json.page === 777) {
+    errors.push('live page has no "credit" (array of { name, url, licence?, licenceUrl? }; see REQ-196)');
   }
 
   // Row count
@@ -251,6 +263,27 @@ export function validateIndex(pages) {
   return errors;
 }
 
+/**
+ * The restored bulletin (777) shows data from pages 200, 300, 400 and 500, so
+ * its credits must cover the URLs credited on those pages (REQ-196).
+ * @param {Map<number, Object>} pages  parsed page JSON keyed by page number
+ * @returns {string[]} error messages
+ */
+export function validateCredits(pages) {
+  const errors = [];
+  const lost = pages.get(777);
+  if (!lost || !Array.isArray(lost.credit)) return errors; // reported by validatePage
+  const have = new Set(lost.credit.map(c => c?.url));
+  for (const n of [200, 300, 400, 500]) {
+    const list = pages.get(n)?.credit;
+    if (!Array.isArray(list)) continue;
+    for (const c of list) {
+      if (!have.has(c?.url)) errors.push(`777.json: "credit" lacks ${c?.url} credited on page ${n}`);
+    }
+  }
+  return errors;
+}
+
 async function main() {
   let files;
   try {
@@ -310,6 +343,10 @@ async function main() {
   const indexErrors = validateIndex(parsedPages);
   indexErrors.forEach(e => console.error(`index: ERROR — ${e}`));
   totalErrors += indexErrors.length;
+
+  const creditCrossErrors = validateCredits(parsedPages);
+  creditCrossErrors.forEach(e => console.error(`credit: ERROR — ${e}`));
+  totalErrors += creditCrossErrors.length;
 
   console.log('');
   if (totalErrors === 0) {

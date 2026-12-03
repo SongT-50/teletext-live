@@ -6,6 +6,8 @@ teletext-live/
 ├── style.css               # Grid layout, teletext palette, @font-face, bezel, CRT overlay, animations
 ├── README.md               # Usage, judges' notes, page table, requirement counts
 ├── LICENSE
+├── .github/
+│   └── workflows/test.yml  # CI: validator + the one test command on push and pull_request (ubuntu, windows, Node 22); only checkout and setup-node at v4
 ├── .gitattributes          # Forces LF for text files on every platform, marks fonts and images binary (tests compare bytes)
 ├── fonts/
 │   ├── bedstead.woff2      # Bedstead 3.261 (CC0), one-off WOFF2 repack of the otf; loaded first
@@ -26,6 +28,7 @@ teletext-live/
 │   ├── cache.js            # localStorage read/write helpers, keyed by source name
 │   ├── scaler.js           # Scales the 40 x 24 grid into the 4:3 picture area (computeScale is pure)
 │   ├── timers.js           # Page-scoped timer registry; cancelAll() on navigation (pure, no DOM)
+│   ├── credit.js           # Credit line under the picture: credit validation and footer builder (pure, document passed in, no imports)
 │   ├── lost.js             # The Lost Broadcast game state: fragments, restore code, state machine (pure, no DOM)
 │   └── lost-view.js        # Builds pages 777/778 and the page-100 line from lost.js state
 ├── pages/
@@ -57,6 +60,7 @@ teletext-live/
 │   ├── lost.test.js        # Unit: game state machine, storage, restore code, fragment placement, review fixes
 │   ├── mcp.test.js         # The teletext-screen MCP server over real stdio, agent and registration wiring
 │   ├── pages-from-api.test.js # Page contract checker + API_PAGES registry for pages made by page-maker
+│   ├── ci-credit.test.js   # Workflow, README badge and test command, credit.js, footer, credit field and validator rules
 │   ├── mosaic.test.js      # Unit: all 64 sextant patterns, bitmap round trip, noise rows
 │   ├── authentic-display.test.js # Font, masthead, map, frame, scaler, header roll, flash, CRT, kiosk, wording
 │   ├── round2.test.js      # Round 2: keys, kiosk log, page 910, snapshots, skill, records
@@ -109,6 +113,7 @@ teletext-live/
 ode tools/count-facts.mjs prints the facts (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log lines, commits). Every number in the README "Facts" table must equal it; 	est/consistency.test.js checks.
 - **What the hooks see.** The CLI PostToolUse hook (matcher write) fires only for files written with the agent's write tools. A file created or changed through a shell command (echo >, 
 ode -e, a script) is not seen and has no line in .kiro/hooks/FIRINGS.log. The Stop hook runs the validator and the full tests at the end of every turn and is the safety net for those files.
+- **Credit line.** `index.html` has `<footer id="tt-credit">` after the frame, outside the grid. Pages with a live source (and 777) declare `credit` in their JSON; `engine/credit.js` validates and renders it; the validator fails a live page without one. The height is reserved in `style.css` (`--tt-credit-h`), so it never overlaps the picture.
 - **Multi-endpoint pages.** A page may combine up to three endpoints, always through one adapter module (one `source`). Each endpoint has its own timeout and fallback (see `.kiro/specs/page-from-api/`, REQ-154).
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.
 - **Index capacity.** `pages/100.json` lists pages in two columns in rows 8-15 (`listRows`), 16 slots, filled in order. The P777 line (`lostLine`, row 16) is never part of the list.

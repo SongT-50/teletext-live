@@ -14,6 +14,7 @@ import { registerTimer, releaseTimer, cancelAll as cancelAllTimers } from './tim
 import { createLostGame, loadBulletinSources } from './lost.js';
 import { createLostView, indexLostRow } from './lost-view.js';
 import { createSeeker } from './seek.js';
+import { renderCredit, creditKey } from './credit.js';
 import { parseDisplayOptions, resolveCrt, CRT_KEY } from './display.js';
 import { createKiosk, DEFAULT_KIOSK_PAGES } from './kiosk.js';
 import { createKioskLog } from './kiosk-log.js';
@@ -246,10 +247,26 @@ function announce(text) {
   setTimeout(() => { el.textContent = text; }, 30);
 }
 
+let _creditKey = null;
+
+/**
+ * Credit line under the picture (REQ-195). A refresh of the same page passes
+ * the same credit and leaves the footer alone, so a focused link keeps focus.
+ */
+function setCredit(credit) {
+  const el = typeof document !== 'undefined' ? document.getElementById('tt-credit') : null;
+  if (!el) return;
+  const key = creditKey(credit);
+  if (key === _creditKey) return;
+  _creditKey = key;
+  renderCredit(el, credit, document);
+}
+
 function initLostBroadcast() {
   _lostGame = createLostGame();
   _lostView = createLostView({
     game: _lostGame,
+    onCredit: on => setCredit(on && _currentPageDef ? _currentPageDef.credit : null),
     render: pageObj => paint(resolveBindings(pageObj, {}), _gridEl),
     announce,
     onFastext: links => updateFastextLinks(links),
@@ -468,6 +485,7 @@ async function navigateTo(pageNum) {
   // Validate basic schema
   if (!pageDef || typeof pageDef !== 'object' || !Array.isArray(pageDef.rows)) {
     if (myToken !== _navToken) return;
+    setCredit(null);
     paint(buildFormatErrorPage(pageNum), _gridEl);
     setCurrentPage(pageNum);
     _currentPageNum = pageNum;
@@ -487,7 +505,9 @@ async function navigateTo(pageNum) {
     _currentPageDef = pageDef;
   }
 
-  // Hidden channel pages (777, 778) are drawn by lost-view.js.
+  // Hidden channel pages (777, 778) are drawn by lost-view.js, which also
+  // decides when the credit line shows (only once the signal is restored).
+  if (pageDef.view !== 'lost') setCredit(pageDef.credit);
   if (pageDef.view === 'lost' && _lostView) {
     window._ttLastPageDef = pageDef;
     _lostView.show(pageNum, () => myToken === _navToken);

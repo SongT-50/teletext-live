@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 42 tasks** (T-95 to T-113 and T-126 to T-148; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 48 tasks** (T-95 to T-113 and T-126 to T-154; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -151,3 +151,25 @@ Requirements REQ-182 to REQ-191 are written first (`requirements.md`, same headi
 
 - [x] **T-148** Run the validator and the full test command in the working tree and in a fresh clone (`git clone . <temp>`). _(REQ-182 to REQ-191)_
   Result 2026-12-03: validator: all 12 page files valid. Working tree: `node --test "test/*.test.js" test/grid-invariant.js`: 401 tests, 401 pass, 0 fail. Fresh clone with `core.autocrlf=true` (a clone of a temporary commit of this working tree, since the changes are not committed): 401 tests, 401 pass, 0 fail, every text file `i/lf w/lf`. Before the fix the same check on the committed state failed 10 of 374.
+
+### Addition: continuous integration and credit line
+
+Requirements REQ-192 to REQ-196 are written first (`requirements.md`, same heading). Tests come before the change they check.
+
+- [x] **T-149** Audit that no test needs the network, then add `.github/workflows/test.yml` (push and pull_request, ubuntu and windows, Node 22, checkout and setup-node at v4 only). _(REQ-192, REQ-193)_
+  Result 2026-12-03: the full suite was run with `globalThis.fetch` wrapped to log every non-loopback URL: none logged, so no fixture change was needed. `.github/workflows/test.yml` written. It has not run on GitHub yet; `test/ci-credit.test.js` checks its triggers, matrix, Node version, the two `uses:` lines and the two `run:` lines. `fetch-depth: 0` is set because `tools/count-facts.mjs` counts commits.
+
+- [x] **T-150** Add the status badge to the top of `README.md` and the test that the workflow's test command equals the README's. _(REQ-194)_
+  Result 2026-12-03: badge in README line 3; the test compares the workflow command with every `node --test` line of the README.
+
+- [x] **T-151** Tests, then `engine/credit.js`, the footer in `index.html`, `style.css` (height budget, focus, kiosk) and the wiring in `engine/main.js` and `engine/lost-view.js`. _(REQ-195)_
+  Result 2026-12-03: `engine/credit.js`, `<footer id="tt-credit">` after the frame, `--tt-credit-h` in the picture height budget (kiosk too, so the footer is never hidden), `onCredit` in `createLostView`. The REQ-187 formula test in `test/consistency.test.js` now expects the credit height in the formula.
+
+- [x] **T-152** Tests, then the `credit` field in pages 200, 300, 400, 500, 600, 610 and 777, the validator rules, and the `page-maker` prompt, skill and README text. _(REQ-196)_
+  Result 2026-12-03: credit in pages 200, 300, 400, 500, 600, 610, 777; `validatePage` and `validateCredits`; `page-maker` prompt, skill, README paragraph and the synthetic page of `test/pages-from-api.test.js` carry the field.
+
+- [x] **T-153** Update steering (`structure.md`, `tech.md`), the count lines of the four `requirements.md` files and the two `tasks.md` files that state counts, and the README "Facts" table. _(REQ-192 to REQ-196)_
+  Result 2026-12-03: 172 requirements (44 + 33 + 41 + 54), 154 tasks, all ticked; steering, README and the pinned totals in three test files updated.
+
+- [x] **T-154** Run the validator and the full test command. _(REQ-192 to REQ-196)_
+  Result 2026-12-03: validator: all 12 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 423 tests, 423 pass, 0 fail (22 new in `test/ci-credit.test.js`). Not run: a fresh clone with `core.autocrlf=true`, and the workflow on GitHub.

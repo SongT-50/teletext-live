@@ -843,8 +843,8 @@ describe('REQ-181: steering, README and counts', () => {
     assert.match(r, /## When an API is down: bundled snapshots/);
     assert.match(r, /`x`, twice within 5 s, on page 910 only/);
     assert.match(r, /refresh-snapshots\.mjs/);
-    assert.match(r, /167 in total/);
-    assert.match(r, /REQ-166 to REQ-191/);
+    assert.match(r, /172 in total/);
+    assert.match(r, /REQ-166 to REQ-196/);
   });
 
   test('Round 2 defines REQ-166 to REQ-181 without gaps; every one is cited by a task; counts agree', () => {
