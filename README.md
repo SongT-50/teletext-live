@@ -2,9 +2,9 @@
 
 [![test](https://github.com/SongT-50/teletext-live/actions/workflows/test.yml/badge.svg)](https://github.com/SongT-50/teletext-live/actions/workflows/test.yml)
 
-Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
+Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 54 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-196): 172 in total. The REQ numbering has gaps, so the highest number (REQ-196) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 64 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-206): 182 in total. The REQ numbering has gaps, so the highest number (REQ-206) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Facts
 
@@ -13,10 +13,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 172 |
-| Tasks defined | 154 |
-| Tasks ticked | 154 |
-| Tests (full `node --test` run) | 423 |
+| Requirements defined | 182 |
+| Tasks defined | 165 |
+| Tasks ticked | 165 |
+| Tests (full `node --test` run) | 455 |
 | Pages | 12 |
 | Index slots used | 10 |
 | Index slots in total | 16 |
@@ -26,7 +26,7 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | MCP tools | 4 |
 | Skills | 1 |
 
-`FIRINGS.log` lines, how many of them are failures, and the commit count change with every session, so they are not in the table; the script prints them.
+The `FIRINGS.log` numbers and the commit count change with every session, so they are not in the table; the script prints them. Under `firings` it prints the total number of lines and, of those, `sessionStarts`, `writeChecks` (write-hook lines that really ran the validator or the tests), `writeSkipped` (write-hook lines skipped because the file is outside `pages/`, `engine/`, `sources/` and `test/`), `stopRuns` (end-of-turn runs), `failingChecks` (lines with a non-zero exit) and `other`. The parts add up to the total. A skipped line is not a check: only `writeChecks` and `stopRuns` ran one, and most `failingChecks` are write checks that ran while a multi-file change was half written.
 
 ## Running locally
 
@@ -52,7 +52,9 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600, 610; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
 
-While kiosk mode runs, the engine keeps a run log in `localStorage` under `ttl.kiosklog.v1`: first start, time the tab was visible and running (a 5 s heartbeat and the Page Visibility API, so sleep or a closed lid is not counted), page turns, fetch attempts and failures per source, last failure and reason, bytes transferred by class, requests whose size the browser withholds (counted as "unmeasured", not as 0 bytes), reloads and rotation pauses. Page 910 (KIOSK LOG, not in the rotation) shows it in large type, with times in your local time and the zone offset (for example `since 03Dec 18:14 +09:00`), and says what is and is not measured. Press `x` twice within 5 s on page 910 to reset the log. Use one kiosk tab per browser profile. Pure logic: `engine/kiosk-log.js`; view glue: `engine/kiosk-log-view.js`.
+While kiosk mode runs, the engine keeps a run log in `localStorage` under `ttl.kiosklog.v1`: first start, time the tab was visible and running (a 5 s heartbeat and the Page Visibility API, so sleep or a closed lid is not counted), page turns, fetch attempts and failures per source, last failure and reason, the size of the site's own files, the size of the API bodies, requests whose size the browser withholds (counted as "unmeasured", not as 0 bytes), reloads and rotation pauses. Page 910 (KIOSK LOG, not in the rotation) shows it in large type, with times in your local time and the zone offset (for example `since 03Dec 18:14 +09:00`), and says what is and is not measured. Press `x` twice within 5 s on page 910 to reset the log. Use one kiosk tab per browser profile. Pure logic: `engine/kiosk-log.js`; view glue: `engine/kiosk-log-view.js`.
+
+**What the kB figure covers (page 910).** The figure labelled "SITE FILES" is the site's own files: the page, the scripts, the font and the page JSON, as the browser reports their transfer size. API response sizes are not included. The public APIs send no `Timing-Allow-Origin` header, so the browser reports their transfers as 0 bytes; the log counts those requests as unmeasured (`API hidden` on page 910) and never adds them as 0. As a separate figure, page 910 shows `API BODIES`: each adapter reads its response as text, and the byte length of that text (UTF-8, uncompressed, before parsing) is added up in script. That is "API bodies (uncompressed, measured in script)": it is not the number of bytes on the wire (which are compressed), it counts live responses only, and it is never part of the site-files figure.
 
 ## Navigating
 
@@ -140,7 +142,9 @@ Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, 
 
 (Or let Kiro do it: see "Add a page with Kiro" above.)
 
-1. Drop a JSON file in `pages/` following the schema in `.kiro/specs/teletext-live/design.md`.  
+A static page is one JSON file in `pages/`. A live page is a page JSON plus a small adapter module in `sources/`; it is never one file.
+
+1. Write the page JSON in `pages/` following the schema in `.kiro/specs/teletext-live/design.md`.  
    The file name must be a three-digit number matching the `"page"` field (e.g. `pages/610.json`).
 
 2. If the page needs live data, add a source adapter in `sources/` as an ES module that exports an async `fetch()` function returning `{ bindings, fetchTime, sourceUrl }`.  
@@ -162,7 +166,7 @@ style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, anim
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
 engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, kiosk-log, kiosk-log-view, snapshot)
 data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
-pages/              One JSON file per page
+pages/              One JSON file per page (a live page also needs its adapter in sources/)
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples
 tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs (schema + 40×24 checker), count-facts.mjs (the facts of this repo as JSON), refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts
@@ -176,7 +180,7 @@ node --test "test/*.test.js" test/grid-invariant.js
 node tools/validate-pages.mjs
 ```
 
-GitHub Actions (`.github/workflows/test.yml`) runs the validator and this command on every push and pull request, on Ubuntu and Windows with Node 22; the badge at the top shows the result. The workflow has not been seen running yet: it is checked by `test/ci-credit.test.js` only.
+GitHub Actions (`.github/workflows/test.yml`) runs the validator and this command on every push and pull request, on Ubuntu and Windows with Node 22; the badge at the top shows the result. The workflow has run: its first run, on commit `1837e66`, passed on `ubuntu-latest` and `windows-latest`. `test/ci-credit.test.js` also checks the workflow file itself.
 
 The glob needs Node 21 or newer and picks up new test files without edits. `test/mcp.test.js` starts the MCP server and a local HTTP server; it needs no internet. `test/consistency.test.js` runs `tools/count-facts.mjs`, which runs the whole suite once more, so a full run takes about twice as long as the sum of the other files.
 
@@ -221,7 +225,7 @@ kiro-cli chat --v3 --agent teletext-dev
 | `teletext-dev` | General work on the repo | `read`, `write`, `shell` |
 | `page-maker` | Add one live page from one to three public API endpoints (see "Add a page with Kiro") | `read`, `write`, `shell`, `@teletext-screen` (MCP) |
 
-**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
+**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. Not every line is a check: lines that start with `skipped:` record a write outside `pages/`, `engine/`, `sources/` and `test/`, where the hook does nothing. `node tools/count-facts.mjs` counts the lines by class (see "Facts"). The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
 ## Hackathon
 
 Built for **Kiroween 2026 — Resurrection**: bringing a dead technology back to life to solve a modern problem.

@@ -1,0 +1,74 @@
+Warning: Kiro CLI is running as Administrator. Tools and commands have elevated access to files and system settings. Restart in a terminal without administrator privileges unless elevated access is intentional.
+Hide this warning: kiro-cli settings app.warnOnElevatedPrivileges false
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Failed: Fetch URL
+Retry the docs.
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Fetch URL
+[tool] status: InProgress
+[tool] Run Command
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now the README and steering edits.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I rewrote the three IDE hooks in the documented v1 format, and no other file in the repo still names the old `.kiro.hook` files. I haven't fired them, and I haven't run the IDE's own loader on them. I checked that each file parses as JSON, and nothing else.
+
+**Schema I relied on**
+Source: https://kiro.dev/docs/hooks/ (the fetched copy says "Page updated: November 15, 2026"). I also read https://kiro.dev/docs/hooks/types/ and https://kiro.dev/docs/hooks/actions/.
+
+- "Each hook file is a standalone JSON file at .kiro/hooks/<id>.json."
+- "Naming: Any .json filename works - use descriptive kebab-case names"
+- `{"version": "v1", "hooks": [{"name": ..., "trigger": "PostFileSave", "matcher": "\\.(ts|tsx)$", "action": { "type": "command", "command": "npx eslint --fix" }}]}`
+- `version`: required, "currently "v1"". `hooks[].name`: required. `hooks[].trigger`: required, "PascalCase". `hooks[].action.type`: required, `"command"` or `"agent"`. `hooks[].action.prompt`: "Prompt text to inject (required when type is "agent")". `hooks[].description`: optional, "Documentation only".
+- `hooks[].matcher`: "For file events, a regex against the file path."
+- The types page says the File Save trigger "Triggers when the agent saves or modifies files matching specific patterns."
+
+The old layout (`event`, `filters.path_pattern`, a top-level `prompt`, `.kiro.hook` extension) appears nowhere in these docs, so the reviewers were right.
+
+**What changed**
+- I deleted the three `.kiro.hook` files and added `.json` replacements with the same names.
+- Each new file has `version: "v1"`, `trigger: "PostFileSave"`, the original path regex as `matcher`, and `action.type: "agent"` with the original prompt.
+- I removed the `{{file_path}}` placeholder from the prompts. The docs don't say agent prompts get template substitution, and only command hooks are documented as receiving the path on STDIN. The prompts now say "the file just saved".
+- I also swapped the mojibake characters in the `validate-pages` prompt for plain ASCII.
+- The file-save trigger is documented as firing when "the agent saves or modifies" files. The old description said "when a file is saved", so a manual save in the editor may not trigger these hooks.
+- The README "Kiro hooks" section now uses the `.kiro/hooks/<id>.json` path. It says the three IDE hooks follow the documented format but have not been fired, because the project was built with the Kiro CLI. It says the CLI agent hooks are the ones with a firing record in `FIRINGS.log`. The `FIRINGS.log` paragraph also says the IDE hooks leave no record.
+- `.kiro/steering/structure.md` now describes `.kiro/hooks/` as "Kiro IDE hooks (*.json, v1 format, not yet fired)".
+- No spec text named the old files.
+
+**Files changed**
+- Added `.kiro/hooks/validate-pages.json`.
+- Added `.kiro/hooks/run-tests-on-engine-save.json`.
+- Added `.kiro/hooks/spec-sync-on-task-change.json`.
+- Deleted `.kiro/hooks/validate-pages.kiro.hook`.
+- Deleted `.kiro/hooks/run-tests-on-engine-save.kiro.hook`.
+- Deleted `.kiro/hooks/spec-sync-on-task-change.kiro.hook`.
+- Modified `README.md`.
+- Modified `.kiro/steering/structure.md`.
+
+`README.md` and `.kiro/steering/structure.md` already had uncommitted edits from before this task, so their diffs include those too. I didn't touch `engine/`, `pages/`, `sources/`, `test/` or `FIRINGS.log`, and I made no commit. A `git rm --cached` I ran on the old files left their deletions staged, so I unstaged them, and they now show as plain deletions in the working tree.
+EXIT 0

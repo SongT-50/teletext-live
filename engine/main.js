@@ -5,7 +5,7 @@
  * starts the clock.
  */
 
-import { renderPage, resolveBindings, setReveal, enforceRowCells, setRenderHook, applyFragment, patchRowText } from './renderer.js';
+import { PLACEHOLDER, renderPage, resolveBindings, setReveal, enforceRowCells, setRenderHook, applyFragment, patchRowText } from './renderer.js';
 import { initNavigator, setCurrentPage, updateFastextLinks, getRevealActive, setDigitCapture } from './navigator.js';
 import { startClock, buildHeaderRow } from './clock.js';
 import { readCache, writeCache } from './cache.js';
@@ -164,7 +164,7 @@ function safeStorage() {
 async function fetchSource(name) {
   try {
     const result = await (await import(`../sources/${name}.js`)).fetch();
-    if (_logRuntime) _log.fetchResult(name, !(result && result.error), result?.error);
+    if (_logRuntime) _log.fetchResult(name, !(result && result.error), result?.error, result?.bodyBytes);
     return result;
   } catch (err) {
     if (_logRuntime) _log.fetchResult(name, false, err?.message ?? String(err));
@@ -612,7 +612,7 @@ async function resolveAndRender(pageDef, navToken) {
     } else {
       const resolved = resolveBindings(pageDef, {
         ...cachedBindings,
-        fetchTime: cachedResult.fetchTime ?? '????',
+        fetchTime: cachedResult.fetchTime ?? PLACEHOLDER,
       });
       paint(resolved, _gridEl);
     }
@@ -660,7 +660,7 @@ async function resolveAndRender(pageDef, navToken) {
   } else {
     const resolved = resolveBindings(pageDef, {
       ...bindings,
-      fetchTime: sourceResult.fetchTime ?? '????',
+      fetchTime: sourceResult.fetchTime ?? PLACEHOLDER,
     });
     paint(resolved, _gridEl);
   }
@@ -690,7 +690,7 @@ function renderWithMapRows(pageDef, bindings, fetchTime) {
   // Normal text-binding resolve pass
   const resolved = resolveBindings(pageDef, {
     ...textBindings,
-    fetchTime: fetchTime ?? '????',
+    fetchTime: fetchTime ?? PLACEHOLDER,
   });
 
   // Replace rows that originated from "{{mapRowN}}" templates with rich objects.
@@ -737,7 +737,7 @@ function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
     const resolved = resolveBindings(pageDef, {
       ...bindings,
       __rows__: undefined,
-      fetchTime: fetchTime ?? '????',
+      fetchTime: fetchTime ?? PLACEHOLDER,
     });
     paint(resolved, _gridEl);
     return;
@@ -751,7 +751,7 @@ function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
 
   if (injectionIdx === -1) {
     // No injection slot: just render base
-    const resolved = resolveBindings(pageDef, { ...bindings, fetchTime: fetchTime ?? '????' });
+    const resolved = resolveBindings(pageDef, { ...bindings, fetchTime: fetchTime ?? PLACEHOLDER });
     paint(resolved, _gridEl);
     return;
   }
@@ -816,7 +816,7 @@ function renderSubPage(subPages, idx, pageDef, staticBefore, staticAfter, bindin
   });
   const resolved = resolveBindings(tempDef, {
     ...otherBindings,
-    fetchTime: fetchTime ?? '????',
+    fetchTime: fetchTime ?? PLACEHOLDER,
   });
   paint(resolved, _gridEl);
 
@@ -975,7 +975,7 @@ async function issQuickRefresh(pageDef) {
     } else {
       const resolved = resolveBindings(pageDef, {
         ...bindings,
-        fetchTime: sourceResult.fetchTime ?? '????',
+        fetchTime: sourceResult.fetchTime ?? PLACEHOLDER,
       });
       paint(resolved, _gridEl);
     }

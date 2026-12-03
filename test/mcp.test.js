@@ -12,7 +12,7 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync, cpSync, rmSync }
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveBindings } from '../engine/renderer.js';
+import { resolveBindings, PLACEHOLDER } from '../engine/renderer.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SERVER = join(ROOT, 'tools', 'mcp', 'teletext-screen.mjs');
@@ -269,7 +269,7 @@ describe('render_page (REQ-108, REQ-109)', () => {
 
   test('the picture equals what resolveBindings() gives for a static page', async () => {
     const def = JSON.parse(readFileSync(join(ROOT, 'pages', '100.json'), 'utf8'));
-    const expected = resolveBindings(def, { fetchTime: '????' }).rows.map(r => r.cells.map(x => x.ch).join(''));
+    const expected = resolveBindings(def, { fetchTime: PLACEHOLDER }).rows.map(r => r.cells.map(x => x.ch).join(''));
     const r = await c.call('render_page', { page: 100 });
     assert.deepEqual(textOf(r)[0].split('\n'), expected);
     const meta = jsonOf(r, 1);
@@ -280,12 +280,12 @@ describe('render_page (REQ-108, REQ-109)', () => {
     assert.match(textOf(r)[0].split('\n')[23], /^\s+GRE 101\s+YEL 200\s+CYA 300\s*$/);
   });
 
-  test('bindings fill {{key}} placeholders and a missing key shows ????', async () => {
+  test('bindings fill {{key}} placeholders and a missing key shows the placeholder dots', async () => {
     const full = await c.call('render_page', { page: 400, bindings: { GBP_USD: '  1.2345', fetchTime: '2026-01-02T03:04:05Z' } });
     const lines = textOf(full)[0].split('\n');
     assert.ok(lines.some(l => l.includes('GBP') && l.includes('1.2345')));
     assert.ok(lines.some(l => l.includes('Fetched: 2026-01-02T03:04:05Z')));
-    assert.ok(lines.some(l => l.includes('????')), 'unbound keys render as ????');
+    assert.ok(lines.some(l => l.includes(PLACEHOLDER)), 'unbound keys render as the placeholder');
     lines.forEach(l => assert.equal(l.length, 40));
     assert.ok(jsonOf(full, 1).bindingsUsed.includes('GBP_USD'));
   });

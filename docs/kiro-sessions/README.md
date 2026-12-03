@@ -60,7 +60,7 @@ The agent uses the same three hooks as `teletext-dev` (scripts in `tools/hooks/`
 
 An agent's own summary is not evidence. Two files are:
 
-- `docs/kiro-sessions/LOG.md`: five lines per run (date, prompt summary, API, files, test line). A refused run is logged the same way, with `REFUSED:` at the start of the prompt line, `none probed` on the API line if no probe ran, `Files: none` and `Tests: not run`: a refusal writes nothing else.
+- `docs/kiro-sessions/LOG.md`: five lines per run (date, prompt summary, API, files, test line). A refused run is logged the same way, with `REFUSED:` at the start of the prompt line, `Files: none` and `Tests: not run`: a refusal writes no page file. A refusal can come after probing (the Daejeon refusal came after two passing `probe_api` calls), so the API line names the URLs probed and their verdicts, and says `none probed` only if no probe ran.
 - `.kiro/hooks/FIRINGS.log`: one line per hook invocation, with timestamp, hook, trigger, exit code and result.
 
 Compare the two. A log entry that claims passing tests needs a matching `turn-summary` line in `FIRINGS.log`. A page created through the shell has no `check-after-write` line; only the `turn-summary` line at the end of the turn covers it.

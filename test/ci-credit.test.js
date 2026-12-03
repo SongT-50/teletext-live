@@ -185,7 +185,7 @@ describe('REQ-195: footer markup, CSS and wiring', () => {
 
   test('style.css: the picture budget reserves the footer height, in kiosk mode too', () => {
     const css = read('style.css');
-    assert.match(css, /--tt-credit-h: 2\.5rem/);
+    assert.match(css, /--tt-credit-h: 3\.5rem/);
     const budgets = css.match(/--tt-pw: [^;]+;/g).map(s => s.replace(/\s+/g, ' '));
     assert.ok(budgets.length >= 6);
     // Every viewport-height term of every picture width subtracts the footer.

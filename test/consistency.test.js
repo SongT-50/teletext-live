@@ -86,14 +86,16 @@ describe('REQ-184: the README numbers equal tools/count-facts.mjs', () => {
     const r = spawnSync(process.execPath, ['tools/count-facts.mjs', '--no-tests'], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
     assert.equal(r.status, 0, r.stderr);
     const f = JSON.parse(r.stdout);
-    for (const k of ['specs', 'specDetail', 'requirements', 'tasks', 'tests', 'pages', 'indexSlots', 'ideHooks', 'cliAgentHooks', 'agents', 'mcpTools', 'skills', 'firingsLines', 'firingsFailures', 'commits']) {
+    for (const k of ['specs', 'specDetail', 'requirements', 'tasks', 'tests', 'pages', 'indexSlots', 'ideHooks', 'cliAgentHooks', 'agents', 'mcpTools', 'skills', 'firings', 'commits']) {
       assert.ok(k in f, k);
     }
     assert.equal(f.tests, null);
     assert.equal(f.specs, 4);
     assert.equal(f.pages, readdirSync(join(ROOT, 'pages')).filter(n => n.endsWith('.json')).length);
     assert.equal(f.mcpTools, 4);
-    assert.ok(f.firingsFailures <= f.firingsLines);
+    const fi = f.firings;
+    assert.equal(fi.sessionStarts + fi.writeChecks + fi.writeSkipped + fi.stopRuns + fi.other, fi.total, 'the classes add up');
+    assert.ok(fi.failingChecks <= fi.total);
     assert.ok(f.tasks.ticked <= f.tasks.total);
   });
 

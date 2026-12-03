@@ -11,7 +11,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolveBindings } from '../../engine/renderer.js';
+import { PLACEHOLDER, resolveBindings } from '../../engine/renderer.js';
 import { validatePage, validateLost } from '../validate-pages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -96,7 +96,7 @@ const isBlankFiller = (row) => typeof row.cells === 'string' && row.cells.trim()
  * (padding, truncation, bindings, fastext, fragments) is resolveBindings() from the renderer.
  */
 function compose(pageDef, bindings, fetchTime, subpage, notes) {
-  const ft = fetchTime ?? '????';
+  const ft = fetchTime ?? PLACEHOLDER;
   const parse = (v) => {
     if (typeof v !== 'string') return v;
     try { return JSON.parse(v); } catch { return []; }

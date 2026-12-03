@@ -30,6 +30,8 @@ function emptyState(startedAt) {
     fetches: {},
     lastFailure: null,
     bytes: { page: 0, script: 0, font: 0, api: 0 },
+    /** Sum of the JSON body sizes the adapters measured in script (REQ-203), uncompressed. */
+    apiBodies: 0,
     unmeasured: 0,
     reloads: 0,
     pauses: 0,
@@ -45,6 +47,7 @@ export function normaliseState(raw) {
   s.gapsIgnored = count(raw.gapsIgnored);
   s.turns = count(raw.turns);
   s.unmeasured = count(raw.unmeasured);
+  s.apiBodies = count(raw.apiBodies);
   s.reloads = count(raw.reloads);
   s.pauses = count(raw.pauses);
   if (raw.fetches && typeof raw.fetches === 'object' && !Array.isArray(raw.fetches)) {
@@ -160,8 +163,8 @@ export function createKioskLog({ storage, now, key = KIOSK_LOG_KEY, beatMs = BEA
       return changed ? mutate(s => { s.turns += 1; }) : null;
     },
 
-    /** One call of an adapter's fetch(). */
-    fetchResult(source, ok, reason) {
+    /** One call of an adapter's fetch(). bodyBytes: the JSON text the adapter received, if it measured it. */
+    fetchResult(source, ok, reason, bodyBytes) {
       const name = String(source ?? '?').slice(0, 24);
       return mutate(s => {
         const f = s.fetches[name] ?? { attempts: 0, failures: 0 };
@@ -171,6 +174,7 @@ export function createKioskLog({ storage, now, key = KIOSK_LOG_KEY, beatMs = BEA
           s.lastFailure = { at: iso(), source: name, reason: String(reason ?? 'unknown').slice(0, 60) };
         }
         s.fetches[name] = f;
+        s.apiBodies += count(bodyBytes);
       });
     },
 

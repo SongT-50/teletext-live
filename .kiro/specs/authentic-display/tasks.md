@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 48 tasks** (T-95 to T-113 and T-126 to T-154; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 59 tasks** (T-95 to T-113 and T-126 to T-165; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -173,3 +173,40 @@ Requirements REQ-192 to REQ-196 are written first (`requirements.md`, same headi
 
 - [x] **T-154** Run the validator and the full test command. _(REQ-192 to REQ-196)_
   Result 2026-12-03: validator: all 12 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 423 tests, 423 pass, 0 fail (22 new in `test/ci-credit.test.js`). Not run: a fresh clone with `core.autocrlf=true`, and the workflow on GitHub.
+
+## Records round (2026-12-03)
+
+Requirements REQ-197 to REQ-206 are written first (`requirements.md`, same heading). Tests come before the change they check (`test/records-round.test.js`, plus edits to the tests that pinned the old behaviour).
+
+- [x] **T-155** Write REQ-197 to REQ-206 in `requirements.md`, this section, and the count lines. _(REQ-197 to REQ-206)_
+  Result 2026-12-03: 10 requirements, 11 tasks. Counts: 64 requirements here, 182 in all specs; 59 tasks here, 165 in all specs.
+
+- [x] **T-156** Copy the session transcripts unchanged into `docs/kiro-sessions/transcripts/` after reading them for names, e-mail addresses, home paths and tokens; write the index `README.md`; mark the two CRLF `.jsonl` files `-text` in `.gitattributes`. _(REQ-197, REQ-198)_
+  Result 2026-12-03: 29 files copied (13 prompts, 14 logs, 2 timed files), SHA-256 equal to the source files. A pattern scan and a read of every prompt found no name, e-mail address, home path or token. The public GitHub handle `SongT-50` appears in some output; it is already in the README badge and was left as it is. The agent column of the index is "inferred" where it was read from `FIRINGS.log` (the logs do not print the agent name).
+
+- [x] **T-157** Correct the refusal record from `08_page610.timed.jsonl`: `LOG.md`, REQ-153, the `page-maker` prompt, `docs/kiro-sessions/README.md`, the test that pinned "none probed". _(REQ-199)_
+  Result 2026-12-03: the transcript shows `probe_api` twice (both passed), `list_pages`, one repo check, then the refusal; no file and no log entry were written by the agent. `LOG.md` now says so, and that the rule changes were made by the `teletext-dev` agent in session 08a from a prompt written by a person.
+
+- [x] **T-158** README, `tech.md`: the CI workflow ran. _(REQ-200)_
+  Result 2026-12-03: first run on commit `1837e66`, green on `ubuntu-latest` and `windows-latest`; badge kept. The older results of T-149 and T-154 stay as history ("has not run on GitHub yet" was true then).
+
+- [x] **T-159** Tests, then `tools/count-facts.mjs` `classifyFirings()` and the README wording. _(REQ-201)_
+  Result 2026-12-03: `firings` replaces `firingsLines` and `firingsFailures`; the classes add up to `total` and the real log has none in `other`. Most failing write checks are runs against a half-written multi-file change.
+
+- [x] **T-160** Tests, then page 910: "SITE FILES" total without the api class, the API bodies row, the three note rows, and the README paragraph. _(REQ-202)_
+  Result 2026-12-03: the "MEASURED / NOT MEASURED" note rows are replaced by the scope note; the time statement moved to row 3 ("Time: tab visible and awake, 5 s beat") and the unmeasured count moved into the counts row ("API hidden"). Every row is still 40 cells.
+
+- [x] **T-161** Tests, then `readBody()` in the six adapters, `bodyBytes` in their results, `apiBodies` in `engine/kiosk-log.js`, the pass-through in `engine/main.js`, and `tools/refresh-snapshots.mjs` (snapshots do not keep `bodyBytes`). _(REQ-203)_
+  Result 2026-12-03: the helper is repeated in each adapter because adapters import nothing (the allowed helper list is unchanged). A response object without `text()` still works.
+
+- [x] **T-162** Tests, then `PLACEHOLDER` in `engine/renderer.js`, its use in `engine/main.js` and the MCP server, and dim colouring of the dots. _(REQ-204)_
+  Result 2026-12-03: `????` is gone from the engine; the contract checker and the MCP test look for `PLACEHOLDER` instead, so a missing binding is still found.
+
+- [x] **T-163** Tests, then `style.css`: credit line 16 px, `#e8e8e8`, `--tt-credit-h` 3.5 rem. _(REQ-205)_
+  Result 2026-12-03: contrast against `#0d0d0d` is above 7:1 for text and for the cyan links; the picture budget and the kiosk budget use the same variable. Not looked at in a browser at 1080p in this session: the check is by formula and by test.
+
+- [x] **T-164** Wording: page 300 second row, README intro, "Adding a new page", project layout. _(REQ-206)_
+  Result 2026-12-03: page 300 reads "N events, magnitude 4.5 and up"; the README says a live page is a page JSON plus an adapter.
+
+- [x] **T-165** Update the count lines and the pinned totals; run the validator and the full test command; record the result. _(REQ-197 to REQ-206)_
+  Result 2026-12-03: validator: all 12 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 455 tests, 455 pass, 0 fail (32 new: `test/records-round.test.js`). Not done: a fresh `git clone` run with `core.autocrlf=true`, a look at the credit line in a browser at 1080p, and nothing was committed.

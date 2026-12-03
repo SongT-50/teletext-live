@@ -43,6 +43,7 @@ import {
   enforceRowCells,
   resolveTemplate,
   resolveBindings,
+  PLACEHOLDER,
   renderPage,
   setReveal,
   getReveal,
@@ -148,9 +149,10 @@ test('resolveTemplate: substitutes known binding', () => {
   assert.equal(result, 'Temp: 22°C');
 });
 
-test('resolveTemplate: unknown binding becomes ????', () => {
+test('resolveTemplate: unknown binding becomes the placeholder dots (REQ-204)', () => {
   const result = resolveTemplate('{{missing}}', {});
-  assert.equal(result, '????');
+  assert.equal(result, PLACEHOLDER);
+  assert.equal(PLACEHOLDER, '\u00B7\u00B7\u00B7\u00B7');
 });
 
 test('resolveTemplate: format hint after | is stripped for key lookup', () => {

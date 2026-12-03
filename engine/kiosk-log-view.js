@@ -158,13 +158,14 @@ export function kioskLogBindings(state, nowMs, { confirm = false, tzOffsetMin } 
   if (!state) {
     return {
       title: ' KIOSK LOG', shown: ' NO LOG YET', turns: ' open ?kiosk=1', fetchLine: ' to start a run',
-      dataTotal: ' DATA   --', dataSplitA: ' --', dataSplitB: '', unmeasured: ' Unmeasured requests: --',
-      counts: ' Reloads --  Pauses by key/tap --', lastFail: ' Last fail: --',
+      dataTotal: ' SITE FILES --', dataSplitA: ' --', apiBodies: ' API BODIES --',
+      counts: ' Reload --  Pause --  API hidden --', lastFail: ' Last fail: --',
       s0: ' --', s1: '', s2: '', resetLine,
     };
   }
   const b = state.bytes;
-  const total = b.page + b.script + b.font + b.api;
+  // Site files only (REQ-202): API transfers are not in it; the browser hides their size.
+  const total = b.page + b.script + b.font;
   const fetchVals = Object.values(state.fetches);
   const attempts = fetchVals.reduce((n, f) => n + f.attempts, 0);
   const failures = fetchVals.reduce((n, f) => n + f.failures, 0);
@@ -176,6 +177,9 @@ export function kioskLogBindings(state, nowMs, { confirm = false, tzOffsetMin } 
   let cells = names.map(cell);
   // Six slots fit the page. A seventh adapter must not vanish silently.
   if (cells.length > 6) cells = [...cells.slice(0, 5), ` +${cells.length - 5} more sources`.padEnd(20, ' ')];
+  let split = ` page ${formatBytes(b.page)} js ${formatBytes(b.script)} font ${formatBytes(b.font)}`;
+  // Only with hundreds of GB: shorter labels, so the row never reaches column 40.
+  if (split.length > 40) split = ` p ${formatBytes(b.page)} j ${formatBytes(b.script)} f ${formatBytes(b.font)}`;
   const lf = state.lastFailure;
   const elapsed = Math.max(0, nowMs - Date.parse(state.startedAt));
   return {
@@ -183,11 +187,10 @@ export function kioskLogBindings(state, nowMs, { confirm = false, tzOffsetMin } 
     shown: ` SHOWN  ${formatDuration(state.visibleMs)}`,
     turns: ` TURNS  ${num(state.turns)}`,
     fetchLine: ` FETCH ${num(attempts)}  FAIL ${num(failures)}`,
-    dataTotal: ` DATA   ${formatBytes(total)} as reported`,
-    dataSplitA: ` page ${formatBytes(b.page)}  js ${formatBytes(b.script)}`,
-    dataSplitB: ` font ${formatBytes(b.font)}  api ${formatBytes(b.api)}`,
-    unmeasured: ` Unmeasured requests: ${num(state.unmeasured)} (size hidden)`,
-    counts: ` Reloads ${num(state.reloads)}  Pauses by key/tap ${num(state.pauses)}`,
+    dataTotal: ` SITE FILES ${formatBytes(total)}`,
+    dataSplitA: split,
+    apiBodies: ` API BODIES ${formatBytes(state.apiBodies)}`,
+    counts: ` Reload ${num(state.reloads)}  Pause ${num(state.pauses)}  API hidden ${num(state.unmeasured)}`,
     lastFail: lf ? ` Last fail ${localStamp(lf.at, tzOffsetMin)} ${lf.source}: ${lf.reason}` : ' Last fail: none',
     s0: cells.slice(0, 2).join(''),
     s1: cells.slice(2, 4).join(''),

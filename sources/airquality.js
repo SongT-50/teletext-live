@@ -59,11 +59,18 @@ function buildRow(name, cur) {
   return { fg: b.fg, bg: 'black', cells: cells.padEnd(40, ' ').slice(0, 40) };
 }
 
+// REQ-203: read a response as text, so the byte length of the body (UTF-8, uncompressed, before parsing)
+// can be reported. A response object without text() still parses with json() and reports 0 bytes.
+async function readBody(res) {
+  if (typeof res.text !== 'function') return { data: await res.json(), bytes: 0 };
+  const text = await res.text();
+  return { data: JSON.parse(text), bytes: new TextEncoder().encode(text).length };
+}
 export async function fetch() {
   try {
     const res = await globalThis.fetch(SOURCE_URL, { signal: AbortSignal.timeout(8000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const { data, bytes } = await readBody(res);
     const list = Array.isArray(data) ? data : [data];
     if (!list.some(d => d && d.current)) throw new Error('no current air quality data');
     const rows = CITIES.map(([name], i) => buildRow(name, list[i]?.current));
@@ -71,6 +78,7 @@ export async function fetch() {
       bindings: { __rows__: JSON.stringify(rows) },
       fetchTime: new Date().toISOString().slice(0, 19) + 'Z',
       sourceUrl: SOURCE_URL,
+      bodyBytes: bytes,
     };
   } catch (err) {
     return {

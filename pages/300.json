@@ -17,7 +17,7 @@
   "rows": [
     { "fg": "white",   "bg": "black",  "cells": "P300  TELETEXT LIVE  300  01Dec 00:00:00" },
     { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   EARTHQUAKES M4.5+ LAST 24H           " },
-    { "fg": "yellow", "bg": "black", "cells": "   {{count}} events recorded             " },
+    { "fg": "yellow", "bg": "black", "cells": "   {{count}} events, magnitude 4.5 and up   " },
     { "fg": "white",  "bg": "black", "cells": "   Mag  Depth  Location                 " },
     { "fg": "white",  "bg": "black", "cells": "   -------------------------------------" },
     { "fg": "cyan",    "bg": "black",  "cells": "__rows__" },

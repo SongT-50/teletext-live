@@ -37,11 +37,19 @@ function formatRate(value) {
   return formatted.padStart(8, ' ');
 }
 
+// REQ-203: read a response as text, so the byte length of the body (UTF-8, uncompressed, before parsing)
+// can be reported. A response object without text() still parses with json() and reports 0 bytes.
+async function readBody(res) {
+  if (typeof res.text !== 'function') return { data: await res.json(), bytes: 0 };
+  const text = await res.text();
+  return { data: JSON.parse(text), bytes: new TextEncoder().encode(text).length };
+}
 export async function fetch() {
   let usdRates = null;
   let eurRates = null;
   let fetchError = null;
   let usdDate = null;
+  let bodyBytes = 0;
 
   try {
     const [resUSD, resEUR] = await Promise.all([
@@ -52,10 +60,10 @@ export async function fetch() {
     if (!resUSD.ok) throw new Error(`USD fetch HTTP ${resUSD.status}`);
     if (!resEUR.ok) throw new Error(`EUR fetch HTTP ${resEUR.status}`);
 
-    const [dataUSD, dataEUR] = await Promise.all([
-      resUSD.json(),
-      resEUR.json(),
-    ]);
+    const [bodyUSD, bodyEUR] = await Promise.all([readBody(resUSD), readBody(resEUR)]);
+    const dataUSD = bodyUSD.data;
+    const dataEUR = bodyEUR.data;
+    bodyBytes = bodyUSD.bytes + bodyEUR.bytes;
 
     usdRates  = dataUSD.rates  ?? {};
     eurRates  = dataEUR.rates  ?? {};
@@ -94,5 +102,5 @@ export async function fetch() {
 
   const fetchTime = new Date().toISOString().slice(0, 19) + 'Z';
 
-  return { bindings, fetchTime, sourceUrl: SOURCE_URL };
+  return { bindings, fetchTime, sourceUrl: SOURCE_URL, bodyBytes };
 }

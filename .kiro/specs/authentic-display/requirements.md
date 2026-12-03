@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 54 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-196; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 172 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 64 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-206; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 182 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -462,3 +462,64 @@ As a maintainer, I want a missing credit to fail the validator.
 - `tools/validate-pages.mjs` (`validatePage`, also used by the `validate_page` MCP tool) fails a page that has a `source` other than `meta`, and page 777, when `credit` is missing. A cross-check fails if the credits of page 777 do not cover the URLs of pages 200, 300, 400 and 500.
 - Pages 200, 300, 400, 500, 600, 610 and 777 carry a credit. Open-Meteo has `CC BY 4.0` with `https://open-meteo.com/en/licence`. USGS, Frankfurter and Where The ISS At have no licence label because the README says "not verified".
 - The `page-maker` agent prompt and the `add-teletext-page` skill name the `credit` field. The README "Known gap" paragraph is replaced by the footer.
+
+## Records round (2026-12-03)
+
+A third outside review compared the public repository with the demo video and the write-up. It found records that were wrong or too generous, and a few rough edges visible in a recording. New ids continue after REQ-196 and T-154. Nothing here changes the Lost Broadcast.
+
+**REQ-197** - Session transcripts are in the repository, unchanged  
+As a judge, I want to read what was asked of Kiro and what it printed.
+
+- `docs/kiro-sessions/transcripts/` holds the prompts (`.md`) and the raw `kiro-cli` output (`.log`, and two `.timed.jsonl` files whose lines carry elapsed seconds and wall-clock time) of sessions 01 to 11, byte for byte as received. Before copying, every file was read for personal names, e-mail addresses, home-directory paths and tokens; none was found, so nothing was removed or masked. The public GitHub handle in the repository URL (`SongT-50`) appears in some output; it is already in the README badge.
+- The two `.timed.jsonl` files were captured with CRLF line endings. `.gitattributes` marks `docs/kiro-sessions/transcripts/*.jsonl` as `-text`, so Git keeps their bytes and the LF rule of REQ-182 still holds for every other text file.
+
+**REQ-198** - The transcript index is honest  
+As a judge, I want to know what the transcripts are and what they are not.
+
+- `docs/kiro-sessions/transcripts/README.md` has a table with, per session: number, date, agent (`default`, `teletext-dev` or `page-maker`, "unknown" when it cannot be told, "inferred" when read from `.kiro/hooks/FIRINGS.log`), a one-line purpose and the outcome.
+- It says: the sessions before these, the first seven (2026-12-01), were not recorded; sessions 06 and 09 were resumed (06b after a dropped connection, 09b after an early stop); the prompts were drafted with the help of another AI assistant; and the terminal scene of the demo video is a replay of `08b_page610.timed.jsonl`.
+
+**REQ-199** - The refusal record matches the transcript  
+As a reader of `LOG.md`, I want the refused Daejeon request described as it happened.
+
+- The transcript `08_page610.timed.jsonl` shows `page-maker` calling `probe_api` on both URLs (both passed), then `list_pages`, then one repo check, and refusing because of five conflicts with its procedure. It wrote no file and no log entry. The `LOG.md` entry therefore says the two URLs were probed and passed, and that the entry itself was written afterwards, by hand, in session 08a. It no longer says "none probed" or "refused before step 1".
+- The rule changes of "Rules round 2" were made by the `teletext-dev` agent in session 08a, from a prompt written by a person. `LOG.md` says exactly that, not "made by a person".
+- REQ-153 and the `page-maker` prompt allow a refusal after probing: it comes before the first file is written, not before the first tool call. The `API:` line of a refusal names the URLs probed and their verdicts, and says `none probed` only when no probe ran.
+
+**REQ-200** - The README says that CI ran  
+As a visitor, I want the status line to be true.
+
+- `README.md` says the workflow ran for the first time on commit `1837e66` and passed on `ubuntu-latest` and `windows-latest`. The badge stays. `.kiro/steering/tech.md` and the spec text that said "not yet seen running" are updated to match.
+
+**REQ-201** - Hook numbers are honest  
+As a judge, I want to know how many hook lines ran a check.
+
+- `tools/count-facts.mjs` reports `firings` as an object: `total` (all lines), `sessionStarts`, `writeChecks` (write-hook lines that ran the validator or the tests), `writeSkipped` (write-hook lines skipped because the path is outside `pages/`, `engine/`, `sources/` and `test/`), `failingChecks` (lines with a non-zero exit) and `stopRuns` (end-of-turn lines). `firingsLines` and `firingsFailures` are removed. Lines that none of these classes cover are counted in `other`, so the parts add up to `total`.
+- `README.md` states in words that skipped lines are not checks, and quotes `writeChecks` and `writeSkipped` separately. The README "Facts" table does not carry these numbers (they change with every session); the script prints them.
+
+**REQ-202** - Page 910 says what the kB figure covers  
+As the owner of a kiosk, I want to read the byte figure correctly.
+
+- The byte figure on page 910 is labelled "SITE FILES" and is the sum of the page, scripts, font and page JSON that the site itself serves. API response sizes are not included, because the public APIs send no `Timing-Allow-Origin` and the browser reports such transfers as 0 bytes (shown as "size hidden", never as 0). Page 910 and the README say so in these words.
+
+**REQ-203** - API bodies are measured in script  
+As the owner of a kiosk, I want an honest figure for what the APIs sent.
+
+- Each adapter reads its response as text, records the byte length of that text (UTF-8, before parsing and uncompressed) and returns the sum over its live responses as `bodyBytes` in its result. A response from the adapter's own `localStorage` copy is not counted. A mock `Response` without `text()` still works and reports no `bodyBytes`.
+- `engine/main.js` passes `bodyBytes` to `engine/kiosk-log.js`, which adds it to a separate counter `apiBodies`. Page 910 shows it as "API BODIES", with the note "uncompressed, measured in script". It is never added to the site-files figure. A test fixes the counts for recorded fixtures and the sum.
+
+**REQ-204** - A calm placeholder while data loads  
+As a viewer of a recording, I want a loading page to look unfinished, not broken.
+
+- An unresolved `{{binding}}` is drawn as four dim dots (`····`, U+00B7), in blue on the row's background (cyan on a blue row), instead of `????`. The width stays 4 cells and every row stays 40 cells. The rolling header number remains the loading signal. The renderer exports `PLACEHOLDER`; tests and the MCP `render_page` view use it, so a missing binding is still found.
+
+**REQ-205** - The credit line is legible on a 1080p recording  
+As a viewer of a recording, I want to read the data credit.
+
+- The credit text is at least 15 px, in a colour with at least 7:1 contrast against its background. The footer reserves its height in the picture budget (`--tt-credit-h`), so it overlaps neither the picture nor the remote, in normal and kiosk mode. The credit wraps inside the footer; it is never cut off.
+
+**REQ-206** - Wording on pages and in the README is exact  
+As a reader, I want sentences that match the product.
+
+- Page 300 and the README say that it lists earthquakes of magnitude 4.5 and above from the last 24 hours, not "every earthquake".
+- A live page is a page JSON plus a small adapter module; a static page is one JSON file. No sentence in the README, steering, the skill or the docs says "one file" for a live page.

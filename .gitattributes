@@ -13,3 +13,6 @@
 *.gif binary
 *.webp binary
 *.ico binary
+
+# Recorded CLI output, kept byte for byte (these two files were captured with CRLF line endings).
+docs/kiro-sessions/transcripts/*.jsonl -text

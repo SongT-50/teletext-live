@@ -56,16 +56,24 @@ const WMO_LABELS = {
 
 const SOURCE_URL = 'https://api.open-meteo.com/v1/forecast';
 
+// REQ-203: read a response as text, so the byte length of the body (UTF-8, uncompressed, before parsing)
+// can be reported. A response object without text() still parses with json() and reports 0 bytes.
+async function readBody(res) {
+  if (typeof res.text !== 'function') return { data: await res.json(), bytes: 0 };
+  const text = await res.text();
+  return { data: JSON.parse(text), bytes: new TextEncoder().encode(text).length };
+}
 export async function fetch() {
   const lats = CITIES.map(c => c.lat).join(',');
   const lons = CITIES.map(c => c.lon).join(',');
   const url = `${SOURCE_URL}?latitude=${lats}&longitude=${lons}&current=temperature_2m,weathercode&timezone=auto`;
 
   let data;
+  let bodyBytes = 0;
   try {
     const res = await globalThis.fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    data = await res.json();
+    ({ data, bytes: bodyBytes } = await readBody(res));
   } catch (err) {
     return {
       bindings: {},
@@ -101,5 +109,5 @@ export async function fetch() {
 
   const fetchTime = new Date().toISOString().slice(0, 19) + 'Z';
 
-  return { bindings, fetchTime, sourceUrl: SOURCE_URL };
+  return { bindings, fetchTime, sourceUrl: SOURCE_URL, bodyBytes };
 }

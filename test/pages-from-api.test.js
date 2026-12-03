@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolveBindings } from '../engine/renderer.js';
+import { resolveBindings, PLACEHOLDER } from '../engine/renderer.js';
 import { validatePage, validateIndex, validateKiosk, validateLost } from '../tools/validate-pages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -167,7 +167,7 @@ export async function contractFindings({ pageDef, adapter, adapterSource = '', f
       resolved.rows.forEach((r, i) => { if (r.cells.length !== 40) out.push(`rendered row ${i} has ${r.cells.length} cells`); });
       resolved.rows.forEach((r, i) => {
         if (rowText[i]?.trim() === '__rows__') return;
-        if (r.cells.map(c => c.ch).join('').includes('????')) out.push(`rendered row ${i} shows ????`);
+        if (r.cells.map(c => c.ch).join('').includes(PLACEHOLDER)) out.push(`rendered row ${i} shows the placeholder`);
       });
       try {
         const host = new URL(ok.sourceUrl).hostname;
@@ -208,7 +208,7 @@ export async function contractFindings({ pageDef, adapter, adapterSource = '', f
           const resolved = resolveBindings(pageDef, { ...plain, fetchTime: res.fetchTime });
           resolved.rows.forEach((r, i) => {
             if (rowText[i]?.trim() === '__rows__') return;
-            if (r.cells.map(c => c.ch).join('').includes('????')) out.push(`endpoint "${ep}" failing ${state}: rendered row ${i} shows ????`);
+            if (r.cells.map(c => c.ch).join('').includes(PLACEHOLDER)) out.push(`endpoint "${ep}" failing ${state}: rendered row ${i} shows the placeholder`);
           });
         }
       }
@@ -1041,7 +1041,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 172);
+    assert.equal(total, 182);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
@@ -1067,7 +1067,12 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     assert.match(lines[0], /2026-12-03/);
     assert.match(lines[1], /DAEJEON TODAY/);
     for (const n of [1, 2, 3, 4, 5]) assert.ok(lines[1].includes(`(${n})`), `conflict ${n}`);
-    assert.match(lines[2], /none probed/);
+    // REQ-199: the transcript shows two probe_api calls (both passed), list_pages and a repo check before the refusal.
+    assert.match(lines[2], /both probed with probe_api, both passed/);
+    assert.doesNotMatch(lines[2], /none probed|before step 1/);
+    assert.match(lines[1], /probed both URLs/);
+    assert.doesNotMatch(lines[1], /before step 1|made by a person/);
+    assert.match(lines[1], /made by the teletext-dev agent in session 08a, from a prompt written by a person/);
     assert.equal(lines[3], '- Files: none', 'a refusal writes no file, as the page-maker prompt says');
     assert.equal(lines[4], '- Tests: not run');
   });

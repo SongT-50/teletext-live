@@ -154,12 +154,20 @@ function formatLon(lon) {
   return `${Math.abs(lon).toFixed(2).padStart(6, ' ')}°${dir}`;
 }
 
+// REQ-203: read a response as text, so the byte length of the body (UTF-8, uncompressed, before parsing)
+// can be reported. A response object without text() still parses with json() and reports 0 bytes.
+async function readBody(res) {
+  if (typeof res.text !== 'function') return { data: await res.json(), bytes: 0 };
+  const text = await res.text();
+  return { data: JSON.parse(text), bytes: new TextEncoder().encode(text).length };
+}
 export async function fetch() {
   let data;
+  let bodyBytes = 0;
   try {
     const res = await globalThis.fetch(SOURCE_URL);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    data = await res.json();
+    ({ data, bytes: bodyBytes } = await readBody(res));
   } catch (err) {
     return {
       bindings: {},
@@ -191,5 +199,6 @@ export async function fetch() {
     },
     fetchTime,
     sourceUrl: SOURCE_URL,
+    bodyBytes,
   };
 }

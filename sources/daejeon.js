@@ -143,21 +143,30 @@ function writeCopy(ep, data, t) {
 async function getJson(ep) {
   const res = await globalThis.fetch(ep.url, { signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error(`${ep.key} HTTP ${res.status}`);
-  const data = await res.json();
+  const { data, bytes } = await readBody(res);
   if (!ep.valid(data)) throw new Error(`${ep.key} has no current data`);
-  return data;
+  return { data, bytes };
 }
 
+// REQ-203: read a response as text, so the byte length of the body (UTF-8, uncompressed, before parsing)
+// can be reported. A response object without text() still parses with json() and reports 0 bytes.
+async function readBody(res) {
+  if (typeof res.text !== 'function') return { data: await res.json(), bytes: 0 };
+  const text = await res.text();
+  return { data: JSON.parse(text), bytes: new TextEncoder().encode(text).length };
+}
 export async function fetch() {
   try {
     const settled = await Promise.allSettled(ENDPOINTS.map(getJson));
     const t = stamp();
     const errors = [];
+    let bodyBytes = 0;
     const parts = settled.map((r, i) => {
       const ep = ENDPOINTS[i];
       if (r.status === 'fulfilled') {
-        writeCopy(ep, r.value, t);
-        return { data: r.value, status: 'LIVE' };
+        writeCopy(ep, r.value.data, t);
+        bodyBytes += r.value.bytes;
+        return { data: r.value.data, status: 'LIVE' };
       }
       errors.push(String(r.reason?.message ?? r.reason).split('\n')[0]);
       const copy = readCopy(ep);
@@ -185,7 +194,7 @@ export async function fetch() {
       chart1: chart[0], chart2: chart[1], chart3: chart[2], chart4: chart[3], chart5: chart[4],
       __rows__: JSON.stringify(airRows(air.data?.current)),
     };
-    return { bindings, fetchTime: t, sourceUrl: FORECAST_URL, sourceUrls: ENDPOINTS.map((e) => e.url) };
+    return { bindings, fetchTime: t, sourceUrl: FORECAST_URL, sourceUrls: ENDPOINTS.map((e) => e.url), bodyBytes };
   } catch (err) {
     return {
       bindings: {},

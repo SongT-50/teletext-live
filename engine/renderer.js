@@ -17,6 +17,12 @@ const COLS = 40;
 const ROWS = 24;
 
 /**
+ * What an unresolved {{binding}} shows while data is loading or missing (REQ-204): four middle dots.
+ * Four cells wide, like the old "????", but calm to look at. Cells holding it are drawn dim.
+ */
+export const PLACEHOLDER = '\u00B7\u00B7\u00B7\u00B7';
+
+/**
  * Validate and normalise a colour name.
  * Falls back to the given default and warns if the name is unknown.
  * @param {string} name
@@ -74,7 +80,7 @@ export function enforceRowCells(cells, rowFg = 'white', rowBg = 'black') {
 
 /**
  * Resolve data-binding placeholders in a string using a bindings map.
- * {{key}} is replaced with bindings[key] ?? '????'.
+ * {{key}} is replaced with bindings[key], or with PLACEHOLDER when the key is missing.
  * {{key|fmt}} — the format hint after | is currently unused by the renderer
  * (formatting is the adapter's responsibility), but the placeholder is resolved.
  *
@@ -87,8 +93,18 @@ export function resolveTemplate(template, bindings) {
     const key = expr.split('|')[0].trim();
     return Object.prototype.hasOwnProperty.call(bindings, key)
       ? String(bindings[key])
-      : '????';
+      : PLACEHOLDER;
   });
+}
+
+/** True when the template names a key that bindings does not have. */
+function hasMissingBinding(template, bindings) {
+  return [...template.matchAll(/\{\{([^}]+)\}\}/g)].some(m => !Object.prototype.hasOwnProperty.call(bindings, m[1].split('|')[0].trim()));
+}
+
+/** Dim colour for placeholder dots: blue on the row's background, cyan on a blue row (REQ-204). */
+function placeholderColour(bg) {
+  return bg === 'blue' ? 'cyan' : 'blue';
 }
 
 /**
@@ -102,14 +118,21 @@ export function resolveTemplate(template, bindings) {
 export function resolveBindings(page, bindings = {}) {
   const rows = (page.rows ?? []).map(row => {
     let cells = row.cells ?? '';
+    let missing = false;
     if (typeof cells === 'string') {
+      missing = hasMissingBinding(cells, bindings);
       cells = resolveTemplate(cells, bindings);
+    }
+    const out = enforceRowCells(cells, row.fg ?? 'white', row.bg ?? 'black');
+    if (missing) {
+      const dim = placeholderColour(row.bg ?? 'black');
+      out.forEach(c => { if (c.ch === '\u00B7') c.fg = dim; });
     }
     return {
       fg:           row.fg ?? 'white',
       bg:           row.bg ?? 'black',
       doubleHeight: row.doubleHeight === true,
-      cells:        enforceRowCells(cells, row.fg ?? 'white', row.bg ?? 'black'),
+      cells:        out,
     };
   });
 

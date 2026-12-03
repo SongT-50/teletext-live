@@ -53,7 +53,8 @@ export function observedAt(fixture) {
 export function buildSnapshot({ source, result, basis, recordedAt }) {
   if (!result || result.error) throw new Error(`${source}: adapter returned an error: ${result?.error ?? 'no result'}`);
   if (!ISO_Z.test(recordedAt)) throw new Error(`${source}: recordedAt "${recordedAt}" is not an ISO UTC time`);
-  const { error, ...rest } = result;
+  // bodyBytes is a measurement of one live response, not part of the recorded result (REQ-203).
+  const { error, bodyBytes, ...rest } = result;
   return { source, recordedAt, basis, result: { ...rest, fetchTime: recordedAt } };
 }
 

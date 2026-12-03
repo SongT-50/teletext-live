@@ -66,12 +66,13 @@ teletext-live/
 │   ├── round2.test.js      # Round 2: keys, kiosk log, page 910, snapshots, skill, records
 │   ├── properties.test.js  # Seeded property tests (no packages): renderer 24 x 40, mosaic, latLonToCell; prints the seed on failure
 │   ├── consistency.test.js     # Records: LF line endings, README Facts table equals tools/count-facts.mjs, hook-claim wording, data attribution, steering up to date
+│   ├── records-round.test.js # Records round: transcripts, refusal record, CI wording, hook classes, page 910 scope, API body sizes, placeholder dots, credit size, wording
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── data/
 │   └── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
 ├── docs/
-│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run)
+│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-11, unchanged, with an honest index)
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
 │   ├── count-facts.mjs         # Dev tool: prints the repo facts as JSON (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log, commits); the README Facts table must equal it

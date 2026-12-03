@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 41 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165; REQ-130 to REQ-152 and REQ-166 to REQ-196 belong to `authentic-display`). The other three specs define 131 (44 in `teletext-live`, 33 in `lost-broadcast`, 54 in `authentic-display`), so 172 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 41 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165; REQ-130 to REQ-152 and REQ-166 to REQ-206 belong to `authentic-display`). The other three specs define 141 (44 in `teletext-live`, 33 in `lost-broadcast`, 64 in `authentic-display`), so 182 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent can see the 40 × 24 screen through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -256,8 +256,8 @@ Nothing was written, no page 610 exists, and the refusal is recorded in `docs/ki
 **REQ-153** - Refusals are recorded  
 As a judge, I want a refusal to leave the same kind of record as a successful run.
 
-- WHEN the agent stops at step 1 for any reason in REQ-115, REQ-154, REQ-155 or REQ-158, THEN it appends the five-line entry to `docs/kiro-sessions/LOG.md` and writes nothing else. The `Prompt:` line starts with `REFUSED:` and names the failed condition. The `API:` line says `none probed` if no probe ran.
-- This round's refusal is logged by hand, with the five conflicts and the files that changed.
+- WHEN the agent stops at step 1 for any reason in REQ-115, REQ-154, REQ-155 or REQ-158, THEN it appends the five-line entry to `docs/kiro-sessions/LOG.md` and writes nothing else. The `Prompt:` line starts with `REFUSED:` and names the failed condition. A refusal may come after `probe_api` calls, `list_pages` and read-only repo checks (the Daejeon refusal came after two probes, both passed); it is always before the first file is written. The `API:` line names the URLs that were probed and their verdicts, and says `none probed` only if no probe ran. (Amended by REQ-199, 2026-12-03: the first entry said that no probe ran, which the transcript `08_page610.timed.jsonl` does not support.)
+- This round's refusal is logged by hand, with the five conflicts and the files that changed. The agent wrote no entry itself in that run; the entry was written in session 08a, and the rule changes were made by the `teletext-dev` agent in that session from a prompt written by a person.
 - `docs/kiro-sessions/README.md` lists the refusal conditions, including the ones of this round (a fourth endpoint, no free page number, a full index).
 
 **REQ-154** - Multi-endpoint pages  

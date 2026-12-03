@@ -37,7 +37,7 @@
   /* Frame (REQ-137). The picture width --tt-pw is the only size the layout
      depends on, and it comes from the viewport, never from page content. */
   --tt-gap: 16px;
-  --tt-credit-h: 2.5rem; /* credit line under the picture (REQ-195) */
+  --tt-credit-h: 3.5rem; /* credit line under the picture: two lines of 16 px (REQ-195, REQ-205) */
   --tt-bezel: clamp(8px, 2.2vmin, 28px);
   --tt-remote-w: 240px;
   --tt-pw: min(calc((100vh - var(--tt-credit-h) - 2 * var(--tt-gap) - 2 * var(--tt-bezel)) * 4 / 3),
@@ -426,11 +426,12 @@ body.tt-kiosk #tt-bezel {
 #tt-credit {
   display: block;
   min-height: var(--tt-credit-h);
-  padding: 0.6rem var(--tt-gap) 0.25rem;
+  padding: 0.5rem var(--tt-gap) 0.25rem;
   font-family: system-ui, sans-serif;
-  font-size: 0.8rem;
+  /* Legible on a 1080p recording (REQ-205): 16 px, #e8e8e8 on #0d0d0d is about 16:1. */
+  font-size: 16px;
   line-height: 1.3;
-  color: #c8c8c8;
+  color: #e8e8e8;
   text-align: center;
 }
 

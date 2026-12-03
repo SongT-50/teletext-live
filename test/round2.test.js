@@ -294,7 +294,7 @@ describe('REQ-171: bytes and unmeasured requests', () => {
 import { createKioskLogRuntime, createResetGate, kioskLogBindings, shortStamp, localStamp, zoneOffset, SOURCE_ORDER } from '../engine/kiosk-log-view.js';
 import { registerTimer, releaseTimer, cancelAll, timerCount } from '../engine/timers.js';
 import { createKiosk, normaliseKioskPages } from '../engine/kiosk.js';
-import { resolveBindings, enforceRowCells } from '../engine/renderer.js';
+import { resolveBindings, enforceRowCells, PLACEHOLDER } from '../engine/renderer.js';
 
 function fakeTimers(c) {
   const t = { list: new Map(), next: 1 };
@@ -429,7 +429,7 @@ describe('REQ-173: page 910', () => {
     startedAt: '2026-12-01T00:30:00Z', visibleMs: (49 * 60 + 5) * 60000, gapsIgnored: 2, turns: 8412,
     fetches: { weather: { attempts: 120, failures: 3 }, iss: { attempts: 99999, failures: 12345 } },
     lastFailure: { at: '2026-12-03T11:02:00Z', source: 'weather', reason: 'Weather fetch failed: HTTP 503 from upstream gateway timeout' },
-    bytes: { page: 5000, script: 70000, font: 52000, api: 1900000 }, unmeasured: 37, reloads: 3, pauses: 12,
+    bytes: { page: 5000, script: 70000, font: 52000, api: 1900000 }, apiBodies: 2500, unmeasured: 37, reloads: 3, pauses: 12,
   };
 
   test('static layout: view kiosklog, no source, red key to 100, 24 rows, double-height rows followed by blank rows', () => {
@@ -445,9 +445,9 @@ describe('REQ-173: page 910', () => {
 
   test('states plainly what is measured and what is not', () => {
     const text = def.rows.map(r => r.cells).join('\n');
-    assert.match(text, /MEASURED: time this tab was visible and/);
-    assert.match(text, /sleep not counted/);
-    assert.match(text, /NOT MEASURED: power, time when closed/);
+    assert.match(text, /Time: tab visible and awake, 5 s beat/);
+    assert.match(text, /SITE FILES: own page, js, font, JSON/);
+    assert.match(text, /API BODIES: JSON text, uncompressed,\s+measured in script\. API sizes hidden\./);
     assert.match(text, /RESET LOG|\{\{resetLine\}\}/);
   });
 
@@ -460,9 +460,9 @@ describe('REQ-173: page 910', () => {
     assert.match(text[4], /SHOWN\s+2d 01h/);
     assert.match(text[6], /TURNS\s+8412/);
     assert.match(text[8], /FETCH 100119\s+FAIL 12348/);
-    assert.match(text[10], /DATA\s+2\.03 MB/);
-    assert.match(text[3], /Unmeasured requests: 37 \(size hidden\)/);
-    assert.match(text[13], /Reloads 3\s+Pauses by key\/tap 12/);
+    assert.match(text[10], /SITE FILES 127\.0 kB/, 'own files only: the api class is not in it');
+    assert.match(text[12], /API BODIES 2\.5 kB/);
+    assert.match(text[13], /Reload 3\s+Pause 12\s+API hidden 37/);
     assert.match(text[14], /Last fail 03Dec 11:02 weather: Wea/);
     assert.match(text[16], /weather 120\/3/);
     assert.match(text[17], /iss 99999\/12345|currency -/);
@@ -471,12 +471,11 @@ describe('REQ-173: page 910', () => {
   test('byte breakdown is split over two rows that fit; since time is local with its zone offset (REQ-185, REQ-186)', () => {
     const run = tz => resolveBindings(def, kioskLogBindings({ ...state, bytes: { page: 5000, script: 70000, font: 52200, api: 1900000 } }, Date.parse('2026-12-03T12:00:00Z'), { tzOffsetMin: tz }));
     const text = run(0).rows.map(r => r.cells.map(c => c.ch).join(''));
-    assert.match(text[11], /^ page 5\.0 kB  js 70\.0 kB\s*$/);
-    assert.match(text[12], /^ font 52\.2 kB  api 1\.90 MB\s*$/);
-    assert.ok(!text.some(l => /font 52\.2 kB a\s*$/.test(l)), 'no cut-off byte line');
+    assert.match(text[11], /^ page 5\.0 kB js 70\.0 kB font 52\.2 kB\s*$/);
+    assert.ok(!/1\.90 MB/.test(text.join('\n')), 'the api class is not shown');
     // largest values still fit in 40 cells without a cut
     const big = kioskLogBindings({ ...state, bytes: { page: 9.99e11, script: 9.99e11, font: 9.99e11, api: 9.99e11 } }, 0, { tzOffsetMin: 0 });
-    assert.ok(big.dataSplitA.length <= 40 && big.dataSplitB.length <= 40);
+    assert.ok(big.dataSplitA.length <= 40 && big.dataTotal.length <= 40 && big.apiBodies.length <= 40 && big.counts.length <= 40);
     // 2026-12-01T00:30Z is 09:30 in +09:00 and 21:00 the day before in -03:30
     assert.match(run(540).rows[1].cells.map(c => c.ch).join(''), /since 01Dec 09:30 \+09:00/);
     assert.match(run(-210).rows[1].cells.map(c => c.ch).join(''), /since 30Nov 21:00 -03:30/);
@@ -686,7 +685,7 @@ describe('REQ-177: the marker row', () => {
       for (const r of page.rows) assert.equal(r.cells.length, 40);
       const fetched = rows.find(r => /Fetched:/.test(r));
       assert.ok(fetched.includes(snap.recordedAt), `${def.source}: Fetched shows ${snap.recordedAt}: "${fetched}"`);
-      for (const r of rows) assert.doesNotMatch(r, /\?\?\?\?/, `${def.source}: unresolved binding in "${r}"`);
+      for (const r of rows) assert.ok(!r.includes(PLACEHOLDER) && !/\?\?\?\?/.test(r), `${def.source}: unresolved binding in "${r}"`);
     }
   });
 });
@@ -843,8 +842,8 @@ describe('REQ-181: steering, README and counts', () => {
     assert.match(r, /## When an API is down: bundled snapshots/);
     assert.match(r, /`x`, twice within 5 s, on page 910 only/);
     assert.match(r, /refresh-snapshots\.mjs/);
-    assert.match(r, /172 in total/);
-    assert.match(r, /REQ-166 to REQ-196/);
+    assert.match(r, /182 in total/);
+    assert.match(r, /REQ-166 to REQ-206/);
   });
 
   test('Round 2 defines REQ-166 to REQ-181 without gaps; every one is cited by a task; counts agree', () => {

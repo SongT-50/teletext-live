@@ -75,16 +75,36 @@ function mcpTools() {
   return null;
 }
 
-function firings() {
-  if (!existsSync(LOG_FILE)) return { lines: 0, failures: 0 };
-  const lines = readFileSync(LOG_FILE, 'utf8').split(/\r?\n/).filter(Boolean);
-  const failures = lines.filter((l) => {
-    const code = /^exit=(\d+)$/.exec(l.split(' | ')[3] ?? '');
-    return code && Number(code[1]) !== 0;
-  }).length;
-  return { lines: lines.length, failures };
+/**
+ * Classify the lines of .kiro/hooks/FIRINGS.log (REQ-201). A line is
+ * `timestamp | hook | trigger | exit=N | result`. The parts add up to `total`:
+ *   sessionStarts  SessionStart lines
+ *   writeChecks    write-hook lines that ran the validator or the tests
+ *   writeSkipped   write-hook lines skipped (path outside pages/, engine/, sources/, test/)
+ *   stopRuns       end-of-turn (Stop) lines
+ *   other          anything else (a script error, an unknown hook)
+ * failingChecks counts every line with a non-zero exit (a failing write check or a failing Stop run).
+ */
+export function classifyFirings(text) {
+  const lines = String(text).split(/\r?\n/).filter(Boolean);
+  const out = { total: lines.length, sessionStarts: 0, writeChecks: 0, writeSkipped: 0, failingChecks: 0, stopRuns: 0, other: 0 };
+  for (const l of lines) {
+    const [, hook = '', trigger = '', exit = '', ...rest] = l.split(' | ');
+    const result = rest.join(' | ');
+    const code = /^exit=(\d+)$/.exec(exit);
+    if (code && Number(code[1]) !== 0) out.failingChecks++;
+    if (hook === 'session-context' && trigger === 'SessionStart') out.sessionStarts++;
+    else if (hook === 'turn-summary' && trigger === 'Stop') out.stopRuns++;
+    else if (hook === 'check-after-write' && /^skipped:/.test(result)) out.writeSkipped++;
+    else if (hook === 'check-after-write' && /^(validate-pages|node --test) (OK|FAILED)/.test(result)) out.writeChecks++;
+    else out.other++;
+  }
+  return out;
 }
 
+function firings() {
+  return classifyFirings(existsSync(LOG_FILE) ? readFileSync(LOG_FILE, 'utf8') : '');
+}
 function commits() {
   const r = run('git', ['rev-list', '--count', 'HEAD'], 10_000);
   const n = Number(r.out.trim());
@@ -117,8 +137,7 @@ export function collectFacts({ withTests = true } = {}) {
     agents: hooks.agents,
     mcpTools: mcpTools(),
     skills: dirs('.kiro', 'skills').filter((d) => existsSync(join(ROOT, '.kiro', 'skills', d, 'SKILL.md'))).length,
-    firingsLines: fire.lines,
-    firingsFailures: fire.failures,
+    firings: fire,
     commits: commits(),
   };
 }
