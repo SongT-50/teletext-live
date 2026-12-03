@@ -17,7 +17,7 @@ kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --t
 - `--require-mcp-startup` stops the run with exit code 3 if the `teletext-screen` server does not start. Without the flag the agent would run blind.
 - Use an interactive session if you want to approve each step: `kiro-cli chat --v3 --agent page-maker`.
 
-The prompt should hold the URL (or up to three URLs) and one sentence about what to show. Add "and add it to the kiosk rotation" if the page should join the rotation. The agent picks the page number and source name.
+The prompt should hold the URL (or up to three URLs) and a short note about what to show. A real request is a short paragraph; the prompts of past runs are in `transcripts/`. Add "and add it to the kiosk rotation" if the page should join the rotation. The agent picks the page number and source name.
 
 ## What the agent does
 

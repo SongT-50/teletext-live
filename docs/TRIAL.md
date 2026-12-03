@@ -37,7 +37,7 @@ Each entry says what was found, what was changed and which requirement holds the
 ### 5. "Put my market's auction prices on it"
 
 - Found: a request, not a defect. The screen stands in an office at the Daejeon Noeun wholesale produce market, and the person reads those prices every morning. The prices need a secret key, so the browser cannot fetch them.
-- Changed: pages 620 (DAEJEON AUCTION) and 621 (AUCTION MOVERS). A scheduled GitHub Actions job fetches the data with the key and commits market totals per item to `data/auction/latest.json`; the site reads that file. The pages name the settled day and never call it today's auction. The first real run of the job then showed two defects in the tool (seafood rows in the produce table, and a settled day on which only one produce house had reported), which were fixed in the next amendment.
+- Changed: pages 620 (DAEJEON AUCTION) and 621 (AUCTION MOVERS). A scheduled GitHub Actions job fetches the data with the key and commits market totals per item to `data/auction/latest.json`; the site reads that file. The schedule is switched off at the submission deadline, so the repository does not change during judging and the pages keep the last settled day fetched before it. The pages name the settled day and never call it today's auction. The first real run of the job then showed two defects in the tool (seafood rows in the produce table, and a settled day on which only one produce house had reported), which were fixed in the next amendment.
 - Requirement: REQ-229 to REQ-242 (Rules round 3) and REQ-243 to REQ-248 (amendment 1), both in `page-from-api`.
 
 ## One reaction
