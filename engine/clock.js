@@ -119,26 +119,9 @@
  */
 
 import { patchRowText } from './renderer.js';
+import { buildDateTimeSegment } from './header-time.js';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-function pad2(n) { return String(n).padStart(2, '0'); }
-
-/**
- * Build the date/time segment (cols 26–39, 14 chars):
- *   "DDMon HH:MM:SS"
- *   e.g. "31Oct 21:00:00"
- */
-function buildDateTimeSegment(now) {
-  const dd  = pad2(now.getDate());
-  const mon = MONTHS[now.getMonth()];
-  const hh  = pad2(now.getHours());
-  const mm  = pad2(now.getMinutes());
-  const ss  = pad2(now.getSeconds());
-  return `${dd}${mon} ${hh}:${mm}:${ss}`;
-}
+// The segment builder lives in header-time.js so renderer.js can use it without importing this file.
 
 /**
  * Start the clock.

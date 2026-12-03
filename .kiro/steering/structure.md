@@ -28,6 +28,7 @@ teletext-live/
 │   ├── renderer.js         # Turns a resolved page object into DOM grid cells
 │   ├── navigator.js        # Three-digit input FSM, rolling-counter animation, HOLD/REVEAL state
 │   ├── clock.js            # Live header clock (hh:mm:ss, weekday dd mon)
+│   ├── header-time.js      # Header date/time segment and stampHeaderTime(): renderPage writes the current time into row 0 on every render (pure, no imports)
 │   ├── cache.js            # localStorage read/write helpers, keyed by source name
 │   ├── scaler.js           # Scales the 40 x 24 grid into the 4:3 picture area (computeScale is pure)
 │   ├── timers.js           # Page-scoped timer registry; cancelAll() on navigation (pure, no DOM)
@@ -76,13 +77,14 @@ teletext-live/
 │   ├── build-status.test.js  # Round 4: status writer, hook wiring, page 920 in every state, refresh
 │   ├── try.test.js           # Round 4: tools/mcp/try.mjs over a real subprocess
 │   ├── wording.test.js       # Round 4: wording sweep kept (no only/first claims, no unqualified timings, no savings claims, one limits sentence)
+│   ├── header-clock.test.js # REQ-222: every page, sub-page and system page shows the current time in row 0 from the first frame; the MCP tool keeps a fixed placeholder clock
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── data/
 │   ├── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
 │   └── build-status.json  # Latest hook results (written by tools/hooks/status.mjs), read by page 920; on the public site the state at the last commit
 ├── docs/
-│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-11, unchanged, with an honest index)
+│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-17, copied with one shortened path, with an honest index; the first seven sessions of 2026-12-01 and session 18 are not recorded)
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
 │   ├── count-facts.mjs         # Dev tool: prints the repo facts as JSON (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log, commits); the README Facts table must equal it

@@ -4,7 +4,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 79 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-221): 197 in total. The REQ numbering has gaps, so the highest number (REQ-221) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 80 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-222): 198 in total. The REQ numbering has gaps, so the highest number (REQ-222) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Try it in 60 seconds
 
@@ -23,10 +23,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 197 |
-| Tasks defined | 185 |
-| Tasks ticked | 185 |
-| Tests (full `node --test` run) | 570 |
+| Requirements defined | 198 |
+| Tasks defined | 188 |
+| Tasks ticked | 188 |
+| Tests (full `node --test` run) | 598 |
 | Pages | 14 |
 | Index slots used | 12 |
 | Index slots in total | 16 |
@@ -110,7 +110,7 @@ Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
 
 It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. Pages 600 (AIR QUALITY) and 610 (DAEJEON TODAY, two endpoints) were added with it; the five-line record of each run, and of the one refusal, is in `docs/kiro-sessions/LOG.md`. The machinery is built and tested without calling a model (spec: `.kiro/specs/page-from-api/`).
 
-MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only. The agent reads the rendered 40 x 24 grid as text, plus a colour map. It cannot see anything that exists only in the browser: the CRT overlay, the bezel, font rendering, or anything clipped outside the grid. `node tools/mcp/try.mjs <page>` makes the same `render_page` call from a terminal.
+MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only. The agent reads the rendered 40 x 24 grid as text, plus a colour map. It cannot see anything that exists only in the browser: the CRT overlay, the bezel, font rendering, or anything clipped outside the grid. Row 0 of the tool's output carries a fixed placeholder clock `01Dec 00:00:00` so that every call returns the same 960 characters; the browser draws the real date and time there from the first frame. `node tools/mcp/try.mjs <page>` makes the same `render_page` call from a terminal.
 
 | Tool | What it returns |
 |------|-----------------|
@@ -190,7 +190,7 @@ A static page is one JSON file in `pages/`. A live page is a page JSON plus a sm
 index.html          Entry point
 style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, animations
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
-engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, build-status-view, snapshot)
+engine/             Core engine (renderer, navigator, clock, header-time, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, build-status-view, snapshot)
 data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
 data/build-status.json  The agent hooks' latest check results; page 920 reads it
 pages/              One JSON file per page (a live page also needs its adapter in sources/)

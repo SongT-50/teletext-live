@@ -26,18 +26,18 @@ describe('REQ-197: the transcripts are in the repository', () => {
   const names = existsSync(TDIR) ? readdirSync(TDIR) : [];
   const data = names.filter(n => n !== 'README.md');
 
-  test('prompts for sessions 01 to 11, the logs, and the two timed files are there', () => {
-    for (let n = 1; n <= 11; n++) {
+  test('prompts for sessions 01 to 17, the logs, and the three timed files are there', () => {
+    for (let n = 1; n <= 17; n++) {
       const id = String(n).padStart(2, '0');
       assert.ok(data.some(f => f.startsWith(`${id}_`) && f.endsWith('.md')) || data.some(f => f.startsWith(`${id}`)), `session ${id}`);
     }
-    assert.equal(data.filter(f => f.endsWith('.md')).length, 13);
-    assert.equal(data.filter(f => f.endsWith('.log')).length, 14);
-    assert.deepEqual(data.filter(f => f.endsWith('.jsonl')).sort(), ['08_page610.timed.jsonl', '08b_page610.timed.jsonl']);
+    assert.equal(data.filter(f => f.endsWith('.md')).length, 19);
+    assert.equal(data.filter(f => f.endsWith('.log')).length, 19);
+    assert.deepEqual(data.filter(f => f.endsWith('.jsonl')).sort(), ['08_page610.timed.jsonl', '08b_page610.timed.jsonl', '17_tryit-default.timed.jsonl']);
   });
 
   test('every line of the timed files is JSON with t, wall and line', () => {
-    for (const f of ['08_page610.timed.jsonl', '08b_page610.timed.jsonl']) {
+    for (const f of ['08_page610.timed.jsonl', '08b_page610.timed.jsonl', '17_tryit-default.timed.jsonl']) {
       const lines = read('docs', 'kiro-sessions', 'transcripts', f).split(/\r?\n/).filter(Boolean);
       assert.ok(lines.length > 40, f);
       let last = -1;
@@ -75,7 +75,7 @@ describe('REQ-198: the transcript index is honest', () => {
       const stem = f.replace(/\.(md|log|timed\.jsonl)$/, '');
       assert.ok(readme.includes(stem) || readme.includes(f), `${f} is in the index`);
     }
-    for (const id of ['01', '02', '03', '04', '05', '06', '06b', '07a', '07', '08', '08a', '08b', '09', '09b', '10', '11']) {
+    for (const id of ['01', '02', '03', '04', '05', '06', '06b', '07a', '07', '08', '08a', '08b', '09', '09b', '10', '11', '12', '13', '14', '15', '16', '17']) {
       assert.match(readme, new RegExp(`^\\| ${id} \\| 2026-12-03 \\|`, 'm'), `row ${id}`);
     }
     for (const col of ['No.', 'Date', 'Agent', 'Purpose', 'Outcome']) assert.ok(readme.includes(col));
@@ -88,6 +88,32 @@ describe('REQ-198: the transcript index is honest', () => {
     assert.match(readme, /drafted with the help of another AI assistant/);
     assert.match(readme, /terminal scene of the demo video is a \*\*replay of `08b_page610\.timed\.jsonl`\*\*/);
     assert.match(readme, /unknown|inferred/);
+  });
+
+  test('sessions 12 to 17: the index names both groups that are not recorded and the one edit made to the copies', () => {
+    assert.match(readme, /Session 18, .*is not recorded here either; it can only be added by a later commit/);
+    assert.match(readme, /holds sessions 01 to 17 and no others/);
+    assert.match(readme, /No sentence in this repository says that all prompts and outputs are recorded/);
+    assert.match(readme, /`<temp>\/transcripts`/);
+    assert.match(readme, /`12_records-and-polish\.md` \(one path shortened\)/);
+    assert.doesNotMatch(readme, /have not been edited/);
+    assert.match(readme, /The three `\.timed\.jsonl` files keep/);
+  });
+
+  test('no document in the repository claims that every prompt or output is recorded', () => {
+    const files = [['README.md'], ['docs', 'kiro-sessions', 'README.md'], ['docs', 'kiro-sessions', 'LOG.md'], ['docs', 'kiro-sessions', 'transcripts', 'README.md']];
+    for (const f of files) {
+      const text = read(...f).replace(/No sentence in this repository says that all prompts and outputs are recorded\./g, '');
+      assert.doesNotMatch(text, /\b(every|all) (the )?(prompts?|sessions?|outputs?)\b[^.\n]{0,40}\b(recorded|saved|included|in the repo)/i, f.join('/'));
+    }
+  });
+
+  test('session 12 prompt: the temp path is shortened, and no user name is left in sessions 12 to 17', () => {
+    const p = read('docs', 'kiro-sessions', 'transcripts', '12_records-and-polish.md');
+    assert.match(p, /folder <temp>\/transcripts holds the prompts/);
+    for (const f of readdirSync(TDIR).filter(n => /^1[2-7]_/.test(n))) {
+      assert.doesNotMatch(read('docs', 'kiro-sessions', 'transcripts', f), /samsung|AppData|[A-Za-z]:[\\/]+Users/i, f);
+    }
   });
 });
 

@@ -405,7 +405,8 @@ const TOOLS = [
     description:
       'Render a page exactly as engine/renderer.js draws it. Returns two text blocks: (1) 24 lines of exactly 40 characters, nothing else; ' +
       '(2) JSON with fg/bg colour maps (24 strings x 40 letters: k r g y b m c w), concealed cells, double-height rows, sub-page info and notes. ' +
-      'For a page with a live source pass "bindings" (key -> string) or "fetch": true to call the real adapter.',
+      'For a page with a live source pass "bindings" (key -> string) or "fetch": true to call the real adapter. ' +
+      'Row 0 keeps a fixed placeholder clock, 01Dec 00:00:00, on purpose: the output is the same on every call. The browser shows the real date and time there.',
     inputSchema: {
       type: 'object',
       properties: {

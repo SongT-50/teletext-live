@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 79 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-221; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 197 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 80 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-222; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 198 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -657,3 +657,28 @@ As a judge, I want the numbers to agree.
 - After this round there are 197 requirements in total (79 in `authentic-display`, REQ-130 to REQ-152 and REQ-166 to REQ-221) and 185 tasks (79 in `authentic-display`, T-95 to T-113 and T-126 to T-185). Every task of the round is ticked, states a result and cites requirements that exist; every new requirement is cited by a task. There are 14 pages and 12 of 16 index slots are used.
 - The README intro, the README Facts table, the pinned totals in the tests, `product.md` and `structure.md` equal the output of `node tools/count-facts.mjs`.
 - The result recorded in T-185 is the real run, not an estimate. If the validator or any test fails, T-185 says so.
+
+## Header clock and transcripts 12 to 17 (2026-12-03)
+
+A short amendment before the final freeze. One new requirement (REQ-222). REQ-197 and REQ-198 are amended in place for the transcripts of sessions 12 to 17; they need no new id. New ids continue after REQ-221 and T-185.
+
+**REQ-222** - The header shows the current date and time from the first frame of every render  
+As a viewer, I want the header clock to be right the moment a page appears, not about a second later.
+
+- Cause, found in the code: every `pages/*.json` file carries the fixed text `01Dec 00:00:00` in row 0, as the source text of the header. `renderPage` rebuilds the whole grid from that text on every page change. `startClock` patches columns 26 to 39 of row 0 only when the second of the clock changes (`lastSecond`), so the placeholder stays on screen from the render until the next second boundary, about a second at most and longer when an animation frame is late.
+- Fix: `renderPage` (the one function every page goes through) writes the current local date and time into columns 26 to 39 of row 0 (`DDMon HH:MM:SS`, white on black, the same text and colours the clock tick writes) before it builds the cells, so the first frame is already right. It does so only when those 14 columns have the shape of a clock segment (`DDMon HH:MM:SS`), so a row 0 that is not a header is left alone. The page files keep the placeholder as their source text.
+- It holds for every route to the grid: the loading page, the error and not-found pages, every page and every sub-page of a page with sub-pages, pages 110, 900, 910 and 920, pages 777 and 778 (static and bulletin), the kiosk rotation, a REVEAL redraw, a HOLD redraw and the snapshot marker redraw. No call site has to remember to do it.
+- `renderPage` takes an optional third argument, the time to show, so tests do not depend on the wall clock. The default is the time of the call.
+- The clock tick (`startClock`) is unchanged and keeps the seconds running. The grid is always 40 x 24; the stamp replaces 14 cells and adds none.
+- The `teletext-screen` MCP tool `render_page` keeps the fixed placeholder clock `01Dec 00:00:00` in row 0, on purpose: its output must be the same on every call so that a test can pin every cell. The tool description and the README say so.
+- Tests (`test/header-clock.test.js`), written first and seen failing: every page file, drawn through `renderPage` with a fake DOM and an injected time, shows that time in row 0 and no `00:00:00`; the loading, error and not-found pages do too; a page with sub-pages shows it on each sub-page; the stamp keeps 40 cells and changes nothing outside columns 26 to 39 of row 0; a row 0 that is not a header is not touched; the MCP description and the README state the fixed placeholder.
+
+**Amendment to REQ-197** (2026-12-03) - Transcripts of sessions 12 to 17 are added  
+
+- `docs/kiro-sessions/transcripts/` now also holds the prompts and raw output of sessions 12 to 17 (the same naming: `NN_name.md`, `NN_name.log`, and `17_tryit-default.timed.jsonl`, which carries elapsed seconds and wall-clock time per line and keeps its CRLF line endings under the existing `*.jsonl -text` rule).
+- "Byte for byte" now has one stated exception. The prompt of session 12 names the temporary folder the earlier transcripts were read from, with a path that contains the user name of the machine. That path is shortened to `<temp>/transcripts` in the copy, and the index says so. The same read found no other personal name, e-mail address or token in sessions 12 to 17. The public GitHub handle that is already in the repository URL and the README badge appears in the output of sessions 12 and 13 and was left.
+
+**Amendment to REQ-198** (2026-12-03) - The index says exactly which sessions are not recorded  
+
+- The index table has a row for each of the sessions 12 to 17 (agent, purpose, outcome).
+- The index states which sessions are not in the folder: the first seven sessions of 2026-12-01, and session 18 (the session that added sessions 12 to 17 and fixed the header clock), which is not recorded until a later commit adds it. No sentence in the repository says that every prompt and every output is recorded.

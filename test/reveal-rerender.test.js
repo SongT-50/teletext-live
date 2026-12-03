@@ -33,10 +33,12 @@ function makeGrid() {
   Object.defineProperty(grid, 'innerHTML', { set() { grid.children = []; }, get() { return ''; } });
   return grid;
 }
-/** Every cell as {ch, fg, bg, flash, conceal}; ch is what is visible. */
+/** Every cell as {ch, fg, bg, flash, conceal}; ch is what is visible. The clock cells of row 0
+ *  (columns 26 to 39) show the time of the draw since REQ-222, so they are masked here;
+ *  test/header-clock.test.js covers them. */
 function cellsOf(grid) {
-  return grid.children.map(row => row.children.map(s => ({
-    ch: s.textContent, fg: s.dataset.fg, bg: s.dataset.bg, flash: s.dataset.flash ?? '', conceal: s.dataset.conceal ?? '',
+  return grid.children.map((row, r) => row.children.map((s, c) => ({
+    ch: r === 0 && c >= 26 ? '~' : s.textContent, fg: s.dataset.fg, bg: s.dataset.bg, flash: s.dataset.flash ?? '', conceal: s.dataset.conceal ?? '',
   })));
 }
 const textOf = grid => cellsOf(grid).map(row => row.map(c => c.ch).join(''));

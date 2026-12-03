@@ -14,6 +14,7 @@
 - Colour palette: the eight classic teletext colours — black, red, green, yellow, blue, magenta, cyan, white — applied via CSS custom properties.
 - Double-height text rows: implemented with CSS `transform: scaleY(2)` or equivalent; the row still occupies its grid slot.
 - Flashing text: CSS `animation` keyframe toggling visibility.
+- **Header clock.** The page files keep `01Dec 00:00:00` in row 0 as source text. `renderPage` writes the current local date and time into columns 26 to 39 of row 0 on every render (`engine/header-time.js`, REQ-222), so the first frame is right; `engine/clock.js` keeps the seconds running. The MCP tool `render_page` keeps the fixed placeholder so its output is the same on every call.
 - Block (mosaic) graphics: 2 × 3 sextant characters (U+1FB00–U+1FB3B plus U+0020, U+258C, U+2590, U+2588) built with `engine/mosaic.js`; other Unicode block elements are allowed. Strings are split by code point, so every mosaic character is one of the 40 cells.
 
 ## Data layer

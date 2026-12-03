@@ -9,6 +9,8 @@
  *   - a string (will be coerced to a cell array by this module)
  */
 
+import { stampHeaderTime } from './header-time.js';
+
 const VALID_COLOURS = new Set([
   'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'
 ]);
@@ -207,12 +209,16 @@ export function setRenderHook(fn) {
  *
  * @param {Object} pageObj   - resolved page (24 rows, each with 40-cell array)
  * @param {Element} gridEl   - the #tt-grid container
+ * @param {Date} [now]       - the time shown in the header (default: now; tests inject it)
  */
-export function renderPage(pageObj, gridEl) {
+export function renderPage(pageObj, gridEl, now = new Date()) {
   // Clear existing content
   gridEl.innerHTML = '';
 
-  const rows = pageObj.rows ?? [];
+  // REQ-222: the header shows the current time from the first frame. The page files carry a
+  // fixed placeholder in row 0; the clock tick only runs when the second changes.
+  const rows = (pageObj.rows ?? []).slice();
+  if (rows.length) rows[0] = stampHeaderTime(rows[0], now);
 
   for (let r = 0; r < ROWS; r++) {
     const rowData = rows[r] ?? {

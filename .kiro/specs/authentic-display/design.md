@@ -329,3 +329,14 @@ Spawns `node tools/mcp/teletext-screen.mjs` with piped stdio, sends newline-deli
 - The committed `data/build-status.json` changes with every hook run, so every working tree is dirty after a session. That is the cost of a committed record; the alternative (ignored file) would leave the public site with no file at all.
 - On the public site the page shows the state at the last commit. The page says so. Page 920 does not show that the checks ran on the viewer's machine.
 - Not looked at in a browser in this session; the page model is checked cell by cell in Node and the file path through a local server.
+
+## Header clock (2026-12-03)
+
+Covers REQ-222.
+
+- The page files hold `01Dec 00:00:00` in row 0 as source text. The engine, not the file, owns the time shown.
+- `engine/header-time.js` (pure, no imports) holds the 14-character segment builder and `stampHeaderTime(rowData, now)`. `engine/clock.js` imports the segment builder from it (the tick and `buildHeaderRow` keep their output), and `engine/renderer.js` imports `stampHeaderTime`. The new module exists so that `renderer.js` does not import `clock.js`, which already imports `renderer.js`.
+- `renderPage(pageObj, gridEl, now = new Date())` replaces row 0 with `stampHeaderTime(rows[0], now)` before the cells are built. Row cells may be a string or the 40-cell array `resolveBindings` produces; both are handled by code point. The stamp runs only when columns 26 to 39 match `^\d\d[A-Z][a-z]{2} \d\d:\d\d:\d\d$`.
+- The `renderPage` hook order is unchanged: the render hook still runs after the cells exist.
+- `tools/mcp/teletext-screen.mjs` does not call `renderPage`; it keeps the page file text, so its row 0 is the fixed placeholder and its output is the same on every call. The tool description and the README say so.
+- Not checked in a browser in this round: the claim "right on the first frame" rests on the stamp running in the same synchronous call that builds the cells, before the browser can paint.

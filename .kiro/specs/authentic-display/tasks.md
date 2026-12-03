@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 79 tasks** (T-95 to T-113 and T-126 to T-185; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 82 tasks** (T-95 to T-113 and T-126 to T-188; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -286,3 +286,16 @@ Requirements REQ-214 to REQ-221 are written first (`requirements.md`, same headi
   Amendment 2026-12-04 (two fixes, no new ids; tests written first and seen failing): REQ-216 state line shows test counts (ALL GREEN 564/564), REQ-218 	ry.mjs draws the bundled snapshot by default (--raw, --fetch) and 
 ender_page never prints the raw __rows__ marker. Real run after the fixes: validator all 14 page files valid; 
 ode --test 570 tests, 570 pass, 0 fail, 0 skipped (6 new: 4 in 	est/build-status.test.js, 2 in 	est/mcp.test.js, 	est/try.test.js rewritten, 10 tests there now). Counts unchanged otherwise: 197 requirements, 185 tasks. Nothing was committed.
+
+## Header clock and transcripts 12 to 17 (2026-12-03)
+
+Requirements REQ-222 (new) and the amendments to REQ-197 and REQ-198 are written first (`requirements.md`, same heading). Tests come before the code they check (`test/header-clock.test.js`, plus edits to `test/records-round.test.js`).
+
+- [x] **T-186** Write `test/header-clock.test.js` and see it fail; add `engine/header-time.js`, make `renderPage` stamp row 0, point `engine/clock.js` at the shared segment builder; say in the `render_page` tool description and the README that the MCP output keeps a fixed placeholder clock. _(REQ-222)_
+  Result 2026-12-03: `test/header-clock.test.js` (25 tests) was written first and failed 20 of 25 on the old code. Cause: the page files carry `01Dec 00:00:00` in row 0 and `startClock` writes only when the second changes, so the placeholder stayed up to the next second boundary. Fix: new `engine/header-time.js` (segment builder and `stampHeaderTime`), `renderPage(pageObj, gridEl, now = new Date())` stamps row 0 first, `engine/clock.js` imports the shared builder. After the fix 25 of 25 pass: all 14 page files, three sub-pages of 300, string and cell-array rows, a non-header row 0 left alone, the one `renderPage` call in `main.js`. `test/reveal-rerender.test.js` masks the 14 clock cells in its grid snapshots because it draws one page at two moments; every other cell is still compared. The MCP tool description and the README say that `render_page` keeps the fixed placeholder clock `01Dec 00:00:00`. Not looked at in a browser: the claim rests on the stamp running in the same synchronous call that builds the cells.
+
+- [x] **T-187** Read the files of sessions 12 to 17 for names, e-mail addresses, home paths and tokens; copy them into `docs/kiro-sessions/transcripts/` (one path shortened, noted in the index); add the six index rows; state which sessions are not recorded; update the pinned file counts in `test/records-round.test.js`. _(REQ-197, REQ-198)_
+  Result 2026-12-03: sessions 12 to 17 (12 files: 6 prompts, 5 logs and 1 timed file; the folder now has 19 `.md` prompts, 19 `.log` and 3 `.jsonl`, besides its `README.md`) read for names, e-mail addresses, home paths and tokens: none, apart from the temporary-folder path in `12_records-and-polish.md` (contains the machine user name), which is written `<temp>/transcripts` in the copy; the other 11 copied files have the same SHA-256 as the sources. The public GitHub handle in the repository URL appears in sessions 12 and 13 and was left, as in REQ-197. The index has rows 12 to 17 and says which sessions are not recorded: the first seven (2026-12-01) and session 18, until a later commit. Test pins in `test/records-round.test.js` updated and three tests added. Found and not changed: the spec amendments of session 17 are dated 2026-12-04, while its commit is dated 2026-12-03.
+
+- [x] **T-188** Count lines and pinned totals; run the validator, the full test command and a fresh-clone run; record the real result. _(REQ-222, REQ-197, REQ-198)_
+  Result 2026-12-03: counts now 198 requirements (80 here), 188 tasks (82 here, all ticked), 14 pages, 12 of 16 slots; the page-from-api count line said "define 150" for 44 + 33 + 79 and now says 157 for 44 + 33 + 80. Validator: all 14 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 598 tests, 598 pass, 0 fail, 0 skipped (28 new: 25 in `test/header-clock.test.js`, 3 in `test/records-round.test.js`). Fresh clone with `core.autocrlf=true` of HEAD with the 32 changed and new files copied over it: same two lines, and `git ls-files --eol` shows CRLF only for the two `-text` transcripts. Nothing is committed.
