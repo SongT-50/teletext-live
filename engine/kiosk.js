@@ -13,8 +13,8 @@
 export const KIOSK_ROTATE_MS = 20 * 1000;
 export const KIOSK_PAUSE_MS = 60 * 1000;
 export const DEFAULT_KIOSK_PAGES = Object.freeze([100, 110, 200, 300, 400, 500]);
-/** Pages that never rotate: the hidden channel (777, 778) and the kiosk log (910, REQ-173). */
-const HIDDEN = new Set([777, 778, 910]);
+/** Pages that never rotate: the hidden channel (777, 778), the kiosk log (910, REQ-173) and the build status (920, REQ-217). */
+const HIDDEN = new Set([777, 778, 910, 920]);
 
 /**
  * Keep integer page numbers 100..999, drop the hidden channel and duplicates.

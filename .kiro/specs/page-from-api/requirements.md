@@ -2,9 +2,9 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 41 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165; REQ-130 to REQ-152 and REQ-166 to REQ-213 belong to `authentic-display`). The other three specs define 142 (44 in `teletext-live`, 33 in `lost-broadcast`, 71 in `authentic-display`), so 189 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 41 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165; REQ-130 to REQ-152 and REQ-166 to REQ-221 belong to `authentic-display`). The other three specs define 150 (44 in `teletext-live`, 33 in `lost-broadcast`, 79 in `authentic-display`), so 197 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
-"Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent can see the 40 × 24 screen through an MCP server (`teletext-screen`) instead of guessing from JSON.
+"Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent reads the rendered 40 × 24 grid as text through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
 This spec builds the machinery only. It adds no data pages. Later per-page requirements are appended to this file by the `page-maker` agent under a heading per page (REQ-114).
 
@@ -72,7 +72,7 @@ As an agent, I want the screen as the engine draws it so that I can judge layout
 - The tool is read-only: rendering with `reveal: true` never collects a Lost Broadcast fragment, because the server has no game state.
 
 **REQ-109** - `render_page` data  
-As an agent, I want to see a live-source page filled with data, so that I check real column widths.
+As an agent, I want to read a live-source page rendered with data, so that I check real column widths.
 
 - WHEN `bindings` is passed, THEN each value is converted to a string and used for `{{key}}` resolution. A key that is missing renders as `????`, as in the engine.
 - WHEN `fetch` is true and the page has a `source`, THEN the tool calls `fetch()` of `sources/<source>.js` and renders its bindings, with `fetchTime` bound. WHEN the adapter returns `error`, THEN the page is rendered with no bindings and the error text is reported in `notes`.
@@ -112,7 +112,7 @@ As an agent, I want a verdict I can act on.
 As a Kiro user, I want the server available without manual setup.
 
 - `.kiro/settings/mcp.json` defines `mcpServers["teletext-screen"]` with `command: "node"` and `args: ["tools/mcp/teletext-screen.mjs"]`. The path is relative. The file contains no secrets and no `env` block.
-- `.kiro/agents/page-maker.json` sets `includeMcpJson: true` and lists `@teletext-screen` in `tools`, so the agent can see and call all four tools.
+- `.kiro/agents/page-maker.json` sets `includeMcpJson: true` and lists `@teletext-screen` in `tools`, so the agent can call all four tools.
 - The agent file also lists `read`, `write` and `shell`, the three steering files as `resources`, and the same three hooks as `teletext-dev` (same scripts, same triggers and matchers).
 - A test fails if the registration, the agent's tool list or the hook scripts drift apart.
 

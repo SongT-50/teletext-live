@@ -21,6 +21,7 @@ import { parseCaption, nextLabel } from './caption.js';
 import { createKioskLog } from './kiosk-log.js';
 import { resolveSource, snapshotUrl, snapshotMarkerCells } from './snapshot.js';
 import { createKioskLogRuntime, createResetGate, kioskLogBindings, LOG_REFRESH_MS } from './kiosk-log-view.js';
+import { buildStatusPage, loadBuildStatus, STATUS_REFRESH_MS } from './build-status-view.js';
 
 const COLS = 40;
 const ROWS = 24;
@@ -575,6 +576,12 @@ async function navigateTo(pageNum) {
     return;
   }
 
+  // Page 920: the agent's build status, re-read from data/build-status.json every 3 s (REQ-217).
+  if (pageDef.view === 'buildstatus') {
+    await renderBuildStatusPage(pageDef, myToken);
+    return;
+  }
+
   // Resolve source
   await resolveAndRender(pageDef, myToken);
 
@@ -607,6 +614,27 @@ function renderKioskLogPage(pageDef, navToken) {
       if (navToken === _navToken) renderKioskLogPage(pageDef, navToken);
     }, LOG_REFRESH_MS));
   }
+}
+
+/**
+ * Draw page 920 from data/build-status.json (same origin, never cached) and schedule the
+ * next read (timers.js, so leaving the page cancels it). A response that arrives after
+ * navigation is dropped by the token. Identical cells are not repainted, so the flashing
+ * state line does not restart its phase every 3 s. A missing file is a state, not a stop.
+ */
+async function renderBuildStatusPage(pageDef, navToken) {
+  const input = await loadBuildStatus((url, init) => fetch(url, init));
+  if (navToken !== _navToken) return;
+  const resolved = buildStatusPage(pageDef, input, Date.now());
+  const same = _drawn && _drawn.page === pageDef.page && JSON.stringify(_drawn.resolved?.rows) === JSON.stringify(resolved.rows);
+  if (!same) {
+    _drawn = { page: pageDef.page, resolved };
+    paint(resolved, _gridEl);
+  }
+  const id = registerTimer(setTimeout(() => {
+    releaseTimer(id);
+    if (navToken === _navToken) renderBuildStatusPage(pageDef, navToken);
+  }, STATUS_REFRESH_MS));
 }
 
 /**
@@ -913,7 +941,7 @@ function renderCurrentPage(pageDef) {
     return;
   }
   // A data page redraws from the bindings last drawn for it (REQ-213).
-  if (pageDef.source && _drawn && _drawn.page === pageDef.page) {
+  if ((pageDef.source || pageDef.view === 'buildstatus') && _drawn && _drawn.page === pageDef.page) {
     if (_drawn.resolved) {
       paint(_drawn.resolved, _gridEl);
       return;

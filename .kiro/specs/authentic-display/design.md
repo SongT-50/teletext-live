@@ -1,6 +1,6 @@
 # Design - Authentic Display
 
-Covers REQ-130 to REQ-152 (`requirements.md` in this folder).
+Covers REQ-130 to REQ-152 (`requirements.md` in this folder). Later rounds have their own sections below.
 
 ## Verified starting point
 
@@ -269,3 +269,63 @@ Rows (all 40 cells): 0 header; 1 double-height title `WHAT IS THIS SCREEN?` (cya
 - A very long unbroken string without spaces (120 characters of one script) cannot wrap at spaces; `overflow-wrap: anywhere` lets it wrap, and the two-line clamp still cuts it.
 - Not looked at in a browser on a real 27-inch monitor in this session; the check is by formula, by class-name tests and by a local server smoke test.
 - Page 110 takes the eleventh of the 16 index slots; five remain. The capacity tests now ask for five free slots instead of six.
+
+# Round 4 (2026-12-03): the board shows the agent's own work
+
+Covers REQ-214 to REQ-221.
+
+## Data flow
+
+```
+hook script (session-start / post-write / stop)
+  -> runs validator and/or tests (unchanged)
+  -> logFiring()                      .kiro/hooks/FIRINGS.log   (unchanged)
+  -> writeBuildStatus()               data/build-status.json    (new, errors swallowed)
+page 920 (engine/main.js)  --fetch no-store every 3 s-->  data/build-status.json
+  -> parseBuildStatus -> buildStatusBindings -> buildStatusPage -> paint
+```
+
+The writer lives in `tools/hooks/status.mjs` because hooks are dev tooling and the site never imports from `tools/`. The page model lives in `engine/build-status-view.js` and shares no code with the writer. The only contract between them is the JSON file, and a test parses the writer's output with the page's parser.
+
+## The record
+
+`last` is the run just recorded. `standing` is the latest result of each check, so a write-hook run that only ran the validator does not erase a failing test result from the earlier Stop run. The state line reads `standing`: ALL GREEN n/n counts standing checks (at most 2), n FAILING counts the failing ones. Alternatives considered: the state of the last run only (a one-check run would show green over a red test suite), and the share of failing runs in the last 24 (a fixed failure would stay red for 24 runs). The standing rule matches what a person means by "is the build green now".
+
+Skipped runs (most write-hook lines, see REQ-201) update `last` and the session but are not results: of the 202 lines in `FIRINGS.log` at the start of this round, 85 were skipped writes. Counting them would push every real result out of the last 6.
+
+The session is the counter pair `checks` and `failing`. A Stop run adds 2 checks, a validator-only write run adds 1.
+
+## Page 920 rows
+
+| Row | Content | Colour |
+|-----|---------|--------|
+| 0 | header | white |
+| 1-2 | `BUILD STATUS` (double height) | cyan |
+| 3-4 | state line (double height) | green, red flashing, yellow |
+| 5 | `Hook  <name>` | white |
+| 6 | `File  <path>` or `Event <name>` | white |
+| 7 | `Run   03Dec 18:14 +09:00 (5 min ago)` | white |
+| 8 | `Validator  PASS  <summary>` | green or red |
+| 9 | `Tests      PASS  <pass>/<total>` | green or red |
+| 10 | `Session: <n> checks run, <m> failing` | white |
+| 12 | `LAST 6 RESULTS, NEWEST FIRST` | yellow |
+| 13-18 | `<HH:MM> PASS|FAIL <what> <file>` | green or red per row |
+| 19 | `Last 24 <24 blocks> now` | per cell |
+| 20-22 | the note: public site = state at the last commit; live only from a working tree where hooks run | white |
+| 23 | Fastext bar (red 100, green 910) | |
+
+Colour is set by `buildStatusPage` after `resolveBindings`, per row or per cell, so the JSON stays static (white rows with `{{bindings}}`) and the validator can check it.
+
+## Refresh
+
+`renderBuildStatusPage(pageDef, token)` in `main.js`: fetch, check the token, build, skip if the 24 resolved rows equal the last drawn rows (JSON string compare), paint, store `_drawn = { page, resolved }` (so a reveal toggle repaints it), then `registerTimer(setTimeout(..., 3000))`. The timer releases itself when it fires, as the other page timers do. Failures (network error, 404) are the missing-file state; they do not stop the loop, so the page recovers when the file appears.
+
+## try.mjs
+
+Spawns `node tools/mcp/teletext-screen.mjs` with piped stdio, sends newline-delimited JSON-RPC (the server's framing, see `design.md` of `page-from-api`), waits for response ids 1 and 2, prints `result.content[0].text`. It is a test of the real server as much as a demo: the answer is the bytes the agent receives.
+
+## Limits and risks
+
+- The committed `data/build-status.json` changes with every hook run, so every working tree is dirty after a session. That is the cost of a committed record; the alternative (ignored file) would leave the public site with no file at all.
+- On the public site the page shows the state at the last commit. The page says so. Page 920 does not show that the checks ran on the viewer's machine.
+- Not looked at in a browser in this session; the page model is checked cell by cell in Node and the file path through a local server.

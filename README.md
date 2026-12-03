@@ -4,7 +4,17 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 71 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-213): 189 in total. The REQ numbering has gaps, so the highest number (REQ-213) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 79 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-221): 197 in total. The REQ numbering has gaps, so the highest number (REQ-221) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+
+## Try it in 60 seconds
+
+```bash
+git clone https://github.com/SongT-50/teletext-live && cd teletext-live
+node tools/mcp/try.mjs 610
+kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --trust-all-tools "Add a page from https://api.example.org/v1/thing showing the current value"
+```
+
+The second command needs Node 21 or newer, no install, no Kiro and no network (add `--fetch` for live data, `--verbose` to print the JSON-RPC request it sends). The third needs Kiro CLI. The whole screen is 960 characters (40 x 24), so the agent reads the same picture a person sees, character for character, and a test pins every cell (`test/try.test.js`, `test/mcp.test.js`).
 
 ## Facts
 
@@ -13,12 +23,12 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 189 |
-| Tasks defined | 175 |
-| Tasks ticked | 175 |
-| Tests (full `node --test` run) | 509 |
-| Pages | 13 |
-| Index slots used | 11 |
+| Requirements defined | 197 |
+| Tasks defined | 185 |
+| Tasks ticked | 185 |
+| Tests (full `node --test` run) | 564 |
+| Pages | 14 |
+| Index slots used | 12 |
 | Index slots in total | 16 |
 | Kiro IDE hooks (not yet fired) | 3 |
 | Kiro CLI agent hooks | 3 |
@@ -96,11 +106,11 @@ Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
 - A free page number from 600 to 799 except 777 and 778, grouped by topic in steps of 10 (610 next to 600). Existing pages are never renumbered.
 - An adapter may import only `engine/mosaic.js`. A test scans `sources/*.js`.
 - Add "and add it to the kiosk rotation" to the request to have the page number appended to the `kiosk` array of `pages/100.json`.
-- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 11 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
+- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 12 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
 
 It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. Pages 600 (AIR QUALITY) and 610 (DAEJEON TODAY, two endpoints) were added with it; the five-line record of each run, and of the one refusal, is in `docs/kiro-sessions/LOG.md`. The machinery is built and tested without calling a model (spec: `.kiro/specs/page-from-api/`).
 
-MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only:
+MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only. The agent reads the rendered 40 x 24 grid as text, plus a colour map. It cannot see anything that exists only in the browser: the CRT overlay, the bezel, font rendering, or anything clipped outside the grid. `node tools/mcp/try.mjs <page>` makes the same `render_page` call from a terminal.
 
 | Tool | What it returns |
 |------|-----------------|
@@ -124,6 +134,7 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | 610 | Daejeon today: weather now, high/low, rain chance, sunrise/sunset, air quality band and a 24-hour temperature mosaic chart | [Open-Meteo Forecast](https://open-meteo.com/en/docs) + [Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 900 | Meta — JSON source of last page | Engine |
 | 910 | KIOSK LOG: run counters of the kiosk (visible time, page turns, fetches and failures, bytes, reloads, pauses) | Engine, `localStorage` |
+| 920 | BUILD STATUS: the agent's own checks (validator, tests, last hook and file, session counters, last 6 results). Reads `data/build-status.json`, re-read every 3 s. On the public site that file is the state at the last commit; it changes live only when the site is served from a working tree where the hooks run | Engine, `data/build-status.json` |
 | 777 | The Lost Broadcast — a dead channel. Find the four fragments with REVEAL to bring it back | All four sources, once restored |
 | 778 | Reset signal — clears Lost Broadcast progress so you can replay it | Static |
 
@@ -179,12 +190,13 @@ A static page is one JSON file in `pages/`. A live page is a page JSON plus a sm
 index.html          Entry point
 style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, animations
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
-engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, snapshot)
+engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, build-status-view, snapshot)
 data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
+data/build-status.json  The agent hooks' latest check results; page 920 reads it
 pages/              One JSON file per page (a live page also needs its adapter in sources/)
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples
-tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs (schema + 40×24 checker), count-facts.mjs (the facts of this repo as JSON), refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts
+tools/              mcp/teletext-screen.mjs (MCP server), mcp/try.mjs (runs its render_page call from a terminal), validate-pages.mjs (schema + 40×24 checker), count-facts.mjs (the facts of this repo as JSON), refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts and status.mjs, which writes data/build-status.json
 .gitattributes      LF line endings for text files on every platform; fonts and images are binary
 ```
 
@@ -239,6 +251,8 @@ kiro-cli chat --v3 --agent teletext-dev
 |-------|---------|-------|
 | `teletext-dev` | General work on the repo | `read`, `write`, `shell` |
 | `page-maker` | Add one live page from one to three public API endpoints (see "Add a page with Kiro") | `read`, `write`, `shell`, `@teletext-screen` (MCP) |
+
+**Build status on the board (page 920).** After every run the three hook scripts also write `data/build-status.json`: time, hook, tool and file, validator result, test totals, whether the run was skipped, checks run and failing in the current session, and the last 6 results. Page 920 draws it and re-reads it every 3 s. A skipped write is not a check and is not counted. A failed write of this file never fails a hook (the error goes to stderr). The file is committed, so on the public site page 920 shows the state at the last commit; it changes live only when the site is served from a working tree where the hooks run (`node tools/serve.cjs`). Tests redirect the file with `TTL_BUILD_STATUS`.
 
 **`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. Not every line is a check: lines that start with `skipped:` record a write outside `pages/`, `engine/`, `sources/` and `test/`, where the hook does nothing. `node tools/count-facts.mjs` counts the lines by class (see "Facts"). The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
 ## Hackathon

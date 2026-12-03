@@ -21,6 +21,7 @@ The user sees a 40-column × 24-row character grid styled with the eight-colour 
 | 610  | Daejeon today: forecast + air quality + 24-hour mosaic chart (two endpoints), made with `page-maker` |
 | 900  | Meta — the page's own source definition rendered on-screen |
 | 910  | Kiosk log — run counters of `?kiosk=1` (visible time, page turns, fetches and failures, bytes, reloads, pauses), never in the kiosk rotation |
+| 920  | Build status: the agent's own checks (validator, tests, last hook and file, session counters, last 6 results), read from `data/build-status.json` and re-read every 3 s; never in the kiosk rotation. On the public site it is the state at the last commit; it changes live only when served from a working tree where the hooks run |
 | 777  | The Lost Broadcast — a hidden dead channel (animated static) that the visitor restores into a live "last bulletin" built from all four sources |
 | 778  | Reset signal — clears Lost Broadcast progress so it can be replayed |
 

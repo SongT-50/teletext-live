@@ -1,0 +1,103 @@
+{
+  "v": 1,
+  "updatedAt": "2026-12-03T06:47:50.742Z",
+  "last": {
+    "at": "2026-12-03T06:47:50.742Z",
+    "hook": "turn-summary",
+    "event": "Stop",
+    "tool": null,
+    "file": null,
+    "skipped": false,
+    "skipReason": null,
+    "validator": {
+      "ok": true,
+      "summary": "All 14 page file(s) are valid.",
+      "at": "2026-12-03T06:47:50.742Z"
+    },
+    "tests": {
+      "ok": true,
+      "total": 564,
+      "pass": 564,
+      "fail": 0,
+      "at": "2026-12-03T06:47:50.742Z"
+    },
+    "ok": true
+  },
+  "standing": {
+    "validator": {
+      "ok": true,
+      "summary": "All 14 page file(s) are valid.",
+      "at": "2026-12-03T06:47:50.742Z"
+    },
+    "tests": {
+      "ok": true,
+      "total": 564,
+      "pass": 564,
+      "fail": 0,
+      "at": "2026-12-03T06:47:50.742Z"
+    }
+  },
+  "session": {
+    "id": "sess_9cd80e56-05e4-4db9-988d-dc73ced72a7b",
+    "since": "2026-12-03T06:39:24.851Z",
+    "checks": 9,
+    "failing": 3
+  },
+  "recent": [
+    {
+      "at": "2026-12-03T06:47:50.742Z",
+      "hook": "turn-summary",
+      "event": "Stop",
+      "tool": null,
+      "file": null,
+      "what": "validator+tests",
+      "ok": true
+    },
+    {
+      "at": "2026-12-03T06:46:33.513Z",
+      "hook": "turn-summary",
+      "event": "Stop",
+      "tool": null,
+      "file": null,
+      "what": "validator+tests",
+      "ok": true
+    },
+    {
+      "at": "2026-12-03T06:42:52.240Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "fs_write",
+      "file": "test/wording.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T06:40:33.964Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "str_replace",
+      "file": "test/build-status.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T06:40:32.912Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "str_replace",
+      "file": "test/build-status.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T06:39:24.851Z",
+      "hook": "turn-summary",
+      "event": "Stop",
+      "tool": null,
+      "file": null,
+      "what": "validator+tests",
+      "ok": true
+    }
+  ],
+  "strip": "GGRRRGRRRRRRGRR"
+}

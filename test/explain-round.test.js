@@ -306,7 +306,8 @@ describe('REQ-209: page 110 WHAT IS THIS SCREEN?', () => {
     const used = flat.filter(s => s.trim()).map(s => s.trim().slice(0, 3));
     assert.deepEqual(used.slice(0, 10), ['100', '101', '200', '300', '400', '500', '600', '900', '610', '910']);
     assert.equal(used[10], '110');
-    assert.equal(used.length, 11);
+    assert.equal(used[11], '920'); // slot 12, added in Round 4
+    assert.equal(used.length, 12);
   });
 
   test('kiosk rotation: 110 is first after 100, 910/777/778 are not in it, and the engine default agrees', () => {
@@ -315,10 +316,10 @@ describe('REQ-209: page 110 WHAT IS THIS SCREEN?', () => {
     assert.deepEqual(normaliseKioskPages(idx.kiosk), idx.kiosk);
   });
 
-  test('the validator passes with 13 page files', () => {
+  test('the validator passes with 14 page files', () => {
     const r = spawnSync(process.execPath, ['tools/validate-pages.mjs'], { cwd: ROOT, encoding: 'utf8', windowsHide: true });
     assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.stdout + r.stderr, /13/);
+    assert.match(r.stdout + r.stderr, /14/);
   });
 });
 

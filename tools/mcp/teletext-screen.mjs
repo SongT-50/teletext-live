@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // MCP server "teletext-screen" (dev-only tooling, Node built-ins only, no dependencies).
 //
-// Lets a Kiro agent SEE the 40 x 24 teletext screen: list pages, render a page with the real
+// Lets a Kiro agent read the rendered 40 x 24 grid as text: list pages, render a page with the real
 // engine/renderer.js, validate one page with the real tools/validate-pages.mjs checks, and probe
 // a public API for browser usability. All tools are read-only.
 //

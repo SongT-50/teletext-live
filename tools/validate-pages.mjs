@@ -203,6 +203,7 @@ export function validateKiosk(pages) {
     if (!Number.isInteger(n)) { errors.push(`100.json: kiosk entry ${JSON.stringify(n)} is not a page number`); continue; }
     if (n === 777 || n === 778) errors.push(`100.json: kiosk must not include hidden page ${n}`);
     else if (n === 910) errors.push('100.json: kiosk must not include page 910 (the kiosk log never rotates)');
+    else if (n === 920) errors.push('100.json: kiosk must not include page 920 (the build status never rotates)');
     else if (!pages.has(n)) errors.push(`100.json: kiosk page ${n} has no page file`);
     if (seen.has(n)) errors.push(`100.json: kiosk page ${n} is listed twice`);
     seen.add(n);

@@ -22,6 +22,7 @@ teletext-live/
 │   ├── kiosk.js            # Kiosk rotation and pause logic (timers and clock injected, no DOM)
 │   ├── kiosk-log.js        # Kiosk run log: counters in one localStorage key, visible-time heartbeat, byte classes (pure, clock and storage injected)
 │   ├── kiosk-log-view.js   # Kiosk log runtime (heartbeat, visibility, resource observer) and page 910 bindings; nothing global
+│   ├── build-status-view.js # Page 920 model: parses data/build-status.json, builds the 40 x 24 page and its colours (pure, no DOM)
 │   ├── snapshot.js         # Fallback order live > cache > bundled snapshot; marker row cells (pure, no DOM)
 │   ├── main.js             # Boot: reads URL hash / keypress, dispatches page loads
 │   ├── renderer.js         # Turns a resolved page object into DOM grid cells
@@ -46,6 +47,7 @@ teletext-live/
 │   ├── 777.json            # The Lost Broadcast (view: "lost")
 │   ├── 778.json            # Lost Broadcast reset (view: "lost")
 │   ├── 910.json            # KIOSK LOG: static layout drawn by the engine from kiosk-log-view.js (view: "kiosklog"), not in the kiosk rotation
+│   ├── 920.json            # BUILD STATUS: static layout drawn by the engine from build-status-view.js (view: "buildstatus"), not in the kiosk rotation
 │   └── 900.json            # Meta / source viewer
 ├── sources/
 │   ├── weather.js          # Open-Meteo adapter
@@ -71,10 +73,14 @@ teletext-live/
 │   ├── consistency.test.js     # Records: LF line endings, README Facts table equals tools/count-facts.mjs, hook-claim wording, data attribution, steering up to date
 │   ├── explain-round.test.js # Round 3: caption sanitising and layout class names, kiosk next()/dueAt(), page 110, README example, spec records
 │   ├── records-round.test.js # Records round: transcripts, refusal record, CI wording, hook classes, page 910 scope, API body sizes, placeholder dots, credit size, wording
+│   ├── build-status.test.js  # Round 4: status writer, hook wiring, page 920 in every state, refresh
+│   ├── try.test.js           # Round 4: tools/mcp/try.mjs over a real subprocess
+│   ├── wording.test.js       # Round 4: wording sweep kept (no only/first claims, no unqualified timings, no savings claims, one limits sentence)
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── data/
-│   └── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
+│   ├── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
+│   └── build-status.json  # Latest hook results (written by tools/hooks/status.mjs), read by page 920; on the public site the state at the last commit
 ├── docs/
 │   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-11, unchanged, with an honest index)
 ├── tools/
@@ -84,10 +90,12 @@ teletext-live/
 │   ├── serve.cjs           # Minimal static file server for smoke testing
 │   ├── mcp/
 │   │   └── teletext-screen.mjs # MCP server (stdio, Node built-ins only): list_pages, render_page, validate_page, probe_api
+│   │   └── try.mjs             # Runs the real MCP exchange and render_page call from a terminal: node tools/mcp/try.mjs 610 [--verbose] [--fetch]
 │   └── hooks/              # Kiro CLI agent hook scripts (Node only, no dependencies)
 │       ├── lib.mjs         # Shared helpers: run commands, append to FIRINGS.log
 │       ├── session-start.mjs # SessionStart: branch, git status, unchecked tasks
 │       ├── post-write.mjs  # PostToolUse (write tool only): validator or tests after a write
+│       ├── status.mjs      # Pure nextStatus + writeBuildStatus (clock and fs injected): writes data/build-status.json after every hook run, never fails a hook
 │       └── stop.mjs        # Stop: validator + full tests at the end of every turn (the safety net); one-line summary
 └── .kiro/
     ├── agents/
@@ -118,13 +126,14 @@ teletext-live/
 ode tools/count-facts.mjs prints the facts (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log lines, commits). Every number in the README "Facts" table must equal it; 	est/consistency.test.js checks.
 - **What the hooks see.** The CLI PostToolUse hook (matcher write) fires only for files written with the agent's write tools. A file created or changed through a shell command (echo >, 
 ode -e, a script) is not seen and has no line in .kiro/hooks/FIRINGS.log. The Stop hook runs the validator and the full tests at the end of every turn and is the safety net for those files.
+- **Build status.** `tools/hooks/status.mjs` writes `data/build-status.json` after every hook run. A failed write never fails a hook. `TTL_BUILD_STATUS` redirects the file in tests. Page 920 (`view: "buildstatus"`) re-reads it every 3 s through `engine/timers.js` and says on the page that the public site shows the state at the last commit.
 - **Caption strip.** `index.html` has `<div id="tt-caption">` between the frame and the credit footer, shown only under `body.tt-kiosk`, in the system UI font, outside the grid. `engine/main.js` writes it with `textContent` only. Its height is `--tt-caption-h` in `style.css`, subtracted in the picture budget like `--tt-credit-h`.
 - **Credit line.** `index.html` has `<footer id="tt-credit">` after the frame, outside the grid. Pages with a live source (and 777) declare `credit` in their JSON; `engine/credit.js` validates and renders it; the validator fails a live page without one. The height is reserved in `style.css` (`--tt-credit-h`), so it never overlaps the picture.
 - **Multi-endpoint pages.** A page may combine up to three endpoints, always through one adapter module (one `source`). Each endpoint has its own timeout and fallback (see `.kiro/specs/page-from-api/`, REQ-154).
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.
 - **Index capacity.** `pages/100.json` lists pages in two columns in rows 8-15 (`listRows`), 16 slots, filled in order. The P777 line (`lostLine`, row 16) is never part of the list.
 - `index.html` has no inline scripts. All JS enters via `<script type="module" src="engine/main.js">`.
-- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, and `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records. The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
+- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records, and `data/build-status.json`, the latest hook results that the three CLI hook scripts re-record after every run (page 920 reads it). The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
 
 ## Naming conventions
 

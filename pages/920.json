@@ -1,0 +1,37 @@
+{
+  "page": 920,
+  "title": "BUILD STATUS",
+  "view": "buildstatus",
+  "fastext": {
+    "red": 100,
+    "green": null,
+    "yellow": null,
+    "cyan": null
+  },
+  "rows": [
+    { "fg": "white", "bg": "black", "cells": "P920  TELETEXT LIVE  920  01Dec 00:00:00" },
+    { "fg": "cyan", "bg": "black", "doubleHeight": true, "cells": " BUILD STATUS                           " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "doubleHeight": true, "cells": "{{state}}                               " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "{{hook}}                                " },
+    { "fg": "white", "bg": "black", "cells": "{{file}}                                " },
+    { "fg": "white", "bg": "black", "cells": "{{when}}                                " },
+    { "fg": "white", "bg": "black", "cells": "{{validator}}                           " },
+    { "fg": "white", "bg": "black", "cells": "{{tests}}                               " },
+    { "fg": "white", "bg": "black", "cells": "{{session}}                             " },
+    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "cells": " LAST 6 RESULTS, NEWEST FIRST           " },
+    { "fg": "white", "bg": "black", "cells": "{{r0}}                                  " },
+    { "fg": "white", "bg": "black", "cells": "{{r1}}                                  " },
+    { "fg": "white", "bg": "black", "cells": "{{r2}}                                  " },
+    { "fg": "white", "bg": "black", "cells": "{{r3}}                                  " },
+    { "fg": "white", "bg": "black", "cells": "{{r4}}                                  " },
+    { "fg": "white", "bg": "black", "cells": "{{r5}}                                  " },
+    { "fg": "white", "bg": "black", "cells": " Last 24                          now   " },
+    { "fg": "white", "bg": "black", "cells": " Public site: state at the last commit. " },
+    { "fg": "white", "bg": "black", "cells": " Live updates only when served from a   " },
+    { "fg": "white", "bg": "black", "cells": " working tree where hooks run.          " },
+    { "fg": "black", "bg": "black", "cells": "                                        " }
+  ]
+}

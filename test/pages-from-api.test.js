@@ -930,7 +930,7 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
     assert.equal(slots.length, 16);
     const listed = slots.filter(s => s.trim()).map(s => Number(s.slice(1, 4)));
     assert.deepEqual([...listed].sort((x, y) => x - y), [...pages.keys()].filter(n => n !== 777 && n !== 778).sort((x, y) => x - y));
-    assert.ok(slots.filter(s => !s.trim()).length >= 5, 'room for at least five more pages (page 110 took the eleventh slot in Round 3)');
+    assert.ok(slots.filter(s => !s.trim()).length >= 4, 'room for at least four more pages (page 110 took the eleventh slot in Round 3, page 920 the twelfth in Round 4)');
   });
 
   test('rows 0-5 and 16-23 keep their shape: P777 line at row 16, help lines, Fastext row', async () => {
@@ -949,9 +949,9 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
     def.rows.forEach((r, i) => assert.equal([...r.cells].length, 40, `row ${i}`));
   });
 
-  test('five more pages fit and the page stays 40 x 24, with colours from the palette', async () => {
+  test('four more pages fit and the page stays 40 x 24, with colours from the palette', async () => {
     const pages = await loadPages();
-    const more = withEntries(pages, [[620, 'Test page Z'], [630, 'Test page A'], [640, 'Test page B'], [650, 'Test page C'], [700, 'Test page D']]);
+    const more = withEntries(pages, [[620, 'Test page Z'], [630, 'Test page A'], [640, 'Test page B'], [650, 'Test page C']]);
     assert.deepEqual(validateIndex(more), []);
     const def = more.get(100);
     assert.equal(def.rows.length, 24);
@@ -1041,7 +1041,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 189);
+    assert.equal(total, 197);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));

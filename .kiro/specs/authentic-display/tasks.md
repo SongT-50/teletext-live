@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 69 tasks** (T-95 to T-113 and T-126 to T-175; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 79 tasks** (T-95 to T-113 and T-126 to T-185; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -248,3 +248,37 @@ Spec first (REQ-213), then the failing test, then the fix.
 
 - [x] **T-175** Verify pages 200, 300, 400, 500, 600 and 610, run the validator, the full suite and a fresh-clone run, and keep the counts equal. _(REQ-213)_
   Result 2026-12-03: pages 200, 300 (all sub-pages), 400, 500, 600 (all sub-pages) and 610 verified with recorded or synthetic adapter responses, fresh and cached, reveal on and off, through the real adapters and the renderer. Counts: 71 requirements here, 189 in all specs; 69 tasks here, 175 in all specs; 509 tests. Not done: a look in a real browser; nothing was committed.
+
+## Round 4 (2026-12-03): the board shows the agent's own work
+
+Requirements REQ-214 to REQ-221 are written first (`requirements.md`, same heading). Tests come before the code they check (`test/build-status.test.js`, `test/try.test.js`, `test/wording.test.js`, plus edits to the tests that pinned the old totals and the old page count).
+
+- [x] **T-176** Write REQ-214 to REQ-221 in `requirements.md`, this section and the design, and the count lines. _(REQ-214 to REQ-221)_
+  Result 2026-12-03: REQ-214 to REQ-221 written in `requirements.md`, the Round 4 section here and in `design.md`; count lines now 79 requirements and 79 tasks in this spec, 197 requirements and 185 tasks in all four.
+
+- [x] **T-177** Tests first, then `tools/hooks/status.mjs`: pure `nextStatus` and `writeBuildStatus` with injected clock and file system. _(REQ-214)_
+  Result 2026-12-03: `tools/hooks/status.mjs`: `nextStatus` is pure (no clock, no fs, no env); `writeBuildStatus` takes `fs`, `now`, `file` and `warn`, writes a temp file and renames it, falls back to a direct write, and never throws. 7 + 4 tests in `test/build-status.test.js`.
+
+- [x] **T-178** Tests first, then wire `session-start.mjs`, `post-write.mjs` and `stop.mjs` to write `data/build-status.json` (`TTL_BUILD_STATUS` override, write errors swallowed); commit the first record. _(REQ-215)_
+  Result 2026-12-03: `session-start.mjs`, `post-write.mjs` and `stop.mjs` call `writeBuildStatus` after `logFiring`; exit codes and printed output are unchanged. `TTL_BUILD_STATUS` redirects the file. Tests run the two short hooks as subprocesses against a scratch folder, including an unwritable path (exit 0, one stderr line); `stop.mjs` is checked by reading it, because it runs the whole suite. `data/build-status.json` is the first record, made by the real writer.
+
+- [x] **T-179** Tests first, then `engine/build-status-view.js`, `pages/920.json`, the index slot, and the kiosk refusals in `engine/kiosk.js` and `tools/validate-pages.mjs`. _(REQ-216, REQ-217)_
+  Result 2026-12-03: `engine/build-status-view.js` (parse, bindings, page, loader), `pages/920.json`, index slot 12 (`920 Build status`, slots 1 to 11 did not move), `920` added to `HIDDEN` in `engine/kiosk.js` and refused by the validator. 6 states (green, failing, no checks yet, huge values, missing, unreadable) render 24 x 40 with the eight colours; colour rules, strip order and the note are tested.
+
+- [x] **T-180** Wire page 920 in `engine/main.js`: no-store fetch, 3 s page-scoped timer, token check, skip identical redraws, reveal redraw. _(REQ-217)_
+  Result 2026-12-03: `renderBuildStatusPage` in `engine/main.js`: `cache: 'no-store'` fetch of `data/build-status.json`, token check, 3 s `registerTimer` that releases itself, identical redraws skipped, a REVEAL toggle repaints the last picture (`_drawn`). No `setInterval`, no other origin. Not looked at in a browser; checked by source-pattern tests and the Node page model.
+
+- [x] **T-181** Tests first, then `tools/mcp/try.mjs` (`--verbose`, `--fetch`, error exits). _(REQ-218)_
+  Result 2026-12-03: `tools/mcp/try.mjs`: spawns the real server, `initialize`, `notifications/initialized`, `tools/call render_page`; prints block 1 exactly as returned; `--verbose` and `--fetch` as specified; one-line errors with exit 1; 20 s limit. 8 tests in `test/try.test.js`, including a cell-for-cell comparison of pages 100 and 610 with the renderer. `--fetch` was not run against the internet.
+
+- [x] **T-182** README "Try it in 60 seconds" box, README and `docs/kiro-sessions/README.md` entries for `try.mjs`, page 920 and the build-status file. _(REQ-219)_
+  Result 2026-12-03: README "Try it in 60 seconds" box (three commands, one sentence, what each needs), page 920 table row, hooks section "Build status on the board", project layout, `docs/kiro-sessions/README.md` line for `try.mjs`.
+
+- [x] **T-183** Wording sweep in README, `docs/`, steering, agents, the MCP server header and the specs; `test/wording.test.js` keeps it. _(REQ-220)_
+  Result 2026-12-03: Searched README, `docs/` (not the transcripts), steering, agents, the skill, the MCP server header and the three older specs. No "only such", "first of its kind" or "6 ms" claim existed. Changed: "SEE the screen" and "the agent sees" (`page-maker.json`, `teletext-screen.mjs`, page-from-api requirements and design) to "reads the rendered 40 x 24 grid as text"; "24 rows cost 1.9 kB, not 20 kB" to a plain size; the limits sentence is in the README MCP paragraph only. `test/wording.test.js` keeps this.
+
+- [x] **T-184** Steering (`product.md`, `structure.md`, `tech.md`), count lines and pinned totals. _(REQ-221)_
+  Result 2026-12-03: `product.md` (row 920), `structure.md` (new files, the `data/build-status.json` exception, a Build status rule), `tech.md` (build status, try.mjs); README intro and Facts table; page-from-api count line; pinned totals in `authentic-display`, `round2`, `pages-from-api` and `explain-round` tests; the two capacity tests now ask for four free slots instead of five.
+
+- [x] **T-185** Run the validator, the full test command and a fresh-clone run; record the real result. _(REQ-214 to REQ-221)_
+  Result 2026-12-03: validator: all 14 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 564 tests, 564 pass, 0 fail, 0 skipped (55 new: 37 in `test/build-status.test.js`, 8 in `test/try.test.js`, 10 in `test/wording.test.js`). A fresh `git clone` of HEAD with the uncommitted working tree copied over it (nothing is committed, so a plain clone would not contain the round): same result, 14 pages valid, 564 of 564. Counts: 79 requirements here, 197 in all specs; 79 tasks here, 185 in all specs; 14 pages, 12 of 16 index slots. Not done: a look at page 920 in a real browser, `try.mjs --fetch` against the live internet, a clone with `core.autocrlf=true`, and nothing was committed. The 85 skipped lines of `FIRINGS.log` are not counted as checks by page 920, on purpose.

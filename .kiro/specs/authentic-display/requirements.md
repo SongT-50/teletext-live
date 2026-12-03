@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 71 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-213; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 189 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 79 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-221; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 197 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -584,3 +584,75 @@ As a viewer, I want REVEAL to uncover the concealed text without blanking the li
 - The re-render that REVEAL (on or off) triggers uses the bindings last drawn for the current page: the live or cached values, the `Fetched:` time, the cache indicator, the map rows of page 500 and the sub-page rows of page 300 with the sub-page that is showing. It never resolves the page template against an empty binding set, so no live cell returns to the REQ-204 placeholder and the `Fetched:` line stays filled. This holds for pages 200, 300, 400, 500, 600 and 610, for fresh and for cached data, in both directions, and on every sub-page.
 - The last drawn bindings belong to one page load. A new page load discards them; a reveal toggle during a load re-renders nothing (REQ-092). A cached pre-render and the fresh render use the same drawing path, so cached data on page 500 draws its map rows too. When the source failed and the error page is showing, REVEAL redraws the error page.
 - A test in Node builds each live page from recorded fixtures through the engine's drawing seam, redraws it for reveal on and off, and requires cell-for-cell equality with the first draw outside the fragment cells.
+
+# Round 4 (2026-12-03): the board shows the agent's own work
+
+The three CLI agent hooks already run the validator and the tests and append a line to `.kiro/hooks/FIRINGS.log`. A judge cannot read a log while the agent works, and a judge without Kiro installed cannot see what the agent reads. This round puts the checks on the board (page 920), lets anyone run the agent's screen tool from a terminal (`tools/mcp/try.mjs`), and removes wording that claims more than the repository shows. New ids continue after REQ-213 and T-175. Nothing here changes the Lost Broadcast, the 40 x 24 rule, the data layer or the kiosk rotation. The site adds one same-origin request, to `data/build-status.json`, and only while page 920 is on screen.
+
+**REQ-214** - A pure writer turns one hook run into the build-status record  
+As a judge, I want one small file that says what the agent's checks did and when.
+
+- `tools/hooks/status.mjs` exports `nextStatus(prev, run, { at, sessionId, newSession })` (pure: no clock, no file system, no environment) and `writeBuildStatus({ run, sessionId, newSession, file, fs, now, warn })`. The second reads the previous file through the injected `fs`, calls the first, and writes the result with the injected `fs` and `now`. Both default to the real ones; tests inject fakes.
+- A run is `{ hook, event, tool, file, skipped, skipReason, validator, tests }`. `validator` is `null` (not run) or `{ ok, summary }`. `tests` is `null` or `{ ok, total, pass, fail }`. `tool` and `file` are `null` when the event has none (Stop, SessionStart).
+- The record is `{ v: 1, updatedAt, last, standing, session, recent, strip }`. `last` is the run just recorded plus `at` (ISO UTC time) and `ok` (`true`, `false`, or `null` for a skipped run). `standing` holds the latest result of each check, `validator` and `tests`, with the time it was recorded; a run that did not run a check keeps the earlier standing for it. `session` is `{ id, since, checks, failing }`: the number of checks run (validator and tests each count one) and how many of them failed since the session began. `recent` is the last 6 runs that ran at least one check, newest first, each `{ at, hook, event, tool, file, what, ok }` with `what` one of `validator`, `tests`, `validator+tests`. `strip` is a string of at most 24 characters, newest first, one `G` (every check of the run passed) or `R` per run that ran at least one check.
+- A skipped run (a write outside `pages/`, `engine/`, `sources/`, `test/`, and `SessionStart`) updates `last`, `updatedAt` and the session, but adds nothing to `recent`, `strip` or the check counts. A skipped run is not a check (REQ-201 uses the same rule for `FIRINGS.log`).
+- A new session starts when `newSession` is true (the SessionStart hook), when there is no previous record, or when the event carries a `session_id` that differs from the stored one. Counters then restart at 0 and `since` is the time of that run.
+- Strings are cut to 120 characters and have newlines removed. Non-finite test numbers become `null`. A previous record that is not an object of version 1 is ignored.
+- `writeBuildStatus` never throws. It writes a temporary file next to the target and renames it, so a reader never sees half a file; if the rename fails it writes the target directly. Any failure is reported once through `warn` (stderr: `build-status write failed: <message>`) and returned as `{ ok: false }`. The output has two-space indentation and a final newline.
+
+**REQ-215** - The three hook scripts write the record, and the record can never fail a hook  
+As an operator, I want the board to follow the real hooks, not a copy of their logic.
+
+- `session-start.mjs`, `post-write.mjs` and `stop.mjs` each call `writeBuildStatus` once per run, after `logFiring` and before exit, with the same validator and test results they print and log. SessionStart passes `newSession: true`. Every hook passes `event.session_id` when present.
+- Exit codes and printed output of the three hooks do not change. A thrown or failed write leaves the exit code as it was.
+- The file is `data/build-status.json`. `TTL_BUILD_STATUS` redirects it (like `TTL_HOOK_LOG` for the log), so tests never touch the committed file. No test writes the real file.
+- `data/build-status.json` is committed. It is the second exception, with `data/snapshots/*.json`, to "no generated artefacts": the hooks re-record it, and on the public site it is the state at the last commit. `structure.md` says so. The committed file is valid for the page model (a test parses it).
+- The file is small (under 4 kB) and holds no path outside the repository, no user name and no environment value: `file` is repository-relative with forward slashes.
+
+**REQ-216** - Page 920 BUILD STATUS shows the record in 40 x 24  
+As a judge, I want the agent's checks on the board in one glance.
+
+- `pages/920.json` has `view: "buildstatus"`, no `source` and no `credit`, and is drawn by the engine like 900 and 910. `engine/build-status-view.js` (pure, no DOM, imports only `renderer.js` and `kiosk-log-view.js`) exports `parseBuildStatus(text)`, `buildStatusBindings(status, nowMs, opts)` and `buildStatusPage(pageDef, input, nowMs, opts)`.
+- Rows of the page: a double-height state line; the last hook and the file (or the event when there is no file); the time of the last run in local time with the zone offset (`localStamp` and `zoneOffset` of `kiosk-log-view.js`) and its age; the validator and the tests, each with `PASS` or `FAIL` and its numbers; the session counters `checks run` and `failing`; the last 6 results as rows, `PASS` in green and `FAIL` in red; a strip of 24 block characters (U+2588), green or red, oldest at the left and newest at the right.
+- State line: `ALL GREEN n/n` in green when every standing check passes (n is the number of standing checks, at most 2), `n FAILING` in red when n standing checks fail. The failing line flashes at the normal flash rate (REQ-142); the green line does not. No standing check yet: `NO CHECKS YET` in yellow. The words `PASS` and `FAIL` are always printed, so colour is never the only signal.
+- A missing file (fetch failed or answered an error) draws `NO STATUS FILE` in yellow, one explanatory line and the honesty note, and nothing else is invented. A file that is not valid JSON or has the wrong shape draws `STATUS FILE UNREADABLE` in red (not flashing) the same way. Both are in-grid states; a blank page never appears.
+- Every state (green, failing, no checks yet, missing, unreadable) renders exactly 24 rows of 40 cells with the eight colours only. Tests build each through `buildStatusPage` and `resolveBindings` and assert it, including a file with 120-character strings and 24-character-long hook names.
+
+**REQ-217** - Page 920 re-reads the file every 3 s, says what it is, and stays out of the rotation  
+As a judge, I want the screen to change while the agent works, and to be told when it cannot.
+
+- While page 920 is displayed, `engine/main.js` fetches `data/build-status.json` (same origin, `cache: 'no-store'`) and redraws, then does so again every 3 s (`STATUS_REFRESH_MS`) through one page-scoped timer registered with `engine/timers.js`. Leaving the page cancels it (`cancelAll()` on navigation); a response that arrives after navigation is discarded by the navigation token. A redraw that would paint identical cells is skipped, so the flashing state line does not restart its phase every 3 s. A REVEAL toggle redraws the last drawn picture.
+- The page carries one note, three rows wide, that says what the file is: `Public site: state at the last commit. Live updates only when served from a working tree where hooks run.` Nothing on the page claims the data is live on the public site.
+- Page 920 is listed on page 100 in the next empty slot (`920 Build status`; slot 12 of 16; existing slots do not move). It is not in the `kiosk` array. `engine/kiosk.js` (`HIDDEN`) and `tools/validate-pages.mjs` refuse it there, as for 910.
+- The page adds no request to any other origin, no `setInterval`, and does not write `localStorage`. The kiosk log is untouched.
+
+**REQ-218** - `node tools/mcp/try.mjs <page>` shows what the agent's screen tool returns  
+As a judge without Kiro installed, I want to run the same tool call the agent runs.
+
+- `tools/mcp/try.mjs` (Node built-ins only, dev-only) starts `tools/mcp/teletext-screen.mjs` as a child process over stdio and performs the real MCP exchange: `initialize`, the `notifications/initialized` notification, then `tools/call` with `render_page` and `{ page: <n> }`. It prints the text of the first content block of the result to standard output exactly as the tool returned it: 24 lines of 40 characters, a newline after each, and nothing else on standard output.
+- `--verbose` prints, to standard error and before the picture, the JSON-RPC `tools/call` request that was sent. `--fetch` adds `fetch: true` to the arguments so the tool uses the live adapter; without it nothing leaves the machine.
+- A page that is missing, a non-numeric argument or no argument prints one usage or error line to standard error and exits 1. A server error (`isError`) prints its message to standard error and exits 1. A server that does not answer within 20 s is killed and the exit code is 1. The child is always stopped.
+- `test/try.test.js` runs the script as a real subprocess for a static page and for a page with recorded bindings, asserts 24 lines of 40 characters, compares the output with the tool's own answer, checks the `--verbose` request, the `--fetch` argument (against a local HTTP server or by the request sent, never the internet) and the error exits.
+
+**REQ-219** - The README starts with a "Try it in 60 seconds" box  
+As a judge, I want three commands and one sentence before anything else.
+
+- Near the top of `README.md` (after the introduction and the count paragraph) a box lists three commands: `git clone`, `node tools/mcp/try.mjs 610`, and the one-line `kiro-cli chat --v3 --agent page-maker ...` command. One sentence follows: the whole screen is 960 characters (40 x 24), so the agent reads the same picture a person sees, character for character, and a test pins every cell.
+- The claim is true and tested: 40 x 24 = 960, and a test compares every cell of a rendered page with the MCP tool's output (`test/mcp.test.js` pins the characters; `test/try.test.js` pins `try.mjs` to the tool). The README states what `try.mjs` needs: Node 21 or newer, no install, no network without `--fetch`.
+- The README "Project layout", the tools table, the hooks section (the new file the hooks write, and what page 920 shows), the pages table and `docs/kiro-sessions/README.md` mention `try.mjs`, `data/build-status.json` and page 920.
+
+**REQ-220** - Wording claims no more than the repository shows  
+As a judge, I want every sentence to survive checking.
+
+- No README, `docs/` (except `docs/kiro-sessions/transcripts/`, which stays byte for byte), steering, agent or spec text calls this the only such screen or the first of its kind. The sweep found none in README, `docs/` and steering; a test now scans for the pattern so a later edit cannot add one.
+- "The agent sees the screen" becomes "the agent reads the rendered 40 x 24 grid as text" in `page-maker.json`, the header of `tools/mcp/teletext-screen.mjs`, the page-from-api spec and the README. What the agent cannot read is said once, in the README where the MCP server is described: browser-only effects (the CRT overlay, the bezel, font rendering, and anything clipped outside the grid). Other files point to that sentence and do not repeat it.
+- No timing in README, `docs/` or steering lacks its conditions. A timing that has no recorded measurement is removed. Intervals that are design values (the 3 s refresh, the 20 s rotation) are not measurements and stay.
+- No text claims token, cost or energy savings. The page-from-api design sentence on the size of the colour map no longer says what "24 rows cost".
+- A test scans these files for the patterns: `only such`, `the first ... of its kind`, `agent sees the screen` / `SEE the screen`, an unqualified `<n> ms` outside the spec and design records of REQ values, and the words `token savings`, `cost saving`, `energy`, `cheaper`.
+
+**REQ-221** - Counts and records stay equal  
+As a judge, I want the numbers to agree.
+
+- After this round there are 197 requirements in total (79 in `authentic-display`, REQ-130 to REQ-152 and REQ-166 to REQ-221) and 185 tasks (79 in `authentic-display`, T-95 to T-113 and T-126 to T-185). Every task of the round is ticked, states a result and cites requirements that exist; every new requirement is cited by a task. There are 14 pages and 12 of 16 index slots are used.
+- The README intro, the README Facts table, the pinned totals in the tests, `product.md` and `structure.md` equal the output of `node tools/count-facts.mjs`.
+- The result recorded in T-185 is the real run, not an estimate. If the validator or any test fails, T-185 says so.

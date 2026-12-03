@@ -22,7 +22,7 @@
    probe_api                     ---- fetches ---->  the URL under test
 ```
 
-The agent writes files with its own `write` tool. The MCP server never writes. Its only job is to let the agent see, validate and probe.
+The agent writes files with its own `write` tool. The MCP server never writes. Its only job is to let the agent read the rendered grid, validate and probe.
 
 Layering follows `structure.md`. `tools/` is dev-only and may import from `engine/`, `sources/` and `pages/`. Nothing in the site imports from `tools/`.
 
@@ -70,7 +70,7 @@ load pages/NNN.json
 
 The picture comes from `resolveBindings()`. That function pads, truncates, applies the fastext bar and draws fragments, so those rules are not repeated. `compose()` repeats only the two injection steps that live inside `engine/main.js`, which cannot be imported because it touches the DOM at load. The drift risk is listed under "Risks" and covered by a test that renders a synthetic sub-page page both ways.
 
-Output block 1 is the picture and nothing else, so the agent sees exactly 24 lines:
+Output block 1 is the picture and nothing else, so the agent reads exactly 24 lines:
 
 ```
 P100  TELETEXT LIVE  100  01Dec 00:00:00
@@ -87,7 +87,7 @@ Output block 2 is JSON:
   "doubleHeight":[1], "concealed":[], "bindingsUsed":[], "notes":[] }
 ```
 
-Colour letters: k black, r red, g green, y yellow, b blue, m magenta, c cyan, w white. Letters are used instead of names so that 24 rows cost 1.9 kB, not 20 kB.
+Colour letters: k black, r red, g green, y yellow, b blue, m magenta, c cyan, w white. Letters are used instead of names, so the colour map has 40 letters per row (about 1.9 kB for 24 rows).
 
 Row 0 holds the static clock placeholder from the page file. The real clock is patched by `engine/clock.js` in the browser. `notes` says so.
 
