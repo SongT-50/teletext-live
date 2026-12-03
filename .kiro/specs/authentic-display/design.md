@@ -289,7 +289,7 @@ The writer lives in `tools/hooks/status.mjs` because hooks are dev tooling and t
 
 ## The record
 
-`last` is the run just recorded. `standing` is the latest result of each check, so a write-hook run that only ran the validator does not erase a failing test result from the earlier Stop run. The state line reads `standing`: ALL GREEN n/n counts standing checks (at most 2), n FAILING counts the failing ones. Alternatives considered: the state of the last run only (a one-check run would show green over a red test suite), and the share of failing runs in the last 24 (a fixed failure would stay red for 24 runs). The standing rule matches what a person means by "is the build green now".
+`last` is the run just recorded. `standing` is the latest result of each check, so a write-hook run that only ran the validator does not erase a failing test result from the earlier Stop run. The state line reads `standing` and shows the test counts (amended 2026-12-04): `ALL GREEN 564/564`, `3 FAILING 561/564` (3 failing tests), `VALIDATOR FAIL 564/564`. The old `ALL GREEN 2/2` counted checks, which nobody could interpret. Alternatives considered: the state of the last run only (a one-check run would show green over a red test suite), and the share of failing runs in the last 24 (a fixed failure would stay red for 24 runs). The standing rule matches what a person means by "is the build green now".
 
 Skipped runs (most write-hook lines, see REQ-201) update `last` and the session but are not results: of the 202 lines in `FIRINGS.log` at the start of this round, 85 were skipped writes. Counting them would push every real result out of the last 6.
 

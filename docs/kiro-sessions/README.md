@@ -35,7 +35,7 @@ It refuses, before writing any page file, when an endpoint needs a key, sends no
 
 ## What the MCP server does during a run
 
-`tools/mcp/teletext-screen.mjs` is a dependency-free Node server (MCP over stdio), registered in `.kiro/settings/mcp.json`. All four tools are read-only. To run its render_page call without Kiro: `node tools/mcp/try.mjs 610` (`--verbose` prints the request, `--fetch` uses the live adapter). What the agent can and cannot read of the picture is described once, in the main README.
+`tools/mcp/teletext-screen.mjs` is a dependency-free Node server (MCP over stdio), registered in `.kiro/settings/mcp.json`. All four tools are read-only. To run its render_page call without Kiro: `node tools/mcp/try.mjs 610` (by default it draws the bundled snapshot of the page's source; `--fetch` uses the live adapter, `--raw` keeps the placeholders, `--verbose` prints the request). What the agent can and cannot read of the picture is described once, in the main README.
 
 | Tool | Use in the run |
 |------|----------------|

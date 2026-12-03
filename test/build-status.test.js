@@ -303,9 +303,9 @@ describe('REQ-216: page 920 renders 24 x 40 in every state', () => {
     assert.equal(def920.rows.length, 24);
   });
 
-  test('green: ALL GREEN 2/2 in green, double height, not flashing; validator and tests rows PASS in green', () => {
+  test('green: ALL GREEN <pass>/<total> in green, double height, not flashing; validator and tests rows PASS in green', () => {
     const p = build({ status: green });
-    assert.equal(grid(p)[ROWS.state].trim(), 'ALL GREEN 2/2');
+    assert.equal(grid(p)[ROWS.state].trim(), 'ALL GREEN 520/520');
     assert.equal(p.rows[ROWS.state].doubleHeight, true);
     for (const c of p.rows[ROWS.state].cells) { assert.equal(c.fg, 'green'); assert.notEqual(c.flash, true); }
     assert.match(grid(p)[ROWS.validator], /^ Validator PASS all 14 page files valid\s*$/);
@@ -314,14 +314,29 @@ describe('REQ-216: page 920 renders 24 x 40 in every state', () => {
     assert.equal(p.rows[ROWS.tests].cells[0].fg, 'green');
   });
 
-  test('failing: "1 FAILING" or "2 FAILING" in red and flashing; FAIL rows red; colour is never the only signal', () => {
+  test('failing: "<n> FAILING <pass>/<total>" counts failing tests, in red and flashing; FAIL rows red; colour is never the only signal', () => {
     const p = build({ status: red });
-    assert.equal(grid(p)[ROWS.state].trim(), '2 FAILING');
+    assert.equal(grid(p)[ROWS.state].trim(), '2 FAILING 518/520');
     for (const c of p.rows[ROWS.state].cells) { assert.equal(c.fg, 'red'); assert.equal(c.flash, true); }
     assert.match(grid(p)[ROWS.validator], /FAIL index: ERROR/);
     assert.match(grid(p)[ROWS.tests], /FAIL 2 of 520 fail/);
     const oneBad = statusOf([stopRun(okV, badT), 0, { sessionId: 's' }]);
-    assert.equal(grid(build({ status: oneBad }))[ROWS.state].trim(), '1 FAILING');
+    assert.equal(grid(build({ status: oneBad }))[ROWS.state].trim(), '2 FAILING 518/520');
+  });
+
+  test('failing validator with passing tests: VALIDATOR FAIL <pass>/<total>, red; the validator keeps its own row', () => {
+    const bad = statusOf([stopRun(badV, okT), 0, { sessionId: 's' }]);
+    const p = build({ status: bad });
+    assert.equal(grid(p)[ROWS.state].trim(), 'VALIDATOR FAIL 520/520');
+    assert.equal(p.rows[ROWS.state].cells[0].fg, 'red');
+    assert.match(grid(p)[ROWS.validator], /FAIL index: ERROR/);
+    assert.match(grid(p)[ROWS.tests], /PASS 520\/520/);
+  });
+
+  test('state line without test totals (validator only, or tests without numbers) never prints a bare n/n', () => {
+    const onlyV = statusOf([writeRun('pages/920.json', okV, null), 0, { sessionId: 's' }]);
+    assert.equal(grid(build({ status: onlyV }))[ROWS.state].trim(), 'ALL GREEN');
+    for (const s of [green, red, onlyV, huge]) assert.doesNotMatch(grid(build({ status: s }))[ROWS.state], /\b\d\/\d\b/);
   });
 
   test('last 6 results: newest first, PASS green and FAIL red, local time (+09:00 test zone), file or event', () => {

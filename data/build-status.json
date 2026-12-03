@@ -1,8 +1,8 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-03T06:47:50.742Z",
+  "updatedAt": "2026-12-03T06:58:33.281Z",
   "last": {
-    "at": "2026-12-03T06:47:50.742Z",
+    "at": "2026-12-03T06:58:33.281Z",
     "hook": "turn-summary",
     "event": "Stop",
     "tool": null,
@@ -12,14 +12,14 @@
     "validator": {
       "ok": true,
       "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T06:47:50.742Z"
+      "at": "2026-12-03T06:58:33.281Z"
     },
     "tests": {
       "ok": true,
-      "total": 564,
-      "pass": 564,
+      "total": 570,
+      "pass": 570,
       "fail": 0,
-      "at": "2026-12-03T06:47:50.742Z"
+      "at": "2026-12-03T06:58:33.281Z"
     },
     "ok": true
   },
@@ -27,25 +27,25 @@
     "validator": {
       "ok": true,
       "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T06:47:50.742Z"
+      "at": "2026-12-03T06:58:33.281Z"
     },
     "tests": {
       "ok": true,
-      "total": 564,
-      "pass": 564,
+      "total": 570,
+      "pass": 570,
       "fail": 0,
-      "at": "2026-12-03T06:47:50.742Z"
+      "at": "2026-12-03T06:58:33.281Z"
     }
   },
   "session": {
-    "id": "sess_9cd80e56-05e4-4db9-988d-dc73ced72a7b",
-    "since": "2026-12-03T06:39:24.851Z",
-    "checks": 9,
-    "failing": 3
+    "id": "sess_c8cfb5bf-6e84-4708-9a27-b445252766f2",
+    "since": "2026-12-03T06:49:14.152Z",
+    "checks": 8,
+    "failing": 6
   },
   "recent": [
     {
-      "at": "2026-12-03T06:47:50.742Z",
+      "at": "2026-12-03T06:58:33.281Z",
       "hook": "turn-summary",
       "event": "Stop",
       "tool": null,
@@ -54,50 +54,50 @@
       "ok": true
     },
     {
-      "at": "2026-12-03T06:46:33.513Z",
-      "hook": "turn-summary",
-      "event": "Stop",
-      "tool": null,
-      "file": null,
-      "what": "validator+tests",
-      "ok": true
-    },
-    {
-      "at": "2026-12-03T06:42:52.240Z",
+      "at": "2026-12-03T06:53:37.779Z",
       "hook": "check-after-write",
       "event": "PostToolUse",
-      "tool": "fs_write",
-      "file": "test/wording.test.js",
+      "tool": "str_replace",
+      "file": "engine/build-status-view.js",
       "what": "tests",
       "ok": false
     },
     {
-      "at": "2026-12-03T06:40:33.964Z",
+      "at": "2026-12-03T06:53:35.301Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "str_replace",
+      "file": "engine/build-status-view.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T06:52:47.267Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "str_replace",
+      "file": "test/mcp.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T06:52:14.688Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "str_replace",
+      "file": "test/try.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T06:51:27.310Z",
       "hook": "check-after-write",
       "event": "PostToolUse",
       "tool": "str_replace",
       "file": "test/build-status.test.js",
       "what": "tests",
       "ok": false
-    },
-    {
-      "at": "2026-12-03T06:40:32.912Z",
-      "hook": "check-after-write",
-      "event": "PostToolUse",
-      "tool": "str_replace",
-      "file": "test/build-status.test.js",
-      "what": "tests",
-      "ok": false
-    },
-    {
-      "at": "2026-12-03T06:39:24.851Z",
-      "hook": "turn-summary",
-      "event": "Stop",
-      "tool": null,
-      "file": null,
-      "what": "validator+tests",
-      "ok": true
     }
   ],
-  "strip": "GGRRRGRRRRRRGRR"
+  "strip": "GRRRRRRGGRRRGRRRRRRGRR"
 }

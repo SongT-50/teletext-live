@@ -325,6 +325,35 @@ describe('render_page (REQ-108, REQ-109)', () => {
     assert.ok(jsonOf(far, 1).notes.some(n => /out of range/.test(n)));
   });
 
+  test('the "__rows__" marker never reaches the picture: no rows, empty rows, bad rows, or other bindings only', async () => {
+    const variants = [
+      undefined,
+      { fetchTime: '2026-01-02T03:04:05Z' },
+      { temp: ' 11C', fetchTime: '2026-01-02T03:04:05Z' },
+      { __rows__: [], fetchTime: '2026-01-02T03:04:05Z' },
+      { __rows__: '[]' },
+      { __rows__: 'not json' },
+      { __rows__: '{"a":1}' },
+    ];
+    for (const f of readdirSync(join(ROOT, 'pages')).filter(x => x.endsWith('.json'))) {
+      const n = Number(f.slice(0, 3));
+      for (const bindings of variants) {
+        const r = await c.call('render_page', bindings === undefined ? { page: n } : { page: n, bindings });
+        assert.ok(!r.result.isError, `${n}: ${textOf(r)[0]}`);
+        const pic = textOf(r)[0];
+        assert.ok(!pic.includes('__rows__'), `page ${n} with ${JSON.stringify(bindings)} shows the raw marker`);
+        assert.equal(pic.split('\n').length, 24);
+      }
+    }
+  });
+
+  test('a page with a __rows__ slot and no rows draws one placeholder row there and says so in the notes', async () => {
+    const r = await c.call('render_page', { page: 610, bindings: { temp: ' 11C' } });
+    const lines = textOf(r)[0].split('\n');
+    assert.equal(lines[10].trim(), PLACEHOLDER);
+    assert.ok(jsonOf(r, 1).notes.some(n => /__rows__/.test(n)));
+  });
+
   test('"fetch": true on a page with no source is ignored with a note', async () => {
     const r = await c.call('render_page', { page: 100, fetch: true });
     assert.ok(!r.result.isError);

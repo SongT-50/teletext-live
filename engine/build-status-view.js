@@ -94,6 +94,24 @@ function ageText(ms) {
 }
 
 const WHAT = { validator: 'val', tests: 'test', 'validator+tests': 'v+t' };
+
+/**
+ * The big state line (REQ-216): the test count says what "green" means.
+ * `ALL GREEN 564/564`, `3 FAILING 561/564` (failing tests), `VALIDATOR FAIL 564/564`.
+ * Without usable test totals the numbers are left out rather than invented.
+ */
+function stateText(s, state, checks) {
+  if (state !== 'green' && state !== 'red') return 'NO CHECKS YET';
+  const t = s.standing.tests;
+  const total = t && typeof t === 'object' ? int(t.total) : null;
+  const pass = t && typeof t === 'object' ? int(t.pass) : null;
+  const counts = total !== null && pass !== null ? ` ${pass}/${total}` : '';
+  if (state === 'green') return `ALL GREEN${counts}`;
+  const testsBad = checks.some((c) => c.name === 'tests' && !c.ok);
+  if (!testsBad) return `VALIDATOR FAIL${counts}`;
+  const fail = int(t.fail);
+  return `${fail !== null ? fail : 'TESTS'} FAILING${counts}`;
+}
 const BLANK = ['hook', 'file', 'when', 'validator', 'tests', 'session', 'r0', 'r1', 'r2', 'r3', 'r4', 'r5'];
 
 /**
@@ -113,8 +131,7 @@ export function buildStatusBindings(input, nowMs, { tzOffsetMin } = {}) {
   }
   const s = input.status;
   const checks = standingChecks(s);
-  const bad = checks.filter((c) => !c.ok).length;
-  b.state = state === 'green' ? ` ALL GREEN ${checks.length}/${checks.length}` : state === 'red' ? ` ${bad} FAILING` : ' NO CHECKS YET';
+  b.state = ` ${stateText(s, state, checks)}`;
 
   const last = s.last;
   const file = text(last.file, 120);

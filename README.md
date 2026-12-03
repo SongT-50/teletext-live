@@ -14,7 +14,7 @@ node tools/mcp/try.mjs 610
 kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --trust-all-tools "Add a page from https://api.example.org/v1/thing showing the current value"
 ```
 
-The second command needs Node 21 or newer, no install, no Kiro and no network (add `--fetch` for live data, `--verbose` to print the JSON-RPC request it sends). The third needs Kiro CLI. The whole screen is 960 characters (40 x 24), so the agent reads the same picture a person sees, character for character, and a test pins every cell (`test/try.test.js`, `test/mcp.test.js`).
+The second command needs Node 21 or newer, no install, no Kiro and no network. It draws the page from the bundled snapshot of its source and says so in one line above the picture (`--fetch` uses the live adapter, `--raw` shows the empty placeholder picture, `--verbose` prints the JSON-RPC request it sends). The third needs Kiro CLI. The whole screen is 960 characters (40 x 24), so the agent reads the same picture a person sees, character for character, and a test pins every cell (`test/try.test.js`, `test/mcp.test.js`).
 
 ## Facts
 
@@ -26,7 +26,7 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Requirements defined | 197 |
 | Tasks defined | 185 |
 | Tasks ticked | 185 |
-| Tests (full `node --test` run) | 564 |
+| Tests (full `node --test` run) | 570 |
 | Pages | 14 |
 | Index slots used | 12 |
 | Index slots in total | 16 |

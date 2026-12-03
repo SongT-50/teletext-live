@@ -1,22 +1,27 @@
 #!/usr/bin/env node
 // Try the teletext-screen MCP server without Kiro (REQ-218). Dev-only, Node built-ins only.
 //
-//   node tools/mcp/try.mjs 610            print page 610 as the agent's render_page tool returns it
-//   node tools/mcp/try.mjs 610 --verbose  also print the JSON-RPC request that was sent (stderr)
+//   node tools/mcp/try.mjs 610            page 610 drawn from the bundled snapshot of its source (no network)
 //   node tools/mcp/try.mjs 610 --fetch    ask the tool to call the live adapter (needs the network)
+//   node tools/mcp/try.mjs 610 --raw      no bindings: the placeholder picture (cannot combine with --fetch)
+//   node tools/mcp/try.mjs 610 --verbose  also print the JSON-RPC request that was sent (stderr)
 //
 // It starts tools/mcp/teletext-screen.mjs, performs the real initialize + notifications/initialized +
 // tools/call exchange over stdio, and writes the first content block of the answer to stdout: 24 lines
-// of 40 characters, nothing else. Errors go to stderr and the exit code is 1.
+// of 40 characters. By default one line above the picture says which bindings were used. Errors go to
+// stderr and the exit code is 1.
 
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
-const SERVER = join(dirname(fileURLToPath(import.meta.url)), 'teletext-screen.mjs');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, '..', '..');
+const SERVER = join(HERE, 'teletext-screen.mjs');
 const TIMEOUT_MS = 20_000;
-const USAGE = 'usage: node tools/mcp/try.mjs <page 100-999> [--verbose] [--fetch]';
+const USAGE = 'usage: node tools/mcp/try.mjs <page 100-999> [--fetch | --raw] [--verbose]';
 
 function fail(message) {
   process.stderr.write(`${message}\n`);
@@ -25,12 +30,41 @@ function fail(message) {
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
-const unknown = [...flags].filter((f) => f !== '--verbose' && f !== '--fetch');
+const unknown = [...flags].filter((f) => !['--verbose', '--fetch', '--raw'].includes(f));
 const positional = args.filter((a) => !a.startsWith('--'));
-if (unknown.length || positional.length !== 1 || !/^\d{3}$/.test(positional[0])) fail(USAGE);
+if (unknown.length || positional.length !== 1 || !/^\d{3}$/.test(positional[0]) || (flags.has('--fetch') && flags.has('--raw'))) fail(USAGE);
 const page = Number(positional[0]);
 
-const toolArgs = { page, ...(flags.has('--fetch') ? { fetch: true } : {}) };
+/**
+ * The bundled last-good snapshot of the page's source, as render_page bindings (REQ-218).
+ * Built-ins only, so the checks are the minimum the engine's parseSnapshot makes.
+ * @returns {{ bindings?:Object, line:string|null }}
+ */
+function snapshotBindings() {
+  let source;
+  try { source = JSON.parse(readFileSync(join(ROOT, 'pages', `${page}.json`), 'utf8')).source; } catch { return { line: null }; }
+  if (typeof source !== 'string' || !/^[a-z0-9]+$/.test(source)) return { line: null }; // static page: nothing to bind
+  try {
+    const snap = JSON.parse(readFileSync(join(ROOT, 'data', 'snapshots', `${source}.json`), 'utf8'));
+    const b = snap?.result?.bindings;
+    if (snap?.source !== source || !/^\d{4}-\d{2}-\d{2}T/.test(String(snap.recordedAt)) || snap.result.error || !b || typeof b !== 'object' || Array.isArray(b)) throw new Error('bad snapshot');
+    return {
+      bindings: { ...b, fetchTime: snap.recordedAt },
+      line: `bindings: bundled snapshot of ${snap.recordedAt.slice(0, 10)}; add --fetch for live data`,
+    };
+  } catch {
+    return { line: `bindings: none, no bundled snapshot for source "${source}"; add --fetch for live data` };
+  }
+}
+
+let toolArgs = { page };
+let bindingsLine = null;
+if (flags.has('--fetch')) toolArgs = { page, fetch: true };
+else if (!flags.has('--raw')) {
+  const s = snapshotBindings();
+  bindingsLine = s.line;
+  if (s.bindings) toolArgs = { page, bindings: s.bindings };
+}
 const messages = [
   { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'try.mjs', version: '1' } } },
   { jsonrpc: '2.0', method: 'notifications/initialized' },
@@ -63,7 +97,7 @@ createInterface({ input: child.stdout }).on('line', (line) => {
     if (m.error) fail(`tools/call failed: ${m.error.message}`);
     const first = m.result?.content?.[0]?.text;
     if (m.result?.isError || typeof first !== 'string') fail(first ?? 'the tool returned no text');
-    process.stdout.write(first + '\n', () => process.exit(0)); // exit only after the picture is flushed
+    process.stdout.write((bindingsLine ? `${bindingsLine}\n` : '') + first + '\n', () => process.exit(0)); // exit only after the picture is flushed
   }
 });
 

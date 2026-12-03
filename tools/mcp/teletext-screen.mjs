@@ -89,6 +89,18 @@ async function listPages() {
 // ── render_page ────────────────────────────────────────────────────────
 
 const isBlankFiller = (row) => typeof row.cells === 'string' && row.cells.trim() === '';
+const isSlot = (row) => typeof row.cells === 'string' && row.cells.trim() === '__rows__';
+
+/**
+ * A "__rows__" slot that receives no rows must not reach the picture as text (REQ-218).
+ * Returns the page with that row replaced by one placeholder row; adds a note when it did.
+ */
+function withoutSlot(pageDef, notes, noted = false) {
+  const base = pageDef.rows ?? [];
+  if (!base.some(isSlot)) return pageDef;
+  if (!noted) notes.push('The page has a "__rows__" slot and no rows were supplied; the slot shows a placeholder row.');
+  return { ...pageDef, rows: base.map((r) => (isSlot(r) ? { ...r, cells: PLACEHOLDER } : r)) };
+}
 
 /**
  * Compose the rows for a page whose source returned __rows__ / __mapRows__.
@@ -105,7 +117,7 @@ function compose(pageDef, bindings, fetchTime, subpage, notes) {
   if (bindings.__mapRows__) {
     const mapRows = parse(bindings.__mapRows__);
     const { __mapRows__, ...textBindings } = bindings;
-    const resolved = resolveBindings(pageDef, { ...textBindings, fetchTime: ft });
+    const resolved = resolveBindings(withoutSlot(pageDef, notes), { ...textBindings, fetchTime: ft });
     if (Array.isArray(mapRows) && mapRows.length) {
       (pageDef.rows ?? []).forEach((orig, r) => {
         const m = typeof orig.cells === 'string' ? orig.cells.trim().match(/^\{\{mapRow(\d+)\}\}$/) : null;
@@ -149,11 +161,11 @@ function compose(pageDef, bindings, fetchTime, subpage, notes) {
       return { resolved, subpage: n, subpages: subPages.length };
     }
     const { __rows__, ...other } = bindings;
-    notes.push(idx === -1 ? 'bindings carry __rows__ but the page has no "__rows__" row; drawn without them.' : '__rows__ is empty; drawn without rows.');
-    return { resolved: resolveBindings(pageDef, { ...other, fetchTime: ft }), subpage: 1, subpages: 1 };
+    notes.push(idx === -1 ? 'bindings carry __rows__ but the page has no "__rows__" row; drawn without them.' : '__rows__ is empty or not an array of rows; the slot shows a placeholder row.');
+    return { resolved: resolveBindings(withoutSlot(pageDef, notes, idx !== -1), { ...other, fetchTime: ft }), subpage: 1, subpages: 1 };
   }
 
-  return { resolved: resolveBindings(pageDef, { ...bindings, fetchTime: ft }), subpage: 1, subpages: 1 };
+  return { resolved: resolveBindings(withoutSlot(pageDef, notes), { ...bindings, fetchTime: ft }), subpage: 1, subpages: 1 };
 }
 
 async function renderPage(args) {
