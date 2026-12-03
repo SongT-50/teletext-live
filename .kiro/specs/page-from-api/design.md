@@ -270,3 +270,29 @@ Item row: space, name (15), space, price (7), space, change (6), space, tonnes (
 ### Licence wording
 
 On 2026-12-03 the public pages `https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do` and a dataset page were requested from this session. They answered HTTP 200 but the returned HTML held no readable licence text (the terms are filled in by script and are set per dataset), and the dataset page for the settlement API could not be identified without the key. So no licence is written in the credit, and the README says "not verified". A person who holds the key should read the "??????" (permitted use) field on the dataset page and add the wording.
+
+## Rules round 3, amendment 1 (2026-12-04): house allow-list, one day table, local times
+
+### Houses
+
+The first real file showed that the class name does not separate produce from seafood: the fisheries house reports crab and squid under a class the filter did not know. The market's data team keeps two houses. The tool does the same with one constant, `PRODUCE_HOUSES = ['25000301', '25000302']` (the `corp_cd` values of market 250003 as the public API returns them). `keepRow()` returns `null` for any other `corp_cd` before it looks at anything else, and `aggregateDay()` counts `houses` as the number of allow-listed codes that have a kept row, so `pickDates()` (two houses) is unchanged and cannot be satisfied by a third house. Alternatives: a name list (rejected: names are not needed and the codes are stable), a price ceiling (rejected: it would also drop expensive produce), the class filter alone (the defect). The class filter stays behind the allow-list.
+
+### One day, one path
+
+```
+loadDay(date)  = request + classifyBody + aggregateDay        (the only caller of aggregateDay)
+normal run     : loadDay(today ... back) -> pickDates -> buildOutput -> latest.json
+--date D       : loadDay(D)             -> table (15 largest by amount), no file
+```
+
+The table has the columns item, rows, kg, KRW and KRW/kg. It prints Korean item names (the job log is not the grid) and nothing that names a house or an origin. In the workflow the output goes to the log and, through a plain `tee` and a code fence, to `$GITHUB_STEP_SUMMARY`. The date reaches the shell as `AUCTION_DATE` from `github.event.inputs.date`; the tool validates it as a calendar date. The normal fetch step and the commit step carry `if: github.event_name != 'workflow_dispatch' || inputs.date == ''`, the verification step the opposite, so a verification run cannot write or commit.
+
+### Local time on the grid
+
+`engine/local-time.js` exports `formatLocalTime(value)`: it parses an ISO string, and writes `DDMon HH:MM +hh:mm` from the local getters of that moment (`getTimezoneOffset()` of the same date, so a zone with daylight saving shows the offset in force then). A value that does not parse is returned as a string unchanged, so the placeholder dots and `----` pass through. The stored value does not change: the page cache, `fetchTime` in `_drawn`, the adapters and the tests of the adapters keep the ISO form. The three places in `engine/main.js` that put `fetchTime` into the bindings (plain page, map page, sub-page) call it, `engine/lost-view.js` calls it for the restored bulletin, and `snapshotMarkerText()` takes the local date. The MCP server composes pages by itself and is not touched, so `render_page` prints what it is given.
+
+Page 900 builds its row 3 from the ISO value that `drawData()` leaves in `window._ttLastFetch` (page number and ISO value); it is shown only when the number matches the page it describes. Row 3 was empty, so no row moves.
+
+### Names
+
+The reviewed list grows by the produce items of the committed file for which the English name is not in doubt. Names that are doubtful stay romanised. Seafood is not added: the allow-list removes it from the file on the next run.

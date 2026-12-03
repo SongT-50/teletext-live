@@ -20,6 +20,7 @@ import { createKiosk, DEFAULT_KIOSK_PAGES } from './kiosk.js';
 import { parseCaption, nextLabel } from './caption.js';
 import { createKioskLog } from './kiosk-log.js';
 import { resolveSource, snapshotUrl, snapshotMarkerCells } from './snapshot.js';
+import { formatLocalTime, isoSourceRow } from './local-time.js';
 import { createKioskLogRuntime, createResetGate, kioskLogBindings, LOG_REFRESH_MS } from './kiosk-log-view.js';
 import { buildStatusPage, loadBuildStatus, STATUS_REFRESH_MS } from './build-status-view.js';
 
@@ -681,7 +682,7 @@ async function resolveAndRender(pageDef, navToken) {
   const cachedEntry = readCache(pageDef.source);
   if (cachedEntry) {
     const cachedResult = { ...cachedEntry.payload, fetchTime: cachedEntry.timestamp, _cached: true };
-    const cachedBindings = { ...( cachedResult.bindings ?? {}), _cacheIndicator: `CACHED ${cachedEntry.timestamp ?? ''}`.slice(0, 20) };
+    const cachedBindings = { ...( cachedResult.bindings ?? {}), _cacheIndicator: `CACHED ${formatLocalTime(cachedEntry.timestamp)}`.slice(0, 26) };
     drawData(pageDef, cachedBindings, cachedResult.fetchTime, navToken);
   }
 
@@ -715,7 +716,7 @@ async function resolveAndRender(pageDef, navToken) {
   // Inject CACHED indicator if using cached data
   let bindings = sourceResult.bindings ?? {};
   if (usedCache) {
-    bindings = { ...bindings, _cacheIndicator: `CACHED ${sourceResult.fetchTime ?? ''}`.slice(0, 20) };
+    bindings = { ...bindings, _cacheIndicator: `CACHED ${formatLocalTime(sourceResult.fetchTime)}`.slice(0, 26) };
   }
 
   drawData(pageDef, bindings, sourceResult.fetchTime, navToken);
@@ -727,8 +728,14 @@ async function resolveAndRender(pageDef, navToken) {
  * __rows__ (earthquakes, air quality), map rows for __mapRows__ (ISS), or the
  * plain template. Cached pre-render and fresh render both come through here.
  */
+/** The time a page shows: local, readable; the placeholder dots while there is none. The stored value stays ISO. */
+function shownTime(fetchTime) {
+  return fetchTime ? formatLocalTime(fetchTime) : PLACEHOLDER;
+}
+
 function drawData(pageDef, bindings, fetchTime, navToken) {
   _drawn = { page: pageDef.page, bindings, fetchTime };
+  if (typeof window !== 'undefined') window._ttLastFetch = { page: pageDef.page, iso: fetchTime };
   if (bindings.__rows__) {
     renderWithSubPages(pageDef, bindings, fetchTime, navToken);
   } else {
@@ -746,7 +753,7 @@ function buildDataPage(pageDef, bindings, fetchTime) {
   return resolveBindings(pageDef, {
     ...bindings,
     __rows__: undefined,
-    fetchTime: fetchTime ?? PLACEHOLDER,
+    fetchTime: shownTime(fetchTime),
   });
 }
 
@@ -774,7 +781,7 @@ function buildMapRowsPage(pageDef, bindings, fetchTime) {
   // Normal text-binding resolve pass
   const resolved = resolveBindings(pageDef, {
     ...textBindings,
-    fetchTime: fetchTime ?? PLACEHOLDER,
+    fetchTime: shownTime(fetchTime),
   });
 
   // Replace rows that originated from "{{mapRowN}}" templates with rich objects.
@@ -889,7 +896,7 @@ function renderSubPage(subPages, idx, pageDef, staticBefore, staticAfter, bindin
   });
   const resolved = resolveBindings(tempDef, {
     ...otherBindings,
-    fetchTime: fetchTime ?? PLACEHOLDER,
+    fetchTime: shownTime(fetchTime),
   });
   paint(resolved, _gridEl);
 
@@ -988,7 +995,7 @@ function renderMetaPage(pageDef) {
     { fg: 'white',  bg: 'black', cells: buildHeaderRow(900) },
     { fg: 'cyan',   bg: 'black', cells: ' PAGE 900  SOURCE VIEWER              ' },
     { fg: 'white',  bg: 'black', cells: ' ' + `Page ${targetDef?.page ?? '--'}`.padEnd(39, ' ') },
-    { fg: 'white',  bg: 'black', cells: '' },
+    { fg: 'white',  bg: 'black', cells: isoSourceRow(window._ttLastFetch, targetDef?.page) },
   ];
 
   for (let i = 0; i < 18; i++) {

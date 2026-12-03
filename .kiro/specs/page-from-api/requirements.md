@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 55 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-242; REQ-130 to REQ-152 and REQ-166 to REQ-228 belong to `authentic-display`). The other three specs define 163 (44 in `teletext-live`, 33 in `lost-broadcast`, 86 in `authentic-display`), so 218 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 61 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248; REQ-130 to REQ-152 and REQ-166 to REQ-228 belong to `authentic-display`). The other three specs define 163 (44 in `teletext-live`, 33 in `lost-broadcast`, 86 in `authentic-display`), so 224 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent reads the rendered 40 × 24 grid as text through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -377,7 +377,7 @@ As a maintainer, I want one command that turns the portal's rows into the publis
 
 - `tools/fetch-auction.mjs` (Node built-ins only, never loaded by the site) SHALL read the key only from the environment variable `DATA_GO_KR_API_KEY`. It never reads the key from a file, never prints it, never writes it, and replaces it with `[REDACTED]` (also in its percent-encoded form) in every error text.
 - It SHALL call `GET https://apis.data.go.kr/B552845/katSale/trades` with `serviceKey`, `returnType=json`, `pageNo=1`, `numOfRows=50000`, `cond[trd_clcln_ymd::EQ]=YYYY-MM-DD` and `cond[whsl_mrkt_cd::EQ]=250003`, one date per request, each with a timeout.
-- Options: `--date YYYY-MM-DD` aggregates exactly that date and prints a table to stdout (it writes no file); `--out <file>` (default `data/auction/latest.json`); `--days 12` (how far to walk back).
+- Options: `--date YYYY-MM-DD` aggregates exactly that date and prints a table to stdout (it writes no file; the table is defined in REQ-244); `--out <file>` (default `data/auction/latest.json`); `--days 12` (how far to walk back).
 - Exit codes: 0 when the file was written or is unchanged, 2 when no settled date was found in range (the previous file is kept), 3 on an API error. A missing key is an error with a clear message (exit 3) and writes nothing.
 - The tool SHALL find the array of row objects wherever it sits in the JSON envelope. An error body (an error result code, a non-JSON body such as the portal's XML error, or an unrecognised shape) SHALL be an API error (exit 3), not an empty day. An empty day (a recognised success answer with no rows or a total count of 0) SHALL be skipped. A page with fewer rows than its total count SHALL be an API error.
 - It SHALL write the file only when its content, ignoring `generatedAt`, differs from the existing file, and write through a temporary file and a rename so a failed run never leaves half a file.
@@ -385,13 +385,14 @@ As a maintainer, I want one command that turns the portal's rows into the publis
 **REQ-231** - Settled date and comparison date  
 As the market worker, I want the newest day whose prices are complete, and what it is compared with.
 
-- Settlement is late: today and yesterday are normally empty, one house reports about two days later and the other can take longer. The tool SHALL walk back from today in Korean time, up to `--days` days, and use as the settled date the most recent date on which at least two different produce houses (distinct `corp_cd` among the kept rows) have rows. The comparison date is the next older date that also has two houses.
+- Settlement is late: today and yesterday are normally empty, one house reports about two days later and the other can take longer. The tool SHALL walk back from today in Korean time, up to `--days` days, and use as the settled date the most recent date on which at least two different produce houses (distinct `corp_cd` among the kept rows) have rows. The comparison date is the next older date that also has two houses. Amended by REQ-243: the two houses are the two codes of the allow-list `PRODUCE_HOUSES`, and the date counts only when both have rows; a third house never makes up for a missing one.
 - WHEN no date qualifies, THEN the tool SHALL exit 2 and keep the previous file. WHEN there is a settled date but no comparison date, THEN `compareDate` SHALL be `null` and every change SHALL be `null`.
 - The pages SHALL name the settled date and SHALL never describe the data as today's auction.
 
 **REQ-232** - Produce filter and per-item numbers  
 As the market worker, I want the same numbers the market's data team would calculate.
 
+- Amended by REQ-243: only rows of the allow-listed produce houses are read at all; the class filter that follows is a second line of defence, because the produce table also holds seafood rows of another house.
 - Rows whose class `gds_lclsf_nm` contains 수산 (seafood, fisheries) or 축산 (livestock) SHALL be dropped, and so SHALL rows with `totprc <= 0` or `unit_tot_qty <= 0`, rows whose price per kg (`totprc / unit_tot_qty`) is above 100,000 KRW, and rows without an item name (`gds_mclsf_nm`).
 - Per item (rows grouped by `gds_mclsf_nm`, all varieties and grades together): the average SHALL be `sum(totprc) / sum(unit_tot_qty)` in KRW/kg, volume-weighted and never an average of row prices; the high SHALL be the maximum of `hgprc / unit_qty`; the low the minimum of `lwprc / unit_qty`; the volume the sum of `unit_tot_qty` in kg; the amount the sum of `totprc`. A row with no usable `unit_qty` counts toward average, volume and amount but not toward high and low.
 - The change SHALL be the average against the comparison date, in percent, and the volume change likewise; `null` where the item is missing on the comparison date or there is no comparison date.
@@ -458,4 +459,56 @@ As a person who publishes the repository, I want no local account name in it.
 **REQ-242** - Tests need neither the network nor the key  
 As a contributor, I want the suite to run anywhere.
 
-- No test or fixture SHALL need the network or `DATA_GO_KR_API_KEY`. Tests of the tool use a synthetic fixture (houses `HOUSE-A` and `HOUSE-B`, invented items and numbers) and an injected `fetch`; the one process test of the command line runs without the variable and expects the "no key" exit. A test fails when sources/, pages/, engine/, a test file or a fixture mentions the key parameter `serviceKey`, apart from the tool and its own test.
+- No test or fixture SHALL need the network or `DATA_GO_KR_API_KEY`. Tests of the tool use a synthetic fixture (the two house codes of REQ-243 and a third invented code, invented items and numbers) and an injected `fetch`; the one process test of the command line runs without the variable and expects the "no key" exit. A test fails when sources/, pages/, engine/, a test file or a fixture mentions the key parameter `serviceKey`, apart from the tool and its own test.
+
+## Rules round 3, amendment 1 (2026-12-04): the first real run, two defects and a note from the screen
+
+The first real run of `.github/workflows/auction.yml` with the repository secret committed `data/auction/latest.json` (settled date 2026-12-02, 531 rows, 154 items). Reading it showed two defects in the tool, and the person at the trial screen reported a third problem in how times are shown. The defects are in REQ-231 and REQ-232 as written above; this section changes them, and the sentences of those two requirements that it replaces are marked "Amended by REQ-243" in place.
+
+Findings, each read in the committed file before this section was written:
+
+- Seafood sits in the produce table. Items such as 게 (crab) and 오징어 (squid) at 60,000 KRW/kg and more are in the file, because the fisheries house reports rows whose class name is not the seafood class the filter looks for. That house also counted as a "second house", so the tool picked 2026-12-02, a day on which one produce house had reported, and the volumes look halved.
+- The market's data team keeps the rows of the two produce auction houses and ignores every other house. The tool now does the same, by an allow-list of house codes taken from the public API (`corp_cd`).
+- The screen showed `Fetched: 2026-12-03T08:26:38Z`. A person read the date, the letter T and the time as one run of characters, and the time was in UTC, not in the viewer's time zone.
+
+**REQ-243** - Only the two produce auction houses count  
+As the market worker, I want the volumes and prices of the two produce houses and nothing else.
+
+- `tools/fetch-auction.mjs` SHALL hold one constant, `PRODUCE_HOUSES`, with the house codes `25000301` and `25000302` (`corp_cd` of market 250003, taken from the public API). No house name SHALL appear in the tool, a test, a fixture, the data file or any document. Amended by REQ-243: the "two different produce houses" of REQ-231 are these two codes.
+- A row whose `corp_cd` is not in the allow-list SHALL be dropped before any other test of the row. The class filter of REQ-232 stays as a second line of defence for the rows of the allow-listed houses.
+- The settled date SHALL be the most recent date on which both codes have rows that survive the filters, and the comparison date the next older date with both. A date on which only one of the two has rows is skipped for both purposes, whatever any other house reported that day.
+- The test fixture SHALL contain a third house whose rows carry a produce class name and seafood prices (these must be ignored), and a day on which one produce house and the third house have rows (this day must be skipped). Both tests SHALL fail on the previous tool.
+- `data/auction/latest.json` is re-recorded by the next run of the workflow; this amendment does not edit it by hand.
+
+**REQ-244** - One aggregation path, and a table for one day  
+As a maintainer who holds the key, I want to compare the tool's numbers for one day with the market's own figures.
+
+- `--date YYYY-MM-DD` SHALL print the aggregate table of that date and write no file (amends REQ-230). The table lists the 15 items with the largest amount, one row each with the item name, the number of rows, kg, amount in KRW and the volume-weighted average in KRW/kg, with thousands separators. The first line names the date, the number of kept rows and the number of items. Nothing else is printed: no house code, no origin, no raw row, no URL, no key.
+- The rows of a normal run and of a `--date` run SHALL come from the same functions: one function reads a day (request, body check, `aggregateDay`), and both modes call it. A test fails when the tool has a second call of `aggregateDay`. For the same fixture date the table equals the item totals of the file a normal run writes.
+
+**REQ-245** - A verification run in the workflow  
+As a maintainer, I want to run that comparison on GitHub without exposing the data or touching the file.
+
+- `.github/workflows/auction.yml` SHALL have a `workflow_dispatch` input `date` (a string, not required, described as YYYY-MM-DD). WHEN it is set, THEN the job SHALL run `node tools/fetch-auction.mjs --date "$AUCTION_DATE"`, where the value reaches the shell through an environment variable and never through `${{ }}` inside the command, print the table to the job log and append it to the job summary, and SHALL NOT run the normal fetch step and SHALL NOT commit.
+- WHEN the input is empty or the run is scheduled, THEN the job SHALL behave as before. The secret keeps its single route: an environment variable of the steps that call the tool.
+- The tool rejects a value that is not a real calendar date before any request.
+
+**REQ-246** - More English names  
+As a visitor, I want common produce items in English, not in romanised Korean.
+
+- `data/auction/names.json` SHALL map to an English name every produce item of the committed `data/auction/latest.json` for which the name is certain. An item that is not certain stays out of the file and is shown romanised with `*`. A seafood item is not added.
+- Every English name is ASCII and at most 15 characters, as before. A test pins the names added in this amendment and the rule that `호박` is no longer romanised.
+
+**REQ-247** - Times the viewer can read, in the viewer's time zone  
+As a visitor, I want a time on the screen to look like the clock in the header and to be in my own time zone.
+
+- Every page that shows a fetch or settlement time (200, 300, 400, 500, 600, 610, 620, 621, the restored page 777, and the snapshot marker row) SHALL show it as `DDMon HH:MM +hh:mm` in the viewer's local time, for example `Fetched: 03Dec 17:26 +09:00`, within 40 cells. The ISO value stays the stored and cached value; only the drawing changes. A value that cannot be read as a time is shown unchanged.
+- A pure module `engine/local-time.js` (no imports) SHALL make the string, from local time with the offset of that moment, never from UTC. The snapshot marker SHALL name the local date.
+- Page 900 SHALL show the full ISO value of the last fetch of the page it describes, on the row under the page number, so the machine form stays available.
+- The MCP tool `render_page` SHALL keep drawing the value it is given, unchanged, so that its output is the same on every call (REQ-222 stays true for the header).
+
+**REQ-248** - Records  
+As a reader, I want this amendment in every place that states the rules.
+
+- The spec records (this section, the design section, T-209 to T-216, the count lines), `README.md` (Facts table, "Sources that need a key", "Data sources and licences" wording that mentions the settled date), the steering files and their Power copies, `docs/kiro-sessions/LOG.md` and `docs/kiro-sessions/README.md` SHALL state it. The README Facts table equals `node tools/count-facts.mjs`.
+- `docs/kiro-sessions/README.md` SHALL have a section for what a person at the screen found, with two entries: the F5 key (answered in Round 2, REQ-166 to REQ-181) and the time format of this amendment.

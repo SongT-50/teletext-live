@@ -29,6 +29,7 @@ teletext-live/
 │   ├── renderer.js         # Turns a resolved page object into DOM grid cells
 │   ├── navigator.js        # Three-digit input FSM, rolling-counter animation, HOLD/REVEAL state
 │   ├── clock.js            # Live header clock (hh:mm:ss, weekday dd mon)
+│   ├── local-time.js       # formatLocalTime(): a fetch or settlement time as DDMon HH:MM +hh:mm in the viewer's local time; isoSourceRow() for page 900 (pure, no imports)
 │   ├── header-time.js      # Header date/time segment and stampHeaderTime(): renderPage writes the current time into row 0 on every render (pure, no imports)
 │   ├── cache.js            # localStorage read/write helpers, keyed by source name
 │   ├── scaler.js           # Scales the 40 x 24 grid into the 4:3 picture area (computeScale is pure)
@@ -82,6 +83,7 @@ teletext-live/
 │   ├── try.test.js           # Round 4: tools/mcp/try.mjs over a real subprocess
 │   ├── wording.test.js       # Round 4: wording sweep kept (no only/first claims, no unqualified timings, no savings claims, one limits sentence)
 │   ├── header-clock.test.js # REQ-222: every page, sub-page and system page shows the current time in row 0 from the first frame; the MCP tool keeps a fixed placeholder clock
+│   ├── local-time.test.js  # Rules round 3 amendment 1: local time on every page, the snapshot marker, 777 and the ISO row of page 900
 │   ├── auction-tool.test.js # Rules round 3: the fetch tool from a synthetic fixture (filter, weighted average, dates, aggregates only, romanisation, key handling, exit codes)
 │   ├── auction-pages.test.js # Rules round 3: sources/auction.js, pages 620 and 621, font glyphs, index and kiosk
 │   ├── auction-workflow.test.js # Rules round 3: the workflow file and the docs that state the round

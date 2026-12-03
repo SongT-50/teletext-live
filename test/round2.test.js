@@ -653,10 +653,13 @@ function snapUrlSafe(v) { return snapshotUrl(v); }
 
 describe('REQ-177: the marker row', () => {
   test('text is SNAPSHOT <DDMon> - LIVE SOURCE UNAVAILABLE, exactly 40 characters', () => {
-    const t = snapshotMarkerText('2026-12-03T03:36:05Z');
-    assert.equal(t, 'SNAPSHOT 03Dec - LIVE SOURCE UNAVAILABLE');
-    assert.equal([...t].length, 40);
-    assert.equal(snapshotMarkerText('2026-01-09T23:59:59Z'), 'SNAPSHOT 09Jan - LIVE SOURCE UNAVAILABLE');
+    const tz = process.env.TZ; process.env.TZ = 'UTC'; // the marker names the local date (REQ-247); pin the zone here
+    try {
+      const t = snapshotMarkerText('2026-12-03T03:36:05Z');
+      assert.equal(t, 'SNAPSHOT 03Dec - LIVE SOURCE UNAVAILABLE');
+      assert.equal([...t].length, 40);
+      assert.equal(snapshotMarkerText('2026-01-09T23:59:59Z'), 'SNAPSHOT 09Jan - LIVE SOURCE UNAVAILABLE');
+    } finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
     assert.equal([...snapshotMarkerText('garbage')].length, 40);
   });
   test('cells: 40, black on yellow, palette colours only', () => {
@@ -843,7 +846,7 @@ describe('REQ-181: steering, README and counts', () => {
     assert.match(r, /## When an API is down: bundled snapshots/);
     assert.match(r, /`x`, twice within 5 s, on page 910 only/);
     assert.match(r, /refresh-snapshots\.mjs/);
-    assert.match(r, /218 in total/);
+    assert.match(r, /224 in total/);
     assert.match(r, /REQ-166 to REQ-228/);
   });
 

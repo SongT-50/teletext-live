@@ -638,5 +638,5 @@ test('REQ-152: the authentic-display count line matches the requirements it defi
   assert.match(text.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${ids.length} requirements`));
   assert.deepEqual([Math.min(...ids), Math.max(...ids)], [130, 228]);
   const readme = read('README.md').split('\n').slice(0, 12).join('\n');
-  assert.match(readme, /218 in total/);
+  assert.match(readme, /224 in total/);
 });

@@ -4,7 +4,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 55 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-242) and 86 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-228): 218 in total. The REQ numbering has gaps, so the highest number (REQ-242) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 61 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248) and 86 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-228): 224 in total. The REQ numbering has gaps, so the highest number (REQ-248) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Try it in 60 seconds
 
@@ -23,10 +23,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 218 |
-| Tasks defined | 208 |
-| Tasks ticked | 208 |
-| Tests (full `node --test` run) | 719 |
+| Requirements defined | 224 |
+| Tasks defined | 216 |
+| Tasks ticked | 216 |
+| Tests (full `node --test` run) | 747 |
 | Pages | 16 |
 | Index slots used | 14 |
 | Index slots in total | 16 |
@@ -173,7 +173,7 @@ Credit line: a footer under the picture, outside the 40 x 24 grid, names the pro
 
 ## Sources that need a key
 
-The auction prices on pages 620 and 621 come from an API that needs a secret key and cannot be called from a browser. The key never reaches the browser or the repository. The workflow `.github/workflows/auction.yml` runs `node tools/fetch-auction.mjs` three times a day (about 07:00, 12:00 and 18:00 Korea time) with the repository secret `DATA_GO_KR_API_KEY`, adds the rows up to market totals per item (no auction house, no origin, no raw row) and commits `data/auction/latest.json` when it changed. The site only reads that static file, so it stays static and keyless in the browser. Until the first run there is no file and the pages say `NO SETTLED DATA YET`. The numbers are settled prices of an earlier day (the newest day on which two auction houses have reported), never today's auction; the page names the day. English names come from `data/auction/names.json` (reviewed) or a plain romanisation, marked `*`, because the teletext font has no Hangul. Scheduled workflows run only from the default branch, and GitHub pauses them after 60 days without repository activity. To check the numbers by hand: `DATA_GO_KR_API_KEY=... node tools/fetch-auction.mjs --date 2026-11-27`.
+The auction prices on pages 620 and 621 come from an API that needs a secret key and cannot be called from a browser. The key never reaches the browser or the repository. The workflow `.github/workflows/auction.yml` runs `node tools/fetch-auction.mjs` three times a day (about 07:00, 12:00 and 18:00 Korea time) with the repository secret `DATA_GO_KR_API_KEY`, adds the rows up to market totals per item (no auction house, no origin, no raw row) and commits `data/auction/latest.json` when it changed. The site only reads that static file, so it stays static and keyless in the browser. Until the first run there is no file and the pages say `NO SETTLED DATA YET`. The numbers are settled prices of an earlier day (the newest day on which both produce auction houses have reported; the tool keeps only the rows of the two house codes in PRODUCE_HOUSES, 25000301 and 25000302, and ignores every other house, seafood included), never today's auction; the page names the day. English names come from `data/auction/names.json` (reviewed) or a plain romanisation, marked `*`, because the teletext font has no Hangul. Scheduled workflows run only from the default branch, and GitHub pauses them after 60 days without repository activity. To check the numbers by hand: `DATA_GO_KR_API_KEY=... node tools/fetch-auction.mjs --date 2026-11-27` prints the 15 largest items of that day (item, rows, kg, KRW, KRW/kg) and writes nothing. The same check runs on GitHub: start the workflow by hand and fill in the input date; the job prints that table to its log and summary and neither writes nor commits the data file. Times on the pages are shown in the viewer's local time as Fetched: 03Dec 17:26 +09:00; page 900 shows the full ISO value.
 
 ## For judges: The Lost Broadcast
 

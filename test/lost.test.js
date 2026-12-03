@@ -22,6 +22,7 @@ import {
   createLostView, indexLostRow, buildBulletinPage, buildResetPage, composeNoisePage,
   lockedLines, tuningLines, makeNoise, formatStamp, NOISE_INTERVAL_MS,
 } from '../engine/lost-view.js';
+import { formatLocalTime } from '../engine/local-time.js';
 import { resolveBindings, applyFragment, renderPage } from '../engine/renderer.js';
 import { registerTimer, releaseTimer, cancelAll, timerCount } from '../engine/timers.js';
 import { revealRerenderTarget } from '../engine/main.js';
@@ -414,7 +415,7 @@ test('REQ-081: restored page shows SIGNAL RESTORED, local restore time and 24 x 
   assert.ok(text.some(t => t.includes('SIGNAL RESTORED')));
   assert.ok(text.some(t => t.includes('2026-01-02 03:04')));
   assert.ok(text.some(t => t.includes('api.open-meteo.com')), 'shows source URLs');
-  assert.ok(text.some(t => t.includes('Fetched: 2026-01-02T03:04:08Z')), 'shows fetch time');
+  assert.ok(text.some(t => t.includes('Fetched: ' + formatLocalTime('2026-01-02T03:04:08Z'))), 'shows the fetch time in local time (REQ-247)');
   assert.ok(text.some(t => t.includes('Warm Lagos')));
 });
 

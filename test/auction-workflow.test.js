@@ -31,7 +31,7 @@ describe('REQ-239: .github/workflows/auction.yml', () => {
 
   test('the secret is DATA_GO_KR_API_KEY, passed as an environment variable and never on a command line', () => {
     assert.match(WF, /DATA_GO_KR_API_KEY: \$\{\{ secrets\.DATA_GO_KR_API_KEY \}\}/);
-    assert.equal([...WF.matchAll(/secrets\./g)].length, 2, 'the secret appears for the check step and the fetch step only');
+    assert.equal([...WF.matchAll(/secrets\./g)].length, 3, 'the secret appears for the check step, the fetch step and the verification step only');
     for (const l of lines.filter((x) => /node tools\/fetch-auction/.test(x))) assert.ok(!/secrets\./.test(l), 'not on the command line');
   });
 
@@ -71,6 +71,47 @@ describe('REQ-239: .github/workflows/auction.yml', () => {
     const t = read('.github', 'workflows', 'test.yml');
     assert.match(t, /node tools\/validate-pages\.mjs/);
     assert.match(t, /node --test "test\/\*\.test\.js" test\/grid-invariant\.js/);
+  });
+});
+
+describe('REQ-245: the verification run (input "date")', () => {
+  const step = (name) => {
+    const i = WF.indexOf(`- name: ${name}`);
+    assert.ok(i > 0, `step ${name}`);
+    const next = WF.indexOf('\n      - ', i + 5);
+    return WF.slice(i, next === -1 ? undefined : next);
+  };
+  const NORMAL = 'github.event_name != \'workflow_dispatch\' || inputs.date == \'\'';
+
+  test('workflow_dispatch has an optional string input called date', () => {
+    const m = /workflow_dispatch:\s*\n\s+inputs:\s*\n\s+date:\s*\n([\s\S]*?)\n\npermissions:/.exec(WF);
+    assert.ok(m, 'inputs.date under workflow_dispatch');
+    assert.match(m[1], /description:[^\n]*YYYY-MM-DD/);
+    assert.match(m[1], /required: false/);
+    assert.match(m[1], /type: string/);
+  });
+
+  test('with a date the job runs the tool with --date, the value passes through an environment variable', () => {
+    const s = step('Verify one day');
+    assert.match(s, /if: inputs\.date != ''/);
+    assert.match(s, /AUCTION_DATE: \$\{\{ inputs\.date \}\}/);
+    assert.match(s, /node tools\/fetch-auction\.mjs --date "\$AUCTION_DATE"/);
+    assert.match(s, /DATA_GO_KR_API_KEY: \$\{\{ secrets\.DATA_GO_KR_API_KEY \}\}/);
+    assert.ok(!/run:[^\n]*\$\{\{/.test(s) && !/--date[^\n]*\$\{\{/.test(s), 'no expression inside the command');
+    assert.match(s, /GITHUB_STEP_SUMMARY/, 'the table goes to the job summary');
+    assert.match(s, /tee /, 'and to the job log');
+    assert.ok(!/git (add|commit|push)/.test(s));
+    assert.ok(s.indexOf('${{ inputs.date }}') < s.indexOf('run:'), 'the expression is in env, before run');
+  });
+
+  test('the normal fetch step and the commit step do not run when a date is given', () => {
+    assert.ok(step('Fetch settled prices').includes(`if: ${NORMAL}`));
+    assert.ok(step('Commit the file when it changed').includes(`if: ${NORMAL}`));
+  });
+
+  test('the date step comes after the secret check and before nothing that writes', () => {
+    assert.ok(WF.indexOf('- name: Check the secret') < WF.indexOf('- name: Verify one day'));
+    assert.ok(WF.indexOf('- name: Verify one day') < WF.indexOf('- name: Commit the file when it changed'));
   });
 });
 
@@ -134,5 +175,25 @@ describe('REQ-240: docs, steering, agent and skill state the round', () => {
     for (let n = 229; n <= 242; n++) assert.match(req, new RegExp(`^\\*\\*REQ-${n}\\*\\*`, 'm'), `REQ-${n}`);
     for (let n = 197; n <= 208; n++) assert.match(tasks, new RegExp(`^- \\[x\\] \\*\\*T-${n}\\*\\*`, 'm'), `T-${n} ticked`);
     assert.ok(existsSync(join(ROOT, 'data', 'auction', 'names.json')));
+  });
+
+  test('amendment 1 (2026-12-04): REQ-243 to REQ-248 and T-209 to T-216, all ticked with a result', () => {
+    const req = read('.kiro', 'specs', 'page-from-api', 'requirements.md');
+    const tasks = read('.kiro', 'specs', 'page-from-api', 'tasks.md');
+    assert.match(req, /## Rules round 3, amendment 1 \(2026-12-04\)/);
+    for (let n = 243; n <= 248; n++) assert.match(req, new RegExp(`^\\*\\*REQ-${n}\\*\\*`, 'm'), `REQ-${n}`);
+    for (let n = 209; n <= 216; n++) assert.match(tasks, new RegExp(`^- \\[x\\] \\*\\*T-${n}\\*\\*[^\\n]*\\n\\s+Result 2026-12-0[45]`, 'm'), `T-${n} ticked with a result`);
+    assert.match(req, /Amended by REQ-243/);
+  });
+
+  test('the README and the session notes carry the amendment and the two findings from the screen', () => {
+    const readme = read('README.md');
+    assert.match(readme, /25000301/);
+    assert.match(readme, /workflow_dispatch[^\n]*date|date[^\n]*workflow_dispatch|Verify one day|--date/);
+    const notes = read('docs', 'kiro-sessions', 'README.md');
+    assert.match(notes, /## What a person at the screen found/);
+    assert.match(notes, /F5/);
+    assert.match(notes, /Fetched: 2026-12-03T08:26:38Z/);
+    assert.match(notes, /local time/i);
   });
 });

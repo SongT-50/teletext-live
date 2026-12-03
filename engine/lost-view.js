@@ -14,6 +14,7 @@ import {
 } from './lost.js';
 import { buildHeaderRow } from './clock.js';
 import { noiseSextantRow } from './mosaic.js';
+import { formatLocalTime } from './local-time.js';
 
 const COLS = 40;
 const BODY_ROWS = 22; // grid rows 1..22 (row 0 = header, row 23 = Fastext)
@@ -205,7 +206,7 @@ export function buildBulletinPage(bulletin, restoredAt, header = buildHeaderRow(
     textRow(' ' + '-'.repeat(38), 'white'),
     textRow(' api.open-meteo.com  earthquake.usgs.gov', 'green'),
     textRow(' api.frankfurter.dev api.wheretheiss.at', 'green'),
-    textRow(` Fetched: ${b.fetchTime ?? '----'}`, 'white'),
+    textRow(` Fetched: ${b.fetchTime ? formatLocalTime(b.fetchTime) : '----'}`, 'white'),
     textRow(' GREEN 778 = reset signal (replay)', 'cyan'),
     textRow(''),
   ];

@@ -32,10 +32,10 @@ export function parseSnapshot(json, source) {
   return { recordedAt: json.recordedAt, basis: json.basis === 'fixture' ? 'fixture' : 'live', result: r };
 }
 
-/** "SNAPSHOT 03Dec - LIVE SOURCE UNAVAILABLE": exactly 40 characters (UTC date, DDMon). */
+/** "SNAPSHOT 03Dec - LIVE SOURCE UNAVAILABLE": exactly 40 characters (the viewer's local date, DDMon). */
 export function snapshotMarkerText(recordedAt) {
   const d = new Date(recordedAt);
-  const date = Number.isNaN(d.getTime()) ? '??Xxx' : `${String(d.getUTCDate()).padStart(2, '0')}${MON[d.getUTCMonth()]}`;
+  const date = Number.isNaN(d.getTime()) ? '??Xxx' : `${String(d.getDate()).padStart(2, '0')}${MON[d.getMonth()]}`;
   return `SNAPSHOT ${date} - LIVE SOURCE UNAVAILABLE`;
 }
 

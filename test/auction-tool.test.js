@@ -1,8 +1,8 @@
 /**
  * Rules round 3 (2026-12-03), REQ-229 to REQ-234 and REQ-242: tools/fetch-auction.mjs.
  *
- * Every number here comes from a small synthetic fixture: two houses called HOUSE-A and HOUSE-B,
- * invented origins and invented prices. No test needs the network or a key: fetch, the clock and
+ * Every number here comes from a small synthetic fixture: the two produce house codes of REQ-243 and a
+ * third invented code, invented origins and invented prices. No test needs the network or a key: fetch, the clock and
  * the key are injected, and files go to a temporary folder that the suite removes.
  */
 import { test, describe, after } from 'node:test';
@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   toNumber, findRows, classifyBody, keepRow, aggregateDay, pickDates, buildOutput,
-  romanise, englishName, redact, koreaToday, datesBack, run, MARKET_CODE, API_URL,
+  romanise, englishName, redact, koreaToday, datesBack, run, MARKET_CODE, API_URL, PRODUCE_HOUSES,
 } from '../tools/fetch-auction.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,13 +28,14 @@ after(() => rmSync(tmp, { recursive: true, force: true }));
 /** One API row. q = kg per package, kg = row total kg, krw = row total price, lw/hg = low/high price per package. */
 function row({ corp, item, q = 10, kg, krw, lw = 1000, hg = 2000, cls = '채소류', origin = 'ORIGIN-X' }) {
   return {
-    corp_cd: corp, corp_nm: `${corp}-NAME`, gds_lclsf_cd: '06', gds_lclsf_nm: cls, gds_mclsf_nm: item,
+    corp_cd: corp, gds_lclsf_cd: '06', gds_lclsf_nm: cls, gds_mclsf_nm: item,
     gds_sclsf_nm: 'VARIETY-1', grd_nm: 'GRADE-1', unit_qty: q, unit_tot_qty: kg, totprc: krw,
     avgprc: Math.round(krw / Math.max(1, kg / q)), lwprc: lw, hgprc: hg, plor_nm: origin,
   };
 }
-const A = 'HOUSE-A';
-const B = 'HOUSE-B';
+const A = '25000301'; // the two produce houses of REQ-243
+const B = '25000302';
+const C = '25000399'; // a third house (invented code): produce class on its rows, seafood prices
 
 // Settled day: 2026-11-29 (both houses). Compare day: 2026-11-27 (both houses).
 const SETTLED_ROWS = [
@@ -49,12 +50,18 @@ const SETTLED_ROWS = [
   row({ corp: A, item: '배추', kg: 800, krw: 0 }),
   row({ corp: B, item: '배추', kg: 0, krw: 800_000 }),
   row({ corp: A, item: '배추', kg: 10, krw: 2_000_000 }),                                  // 200,000 KRW/kg: entry error
+  // the third house: produce class, seafood prices; the allow-list must drop these (REQ-243)
+  row({ corp: C, item: '게', kg: 300, krw: 18_000_000 }),                                  // 60,000/kg
+  row({ corp: C, item: '오징어', kg: 200, krw: 3_400_000 }),                               // 17,000/kg
+  row({ corp: C, item: '배추', kg: 5000, krw: 50_000_000 }),                               // a produce item that would move the totals
 ];
 const COMPARE_ROWS = [
   row({ corp: A, item: '배추', q: 10, kg: 5000, krw: 3_500_000 }),                         // 700/kg
   row({ corp: B, item: '무', q: 18, kg: 1500, krw: 525_000 }),                             // 350/kg
 ];
-const ONE_HOUSE_ROWS = [row({ corp: A, item: '배추', kg: 100, krw: 90_000 })];
+// One produce house plus the third house: the old rule counted two houses on this day (REQ-243).
+const ONE_HOUSE_ROWS = [row({ corp: A, item: '배추', kg: 100, krw: 90_000 }), row({ corp: C, item: '게', kg: 100, krw: 6_000_000 })];
+const OTHER_ONE_HOUSE_ROWS = [row({ corp: B, item: '무', kg: 100, krw: 30_000 })];
 const SEAFOOD_HOUSE_ROWS = [row({ corp: A, item: '배추', kg: 100, krw: 90_000 }), row({ corp: B, item: '광어', cls: '수산물', kg: 100, krw: 900_000 })];
 const DAYS = {
   '2026-12-02': [], '2026-12-01': [], '2026-11-30': ONE_HOUSE_ROWS, '2026-11-29': SETTLED_ROWS,
@@ -199,6 +206,51 @@ describe('REQ-232: filter and per-item numbers', () => {
 
 // ---- dates ------------------------------------------------------------------
 
+describe('REQ-243: only the two produce houses count', () => {
+  test('the allow-list is one constant with the two codes', () => {
+    assert.deepEqual([...PRODUCE_HOUSES], ['25000301', '25000302']);
+    const src = readFileSync(join(ROOT, 'tools', 'fetch-auction.mjs'), 'utf8');
+    assert.equal(src.match(/25000301/g).length, 1);
+    assert.equal(src.match(/25000302/g).length, 1);
+  });
+
+  test('keepRow drops a row of any other house, even with a produce class and a plain price', () => {
+    assert.ok(keepRow(row({ corp: A, item: '무', kg: 100, krw: 30_000 })));
+    assert.ok(keepRow(row({ corp: B, item: '무', kg: 100, krw: 30_000 })));
+    assert.equal(keepRow(row({ corp: C, item: '무', kg: 100, krw: 30_000 })), null);
+    assert.equal(keepRow({ ...row({ corp: A, item: '무', kg: 100, krw: 30_000 }), corp_cd: undefined }), null);
+    assert.equal(keepRow({ ...row({ corp: A, item: '무', kg: 100, krw: 30_000 }), corp_cd: 25000301 })?.corp, '25000301', 'a numeric code is read');
+  });
+
+  test('a third house changes no total, no row count and no house count', () => {
+    const day = aggregateDay(SETTLED_ROWS);
+    assert.equal(day.houses, 2);
+    assert.equal(day.rows, 5);
+    assert.equal(day.items.get('배추').kg, 4000, 'the 5,000 kg of the third house are not added');
+    assert.ok(!day.items.has('게') && !day.items.has('오징어'));
+    assert.equal(aggregateDay(ONE_HOUSE_ROWS).houses, 1, 'one produce house plus the third house is one house');
+  });
+
+  test('a day with one produce house is skipped, whichever one it is, and the run settles on the day with both', async () => {
+    const days = { ...DAYS, '2026-12-02': OTHER_ONE_HOUSE_ROWS };
+    const file = outFile('onehouse.json');
+    const r = await runTool(['--out', file], { fetchImpl: fakeFetch(days).fn });
+    assert.equal(r.code, 0, r.stderr);
+    const o = JSON.parse(readFileSync(file, 'utf8'));
+    assert.equal(o.settledDate, '2026-11-29', '12-02 (house B only) and 11-30 (house A and the third house) are skipped');
+    assert.equal(o.compareDate, '2026-11-27');
+    assert.deepEqual(o.items.map((i) => i.ko), ['배추', '양파', '무', '가나다']);
+    assert.ok(!JSON.stringify(o).includes('오징어'));
+  });
+
+  test('with only a third house and one produce house in range there is no settled date (exit 2)', async () => {
+    const r = await runTool(['--out', outFile('none.json')], { fetchImpl: fakeFetch({ '2026-11-30': ONE_HOUSE_ROWS }).fn });
+    assert.equal(r.code, 2);
+  });
+});
+
+// ---- dates ------------------------------------------------------------------
+
 describe('REQ-231: settled date and comparison date', () => {
   const day = (date, houses) => ({ date, houses, rows: houses, items: new Map() });
   test('koreaToday uses Korean time, datesBack walks back one day at a time', () => {
@@ -281,7 +333,7 @@ describe('REQ-233: the published file holds aggregates only', () => {
     const keys = [];
     (function walk(v) { if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { keys.push(k); walk(x); } })(o);
     for (const k of keys) assert.ok(!/corp|plor|whsl|house|origin|grd|sclsf/i.test(k), `field name ${k}`);
-    for (const s of ['HOUSE-A', 'HOUSE-B', 'NAME', 'ORIGIN-X', 'VARIETY', 'GRADE']) assert.ok(!text.includes(s), s);
+    for (const s of ['25000301', '25000302', '25000399', 'ORIGIN-X', 'VARIETY', 'GRADE']) assert.ok(!text.includes(s), s);
     const strings = [];
     (function walk(v, key) { if (typeof v === 'string') strings.push([key, v]); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k); })(o, '');
     for (const [k, v] of strings) if (k !== 'ko') assert.ok(!/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(v), `Hangul outside ko: ${k}=${v}`);
@@ -323,6 +375,21 @@ describe('REQ-234: English names and romanisation', () => {
     assert.deepEqual(englishName('constructor', NAMES), { en: 'Constructor', romanised: true }, 'no prototype lookups');
   });
 
+  test('REQ-246: produce items of the first real file are no longer romanised; seafood is not added', () => {
+    const added = {
+      호박: 'Pumpkin', 떫은감: 'Astringent kaki', 만감: 'Late citrus', 미나리: 'Water dropwort', 갓: 'Leaf mustard',
+      듀리안: 'Durian', 아보카도: 'Avocado', '참다래(키위)': 'Kiwi', '콜라비(순무양배추)': 'Kohlrabi', '브로콜리(녹색꽃양배추)': 'Broccoli',
+      쑥갓: 'Crown daisy', '피망(단고추)': 'Green pepper', 아욱: 'Mallow', 숙주나물: 'Mung sprouts', 근대: 'Chard',
+      고수: 'Cilantro', 적채: 'Red cabbage', 도라지: 'Bellflower root', 치커리: 'Chicory', 루콜라: 'Arugula',
+      '비트(붉은사탕무우)': 'Beet', '셀러리(양미나리)': 'Celery', 로메인: 'Romaine', 무청: 'Radish greens', 열무: 'Young radish',
+    };
+    for (const [ko, en] of Object.entries(added)) {
+      assert.equal(NAMES.reviewed[ko], en, ko);
+      assert.deepEqual(englishName(ko, NAMES), { en, romanised: false }, ko);
+    }
+    for (const seafood of ['게', '오징어', '굴', '새우', '명태', '고등어']) assert.ok(!(seafood in NAMES.reviewed), `${seafood} is seafood and is not added`);
+  });
+
   test('names.json: the common items, the note, ASCII English names, Hangul keys', () => {
     const must = { 배추: 'Napa cabbage', 무: 'Radish', 감귤: 'Mandarin', 양파: 'Onion', 대파: 'Green onion', 마늘: 'Garlic', 사과: 'Apple', 양배추: 'Cabbage', 당근: 'Carrot', 쪽파: 'Scallion', 알타리무: 'Ponytail radish', 바나나: 'Banana' };
     for (const [ko, en] of Object.entries(must)) assert.equal(NAMES.reviewed[ko], en, ko);
@@ -330,7 +397,7 @@ describe('REQ-234: English names and romanisation', () => {
     assert.match(NAMES.note, /romanis/i);
     assert.ok(Object.keys(NAMES.reviewed).length >= 40);
     for (const [ko, en] of Object.entries(NAMES.reviewed)) {
-      assert.match(ko, /^[\uac00-\ud7a3]+$/, `key ${ko}`);
+      assert.match(ko, /^[\uac00-\ud7a3()]+$/, `key ${ko}`); // item names of the portal can carry a variety in brackets
       assert.match(en, /^[A-Za-z][A-Za-z -]*$/, `value ${en}`);
       assert.ok(en.length <= 15, `${en} fits the 15 columns of the grid`);
     }
@@ -508,6 +575,41 @@ describe('REQ-230/231: a whole run', () => {
     assert.ok(!r.stdout.includes('광어'), 'filtered items are not listed');
   });
 
+  test('REQ-244: the --date table equals the item totals of a normal run, from the same code path', async () => {
+    const file = outFile('same-path.json');
+    await runTool(['--out', file], { fetchImpl: fakeFetch().fn });
+    const o = JSON.parse(readFileSync(file, 'utf8'));
+    const t = await runTool(['--date', o.settledDate], { fetchImpl: fakeFetch().fn });
+    assert.match(t.stdout.split('\n')[0], new RegExp(`^${o.settledDate}: ${o.counts.rows} rows, ${o.counts.items} items`));
+    const fmt = (n) => n.toLocaleString('en-US');
+    const day = aggregateDay(SETTLED_ROWS);
+    for (const i of o.items) {
+      const l = t.stdout.split('\n').find((x) => x.startsWith(i.ko + ' '));
+      assert.ok(l, i.ko);
+      assert.deepEqual(l.trim().split(/\s{2,}/), [i.ko, String(day.items.get(i.ko).rows), fmt(i.kg), fmt(i.amountKrw), fmt(i.avgKrwPerKg)], i.ko);
+    }
+    const src = readFileSync(join(ROOT, 'tools', 'fetch-auction.mjs'), 'utf8');
+    assert.equal(src.match(/aggregateDay\(/g).length, 2, 'the definition and one call (loadDay)');
+    assert.match(src, /async function loadDay|const loadDay/);
+  });
+
+  test('REQ-244: the table lists the 15 largest items by amount and no house, origin or URL', async () => {
+    const name = (n) => `품목${String.fromCharCode(0xac00 + n)}`;
+    const many = Array.from({ length: 20 }, (_, n) => row({ corp: n % 2 ? A : B, item: name(n), kg: 100, krw: 10_000 * (n + 1) }));
+    const r = await runTool(['--date', '2026-11-29'], { fetchImpl: fakeFetch({ '2026-11-29': many }).fn });
+    const lines = r.stdout.trim().split('\n');
+    assert.equal(lines.length, 1 + 1 + 15, 'summary line, column heads, 15 rows');
+    assert.ok(lines[2].startsWith(name(19)), 'largest amount first');
+    assert.ok(!lines.some((l) => l.includes(name(0))), 'the smallest are cut');
+    for (const s of ['25000', 'ORIGIN', 'http', 'serviceKey', FAKE_KEY]) assert.ok(!r.stdout.includes(s), s);
+  });
+
+  test('REQ-243: --date ignores the third house too', async () => {
+    const r = await runTool(['--date', '2026-11-29'], { fetchImpl: fakeFetch().fn });
+    assert.ok(!r.stdout.includes('오징어') && !r.stdout.split('\n').some((l) => l.startsWith('게 ')));
+    assert.match(r.stdout.split('\n')[0], /^2026-11-29: 5 rows, 4 items/);
+  });
+
   test('--date with a bad value is a usage error and makes no request', async () => {
     const f = fakeFetch();
     const r = await runTool(['--date', '2026-13-45'], { fetchImpl: f.fn });
@@ -519,7 +621,7 @@ describe('REQ-230/231: a whole run', () => {
     const file = outFile('agg.json');
     await runTool(['--out', file], { fetchImpl: fakeFetch().fn });
     const text = readFileSync(file, 'utf8');
-    for (const s of ['HOUSE-', 'ORIGIN-', 'corp', 'plor', 'VARIETY', 'GRADE']) assert.ok(!text.includes(s), s);
+    for (const s of ['25000', 'ORIGIN-', 'corp', 'plor', 'VARIETY', 'GRADE']) assert.ok(!text.includes(s), s);
   });
 
   test('the default output file is data/auction/latest.json and the default walk is 12 days', () => {

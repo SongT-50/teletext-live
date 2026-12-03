@@ -86,3 +86,12 @@ The machinery (server, registration, agent, tests) is built and tested without c
 ## A source that needs a key
 
 The `page-maker` agent refuses an API that needs a key: it never puts a key into the browser, a page, an adapter, a fixture, a test or a log. The first keyed page, the auction prices of the Daejeon Noeun market (pages 620 and 621), was built by hand in Rules round 3: a CI tool fetches the data with a repository secret and commits `data/auction/latest.json`, and the page reads that static file. Setting up that route is a person's decision. The entry is in `LOG.md`.
+
+## What a person at the screen found
+
+Two problems were reported by people who stood in front of the board, not found by a test. Each one got a spec entry and tests before the fix.
+
+1. **F5 (Round 2, 2026-12-03, REQ-166 to REQ-181).** A visitor pressed F5 to reload and got HOLD instead, because the page mapped F5 to HOLD and cancelled the browser's default. HOLD and REVEAL moved to `h` and `r`, the browser keeps F5 and Ctrl+R, and tests pin it.
+2. **Time format (Rules round 3, amendment 1, 2026-12-04, REQ-247).** The line above the red key read `Fetched: 2026-12-03T08:26:38Z`. The person read the date, the letter T and the time as one run of characters, and the time was in UTC, not where the screen stands. Every page that shows a fetch or settlement time (200, 300, 400, 500, 600, 610, 620, 621, the restored 777 and the snapshot marker) now draws it in the viewer's local time in the style of the header clock, for example `Fetched: 03Dec 17:26 +09:00`. The stored value stays ISO, and page 900 shows the ISO value of the last fetch. The MCP tool `render_page` keeps drawing the value it is given.
+
+Not found by a person but by reading the first real file the workflow committed, in the same amendment: seafood rows in the produce table and a settled day on which one produce house had reported (REQ-243).

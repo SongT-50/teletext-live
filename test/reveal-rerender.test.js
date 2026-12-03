@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { drawData, renderCurrentPage, attachDrawingForTest, layoutSubPages } from '../engine/main.js';
 import { setReveal, PLACEHOLDER, resolveBindings, renderPage } from '../engine/renderer.js';
 import { cancelAll } from '../engine/timers.js';
+import { formatLocalTime } from '../engine/local-time.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -112,7 +113,7 @@ describe('REQ-213: reveal toggle keeps the data on screen', () => {
         const first = cellsOf(grid);
         const text = textOf(grid).join('\n');
         assert.ok(!text.includes(PLACEHOLDER), `page ${entry.page}: no placeholder after the first draw`);
-        assert.ok(text.includes(result.fetchTime), 'Fetched line shows the fetch time');
+        assert.ok(text.includes(formatLocalTime(result.fetchTime)), 'Fetched line shows the fetch time in local time (REQ-247)');
 
         // reveal on
         setReveal(true);
@@ -120,7 +121,7 @@ describe('REQ-213: reveal toggle keeps the data on screen', () => {
         const revealed = cellsOf(grid);
         sameOutsideConcealed(first, revealed, 'reveal on');
         assert.ok(!textOf(grid).join('\n').includes(PLACEHOLDER), 'no placeholder after reveal on');
-        assert.ok(textOf(grid).join('\n').includes(result.fetchTime), 'Fetched line survives reveal on');
+        assert.ok(textOf(grid).join('\n').includes(formatLocalTime(result.fetchTime)), 'Fetched line survives reveal on');
         if (pageDef.fragment) {
           const { row, col, text: frag } = pageDef.fragment;
           assert.equal(revealed[row].slice(col, col + frag.length).map(c => c.ch).join(''), frag, 'fragment visible');

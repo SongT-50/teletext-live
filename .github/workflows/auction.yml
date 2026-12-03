@@ -11,6 +11,12 @@ on:
     - cron: '0 3 * * *'
     - cron: '0 9 * * *'
   workflow_dispatch:
+    inputs:
+      date:
+        description: 'Verification run: one settled day as YYYY-MM-DD. Prints the aggregate table, writes and commits nothing. Leave empty for the normal fetch.'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -36,6 +42,7 @@ jobs:
             exit 1
           fi
       - name: Fetch settled prices
+        if: github.event_name != 'workflow_dispatch' || inputs.date == ''
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
         run: |
@@ -48,7 +55,18 @@ jobs:
           elif [ "$code" -ne 0 ]; then
             exit "$code"
           fi
+      - name: Verify one day
+        if: inputs.date != ''
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          AUCTION_DATE: ${{ inputs.date }}
+        run: |
+          set -o pipefail
+          node tools/fetch-auction.mjs --date "$AUCTION_DATE" | tee table.txt
+          { echo '```'; cat table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rm table.txt
       - name: Commit the file when it changed
+        if: github.event_name != 'workflow_dispatch' || inputs.date == ''
         run: |
           if [ -n "$(git status --porcelain -- data/auction/latest.json)" ]; then
             git config user.name "teletext-live-bot"

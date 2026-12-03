@@ -19,6 +19,10 @@ export const API_URL = 'https://apis.data.go.kr/B552845/katSale/trades';
 export const MARKET_CODE = '250003'; // Daejeon Noeun
 export const MARKET_NAME = 'Daejeon Noeun';
 export const SOURCE_LINE = 'Korea Public Data Portal (data.go.kr), aT wholesale market settlement API, Daejeon Noeun';
+// The two produce auction houses of market 250003 (corp_cd as the public API returns it). Rows of any other
+// house are ignored: the fisheries house also reports rows under a produce class (REQ-243).
+export const PRODUCE_HOUSES = Object.freeze(['25000301', '25000302']);
+const DATE_TABLE_ITEMS = 15;
 const DEFAULTS = { out: 'data/auction/latest.json', days: 12 };
 const MAX_KRW_PER_KG = 100_000;
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -109,6 +113,8 @@ export function classifyBody(body) {
  */
 export function keepRow(r) {
   if (!isObj(r)) return null;
+  const corp = String(r.corp_cd ?? '').trim();
+  if (!PRODUCE_HOUSES.includes(corp)) return null;
   const cls = String(r.gds_lclsf_nm ?? '');
   if (cls.includes('수산') || cls.includes('축산')) return null;
   const item = String(r.gds_mclsf_nm ?? '').trim();
@@ -121,7 +127,7 @@ export function keepRow(r) {
   const hg = toNumber(r.hgprc);
   const lw = toNumber(r.lwprc);
   return {
-    corp: String(r.corp_cd ?? '').trim(),
+    corp,
     item,
     kg,
     krw,
@@ -339,27 +345,30 @@ export async function run({ argv = [], env = {}, fetchImpl = globalThis.fetch, n
     return c;
   };
 
+  /** The one way a day is read, for the normal run and for --date: request, body check, aggregation (REQ-244). */
+  const loadDay = async (date) => {
+    const c = await fetchDay(date);
+    return aggregateDay(c.kind === 'rows' ? c.rows : []);
+  };
+
   try {
     let names = { reviewed: {} };
     try { names = JSON.parse(readFileSync(namesFile, 'utf8')); } catch { /* every name is romanised */ }
 
     if (opts.date) {
-      const c = await fetchDay(opts.date);
-      const day = aggregateDay(c.kind === 'rows' ? c.rows : []);
-      say(`${opts.date}: ${day.rows} produce rows kept, ${day.houses} houses, ${day.items.size} items`);
-      const list = [...day.items].sort((a, b) => b[1].krw - a[1].krw);
-      for (const [ko, a] of list) {
-        const { en } = englishName(ko, names);
-        say(`${ko}  ${en}  rows ${a.rows}  kg ${Math.round(a.kg).toLocaleString('en-US')}  KRW ${Math.round(a.krw).toLocaleString('en-US')}  avg ${Math.round(a.krw / a.kg).toLocaleString('en-US')} KRW/kg`);
-      }
+      const day = await loadDay(opts.date);
+      say(`${opts.date}: ${day.rows} rows, ${day.items.size} items, ${Math.min(DATE_TABLE_ITEMS, day.items.size)} largest by amount`);
+      say(['item', 'rows', 'kg', 'KRW', 'KRW/kg'].join('  '));
+      const list = [...day.items].sort((a, b) => b[1].krw - a[1].krw || (a[0] < b[0] ? -1 : 1)).slice(0, DATE_TABLE_ITEMS);
+      const fmt = (n) => Math.round(n).toLocaleString('en-US');
+      for (const [ko, a] of list) say([ko, a.rows, fmt(a.kg), fmt(a.krw), fmt(a.krw / a.kg)].join('  '));
       return 0;
     }
 
     const days = [];
     let picked = { settled: null, compare: null };
     for (const date of datesBack(koreaToday(now), opts.days)) {
-      const c = await fetchDay(date);
-      days.push({ date, ...aggregateDay(c.kind === 'rows' ? c.rows : []) });
+      days.push({ date, ...(await loadDay(date)) });
       picked = pickDates(days);
       if (picked.compare) break;
     }

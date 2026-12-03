@@ -1029,13 +1029,13 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     const reqIds = ids(req);
     assert.equal(new Set(reqIds).size, reqIds.length, 'no duplicate REQ ids');
     assert.match(req.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${reqIds.length} requirements`));
-    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(13)].map((_, i) => 153 + i), [...Array(14)].map((_, i) => 229 + i));
+    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(13)].map((_, i) => 153 + i), [...Array(20)].map((_, i) => 229 + i));
     assert.deepEqual(reqIds, expected);
     const tasks = (await read('.kiro', 'specs', 'page-from-api', 'tasks.md')).replace(/```[\s\S]*?```/g, '');
     const tIds = [...tasks.matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(m => Number(m[1]));
     assert.equal(new Set(tIds).size, tIds.length);
     assert.match(tasks.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${tIds.length} tasks`));
-    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 208]);
+    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 216]);
   });
 
   test('requirement totals across all specs equal the sum of the requirement ids defined', async () => {
@@ -1043,7 +1043,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 218);
+    assert.equal(total, 224);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));

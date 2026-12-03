@@ -65,7 +65,7 @@ describe('REQ-183: task boxes match the repo', () => {
 
   test('every task of page-from-api is ticked, and T-121 to T-125 each carry a dated result', () => {
     const boxes = [...tasks.matchAll(/^- \[([ x])\] \*\*T-(\d+)\*\*/gm)];
-    assert.equal(boxes.length, 40);
+    assert.equal(boxes.length, 48);
     assert.deepEqual(boxes.filter(m => m[1] !== 'x').map(m => m[2]), []);
     for (const id of [121, 122, 123, 124, 125]) {
       const block = tasks.split(`**T-${id}**`)[1].split(/\n- \[/)[0];

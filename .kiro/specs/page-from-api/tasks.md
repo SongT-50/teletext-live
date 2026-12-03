@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/lost-broadcast/tasks.md` (last used: T-78). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 40 tasks** (T-79 to T-94, T-114 to T-120, T-121 to T-125 and T-197 to T-208; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
+**Count: this file defines 48 tasks** (T-79 to T-94, T-114 to T-120, T-121 to T-125 and T-197 to T-216; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
 
 ---
 
@@ -121,3 +121,24 @@ Spec first: REQ-229 to REQ-242 are written before any code. Tests come before th
   Result 2026-12-03: `node tools/validate-pages.mjs`: all 16 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 719 tests, 719 pass, 0 fail. Fresh clone with core.autocrlf=true (HEAD plus the changed and new files): same result.
 - [x] **T-208** Record the real results in the log and in this file. _(REQ-229 to REQ-242)_
   Result 2026-12-03: This list, the `LOG.md` entry and the README Facts table carry the real numbers of that run.
+
+### Rules round 3, amendment 1 (2026-12-04): the first real run
+
+Spec first: REQ-243 to REQ-248 are written before any code, and every task that changes behaviour has its failing tests written first. Request: two defects found in the first real file (seafood in the produce table, a settled day with one produce house), a verification run in the workflow, more English names, and the time format reported from the screen.
+
+- [x] **T-209** Write REQ-243 to REQ-248 in `requirements.md`, the amendment marks in REQ-230 to REQ-232 and REQ-242, the design section, and the count lines of all four specs. _(REQ-243 to REQ-248)_
+  Result 2026-12-04: REQ-243 to REQ-248 (6) written in requirements.md, the amendment marks in REQ-230 to REQ-232 and REQ-242, the design section, count lines: 61 requirements and 48 tasks in this spec, 224 requirements and 216 tasks in all four.
+- [x] **T-210** Tests first (fixture with a third house, a day with one produce house and the third house), then `PRODUCE_HOUSES` in the tool. _(REQ-243)_
+  Result 2026-12-04: test/auction-tool.test.js: fixture with a third house (produce class on its rows, seafood prices) and two one-house days (house A plus the third house, house B alone); the run failed on the previous tool (PRODUCE_HOUSES missing), then passed after PRODUCE_HOUSES (25000301, 25000302) and the allow-list test in keepRow. data/auction/latest.json was not edited: the next workflow run re-records it.
+- [x] **T-211** Tests first, then `loadDay()` as the one path and the `--date` table of the 15 largest items. _(REQ-244)_
+  Result 2026-12-04: loadDay() is the one reader of a day (request, body check, aggregateDay); a test counts the calls of aggregateDay. --date prints a summary line, column heads and the 15 largest items by amount (item, rows, kg, KRW, KRW/kg), and the table equals the item totals of a normal run on the fixture.
+- [x] **T-212** Tests first, then the `date` input and the verification step of `.github/workflows/auction.yml`. _(REQ-245)_
+  Result 2026-12-04: auction.yml: input date (string, optional), step 'Verify one day' (if inputs.date != '', date passed as AUCTION_DATE, set -o pipefail, tee to the log, table into GITHUB_STEP_SUMMARY), the normal fetch and commit steps skipped when a date is given. Not run on GitHub: it needs the secret and the default branch.
+- [x] **T-213** Tests first, then the reviewed English names for the certain produce items of the committed file. _(REQ-246)_
+  Result 2026-12-04: data/auction/names.json: 39 names added (66 to 105 reviewed); the test pins 25 of them. Seafood and doubtful names (for example 냉이, 얼갈이배추, 참나물, 겨자) were left romanised. The key test now allows brackets in item names.
+- [x] **T-214** Tests first, then `engine/local-time.js`, its use in `engine/main.js`, `engine/lost-view.js` and the snapshot marker, and the ISO row of page 900. _(REQ-247)_
+  Result 2026-12-04: engine/local-time.js (formatLocalTime, isoSourceRow), shownTime() in engine/main.js at the three places a fetch time enters the bindings, engine/lost-view.js, snapshotMarkerText takes the local date, row 3 of page 900 shows the ISO value. Tests in test/local-time.test.js run in several zones (Seoul, UTC, New York, Kolkata); four assertions in older tests (lost, reveal-rerender, round2) were changed to the local form, none weakened.
+- [x] **T-215** Records: README, steering and Power copies, `docs/kiro-sessions/LOG.md`, `docs/kiro-sessions/README.md` (what a person at the screen found), skill. _(REQ-248)_
+  Result 2026-12-04: README (settled day, house allow-list, verification run, local time), tech.md and structure.md and their Power copies, docs/kiro-sessions/README.md (section on what a person at the screen found: F5, then the time format), LOG.md entry.
+- [x] **T-216** Run the validator, the full test command and a fresh-clone run; write the real numbers here. _(REQ-243 to REQ-248)_
+  Result 2026-12-04: validator: all 16 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 747 tests, 747 pass, 0 fail, 0 skipped (28 more than the 719 of T-207). Fresh clone with core.autocrlf=true (HEAD plus the 29 changed and new files copied over it, since nothing is committed): same result. Counts: 61 requirements and 48 tasks in this spec, 224 requirements and 216 tasks in all four. Not done: the workflow with the new input has not run on GitHub, the committed data/auction/latest.json still holds the old (seafood, one-house) numbers until the next run, and the pages were not looked at in a browser. Nothing was committed.
