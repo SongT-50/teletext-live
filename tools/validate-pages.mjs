@@ -12,6 +12,8 @@
  *      (they are resolved at runtime).
  *   6. For rows where cells is an array, array length is exactly 40.
  *
+ * Also exports validatePage() and validateLost() for tools/mcp/teletext-screen.mjs.
+ *
  * Usage:
  *   node tools/validate-pages.mjs
  *
@@ -39,7 +41,7 @@ function containsBinding(str) {
   return /\{\{[^}]+\}\}/.test(str) || str.trim() === '__rows__';
 }
 
-function validatePage(filename, json) {
+export function validatePage(filename, json) {
   const errors = [];
 
   // Required fields
@@ -110,7 +112,7 @@ function validatePage(filename, json) {
  * @param {Map<number, Object>} pages  parsed page JSON keyed by page number
  * @returns {string[]} error messages
  */
-function validateLost(pages) {
+export function validateLost(pages) {
   const errors = [];
   const defined = new Set(FRAGMENTS.map(f => f.page));
 
@@ -231,4 +233,7 @@ async function main() {
   }
 }
 
-main();
+// Run the CLI only when invoked directly; importing (tools/mcp/teletext-screen.mjs) has no side effects.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

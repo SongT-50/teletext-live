@@ -38,10 +38,17 @@ teletext-live/
 │   ├── fixes-round2.test.js # Regression: navigation token and round-2 fixes
 │   ├── fixes-round3.test.js # Regression: timer registry, sub-page rotation, round-3 fixes
 │   ├── lost.test.js        # Unit: game state machine, storage, restore code, fragment placement, review fixes
+│   ├── mcp.test.js         # The teletext-screen MCP server over real stdio, agent and registration wiring
+│   ├── pages-from-api.test.js # Page contract checker + API_PAGES registry for pages made by page-maker
+│   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
+├── docs/
+│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run)
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
 │   ├── serve.cjs           # Minimal static file server for smoke testing
+│   ├── mcp/
+│   │   └── teletext-screen.mjs # MCP server (stdio, Node built-ins only): list_pages, render_page, validate_page, probe_api
 │   └── hooks/              # Kiro CLI agent hook scripts (Node only, no dependencies)
 │       ├── lib.mjs         # Shared helpers: run commands, append to FIRINGS.log
 │       ├── session-start.mjs # SessionStart: branch, git status, unchecked tasks
@@ -49,11 +56,15 @@ teletext-live/
 │       └── stop.mjs        # Stop: one-line validator + test summary
 └── .kiro/
     ├── agents/
-    │   └── teletext-dev.json # Kiro CLI agent that wires the tools/hooks scripts
+    │   ├── teletext-dev.json # Kiro CLI agent that wires the tools/hooks scripts
+    │   └── page-maker.json   # Kiro CLI agent: one live page from one public API (uses the MCP server)
+    ├── settings/
+    │   └── mcp.json        # .kiro/settings/mcp.json: workspace MCP registration of teletext-screen
     ├── hooks/              # Kiro IDE hooks (*.json, v1 format, not yet fired) and FIRINGS.log, the CLI hook firing record
     ├── specs/
     │   ├── teletext-live/  # requirements.md, design.md, tasks.md
-    │   └── lost-broadcast/ # requirements.md, design.md, tasks.md
+    │   ├── lost-broadcast/ # requirements.md, design.md, tasks.md
+    │   └── page-from-api/  # requirements.md, design.md, tasks.md (page-maker machinery and per-page entries)
     └── steering/           # product.md, structure.md, tech.md
 ```
 
@@ -61,9 +72,10 @@ teletext-live/
 
 - **Every row is exactly 40 columns, every page exactly 24 rows.** The renderer pads short rows with spaces and truncates long rows. This invariant is enforced by a property-based test on every page file.
 - One JSON file per page in `/pages/`. One ES module per data source in `/sources/`. No file does both jobs.
+- Dev-only tooling in `tools/` may import from `engine/`, `sources/` and `pages/`; nothing in the site imports from `tools/`. `tools/mcp/` servers are stdio, dependency-free Node modules and are read-only.
 - No file imports from outside its own layer boundary: `engine/` may import from `sources/` and `cache.js`; `pages/*.json` are data only. The restore code is defined once, in `engine/lost.js`; pages repeat only the fragment text and the validator cross-checks it.
 - `index.html` has no inline scripts. All JS enters via `<script type="module" src="engine/main.js">`.
-- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `tools/` and this `.kiro/` directory.
+- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `docs/`, `tools/` and this `.kiro/` directory.
 
 ## Naming conventions
 

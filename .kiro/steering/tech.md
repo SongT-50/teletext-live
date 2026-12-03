@@ -5,6 +5,7 @@
 - **Plain HTML + CSS + vanilla JS ES modules.** No build step, no framework, no bundler, no transpiler.
 - **Static site only.** Runs from GitHub Pages and from any local static-file server (`npx serve`, Python `http.server`, etc.).
 - **No backend, no proxy, no API keys.** Every API call is made browser-side to a keyless, CORS-enabled public endpoint.
+- **The site is dependency-free.** `index.html`, `engine/`, `sources/` and `pages/` use no packages. Dev-only tooling under `tools/` (validator, hook scripts, MCP server) may use Node built-ins and nothing else: no npm install, no SDK. The site never loads anything from `tools/`.
 
 ## Rendering
 
@@ -39,5 +40,6 @@ Modern evergreen browsers and reasonably recent mobile Safari. No IE. Graceful d
 
 - Property-based tests (fast-check or manual generators) enforce the 40 × 24 invariant on every rendered page.
 - Unit tests cover each data-source adapter and the page-renderer's row-padding / truncation logic.
-- Tests run with the browser's native test runner or a zero-config Node harness (e.g. `node --test`).
+- Tests run with the zero-config Node harness. The one test command, used everywhere, is `node --test "test/*.test.js" test/grid-invariant.js` (Node 21 or newer expands the glob, so new test files need no edit). Run `node tools/validate-pages.mjs` with it.
+- MCP servers in this repo (`tools/mcp/`) speak JSON-RPC 2.0 over stdio with no dependencies, are read-only, and are registered in `.kiro/settings/mcp.json`. They are tested over a real stdio connection (`test/mcp.test.js`); network probes in tests use a local HTTP server, never the internet.
 - No test framework install required beyond what ships with the runtime.

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "teletext-screen": {
+      "command": "node",
+      "args": ["tools/mcp/teletext-screen.mjs"],
+      "autoApprove": ["list_pages", "render_page", "validate_page", "probe_api"]
+    }
+  }
+}

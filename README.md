@@ -2,7 +2,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext (Ceefax/Oracle style) as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`). The REQ numbering has gaps, so the highest number (REQ-101) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`) and 24 more in `.kiro/specs/page-from-api`: 101 in total. The REQ numbering has gaps, so the highest number (REQ-125) is not the count.
 
 ## Running locally
 
@@ -28,6 +28,25 @@ Then open `http://localhost:8080` (or the port your server reports).
 | Reveal concealed text | `r` or `F6` | REVEAL button |
 | Bookmark / share | — | The URL hash (`#NNN`) reflects the current page |
 
+## Add a page with Kiro
+
+Anyone can add a page from a public, keyless, CORS-enabled JSON API with one command. The `page-maker` agent probes the API, writes the adapter, page, tests and docs, and checks the 40 × 24 picture through an MCP tool before it stops:
+
+```bash
+kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --trust-all-tools "Add a page from https://api.example.org/v1/thing showing the current value"
+```
+
+It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. No page has been added with it yet; the machinery is built and tested (spec: `.kiro/specs/page-from-api/`).
+
+MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only:
+
+| Tool | What it returns |
+|------|-----------------|
+| `list_pages` | Page number, title, source name and view of every page |
+| `render_page {page, reveal?, bindings?, fetch?, subpage?}` | The page as the real renderer draws it: 24 lines of 40 characters, plus a colour map |
+| `validate_page {page}` | The findings of `tools/validate-pages.mjs` for one page |
+| `probe_api {url}` | Status, CORS header, content type, JSON shape and a verdict on browser use without a key (8 s timeout, 200 kB cap) |
+
 ## Pages
 
 | Page | Content | Source |
@@ -52,18 +71,20 @@ Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, 
 
 ## Adding a new page
 
+(Or let Kiro do it: see "Add a page with Kiro" above.)
+
 1. Drop a JSON file in `pages/` following the schema in `.kiro/specs/teletext-live/design.md`.  
    The file name must be a three-digit number matching the `"page"` field (e.g. `pages/600.json`).
 
 2. If the page needs live data, add a source adapter in `sources/` as an ES module that exports an async `fetch()` function returning `{ bindings, fetchTime, sourceUrl }`.  
    Name it to match the `"source"` field in your page JSON (e.g. `sources/mydata.js` for `"source": "mydata"`).
 
-3. Add the page to the index in `pages/100.json`.
+3. Add the page to the index in `pages/100.json` and to the table above.
 
 4. Run the validator and tests:
    ```bash
    node tools/validate-pages.mjs
-   node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js test/fixes-round3.test.js test/lost.test.js
+   node --test "test/*.test.js" test/grid-invariant.js
    ```
 
 ## Project layout
@@ -74,16 +95,18 @@ style.css           Teletext palette, grid, animations
 engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view)
 pages/              One JSON file per page
 sources/            One ES module per live data source
-test/               Node --test tests (no install required)
-tools/              validate-pages.mjs — schema + 40×24 checker; hooks/ has the Kiro CLI hook scripts
+test/               Node --test tests (no install required); fixtures/ holds recorded API samples
+tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs — schema + 40×24 checker; hooks/ has the Kiro CLI hook scripts
 ```
 
 ## Tests
 
 ```bash
-node --test test/renderer.test.js test/grid-invariant.js test/sources.test.js test/fixes-round2.test.js test/fixes-round3.test.js test/lost.test.js
+node --test "test/*.test.js" test/grid-invariant.js
 node tools/validate-pages.mjs
 ```
+
+The glob needs Node 21 or newer and picks up new test files without edits. `test/mcp.test.js` starts the MCP server and a local HTTP server; it needs no internet.
 
 No external test framework is required — uses Node's built-in `node:test`.
 
@@ -99,7 +122,7 @@ Two sets of hooks automate checks while working on this repo with Kiro.
 | `run-tests-on-engine-save` | a `.js` file under `engine/`, `sources/` or `test/` is saved | Runs the `node --test` suite and fixes failures |
 | `spec-sync-on-task-change` | a `tasks.md` under `.kiro/specs/` is saved | Checks that every `[x]` task has matching code or tests and REQ cross-references, and reports drift without editing |
 
-**Kiro CLI agent hooks** (`.kiro/agents/teletext-dev.json`, scripts in `tools/hooks/`, Node only, no dependencies):
+**Kiro CLI agent hooks** (`.kiro/agents/teletext-dev.json` and `.kiro/agents/page-maker.json`, which share the same three hooks; scripts in `tools/hooks/`, Node only, no dependencies):
 
 | Hook | Trigger | What it does |
 |------|---------|--------------|
@@ -112,6 +135,11 @@ Start a session with the agent:
 ```bash
 kiro-cli chat --v3 --agent teletext-dev
 ```
+
+| Agent | Purpose | Tools |
+|-------|---------|-------|
+| `teletext-dev` | General work on the repo | `read`, `write`, `shell` |
+| `page-maker` | Add one live page from one public API (see "Add a page with Kiro") | `read`, `write`, `shell`, `@teletext-screen` (MCP) |
 
 **`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
 ## Hackathon
