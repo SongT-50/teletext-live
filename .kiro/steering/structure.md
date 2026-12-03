@@ -107,7 +107,7 @@ teletext-live/
     │   └── add-teletext-page/SKILL.md # Agent Skill: add a page by hand (40 x 24, JSON skeleton, adapter contract, validation)
     ├── settings/
     │   └── mcp.json        # .kiro/settings/mcp.json: workspace MCP registration of teletext-screen
-    ├── hooks/              # Kiro IDE hooks (*.json, v1 format: validate-pages, run-tests-on-engine-save, spec-sync-on-task-change; not yet fired) and FIRINGS.log, the CLI hook firing record
+    ├── hooks/              # Kiro IDE hooks (*.json, v1 format: validate-pages, run-tests-on-engine-save, spec-sync-on-task-change; registered and enabled in the IDE 2026-12-03, validate-pages fired once there, the other two not yet; see docs/kiro-sessions/IDE.md) and FIRINGS.log, the CLI hook firing record
     ├── specs/
     │   ├── teletext-live/  # requirements.md, design.md, tasks.md
     │   ├── lost-broadcast/ # requirements.md, design.md, tasks.md

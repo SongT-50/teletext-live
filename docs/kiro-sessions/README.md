@@ -65,6 +65,10 @@ An agent's own summary is not evidence. Two files are:
 
 Compare the two. A log entry that claims passing tests needs a matching `turn-summary` line in `FIRINGS.log`. A page created through the shell has no `check-after-write` line; only the `turn-summary` line at the end of the turn covers it.
 
+## The Kiro IDE
+
+The sessions above are CLI sessions. The IDE hooks in `.kiro/hooks/` are a separate set: `validate-pages` fired once in the IDE on 2026-12-03; the other two are enabled and have not been fired there. What was tried, in order, with the chat excerpt and screenshots: [`IDE.md`](IDE.md).
+
 ## Check by hand afterwards
 
 ```bash

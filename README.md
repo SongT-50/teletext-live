@@ -26,11 +26,11 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Requirements defined | 198 |
 | Tasks defined | 188 |
 | Tasks ticked | 188 |
-| Tests (full `node --test` run) | 598 |
+| Tests (full `node --test` run) | 601 |
 | Pages | 14 |
 | Index slots used | 12 |
 | Index slots in total | 16 |
-| Kiro IDE hooks (not yet fired) | 3 |
+| Kiro IDE hooks (registered, enabled) | 3 |
 | Kiro CLI agent hooks | 3 |
 | Agents | 2 |
 | MCP tools | 4 |
@@ -223,7 +223,7 @@ No external test framework is required — uses Node's built-in `node:test`.
 
 Two sets of hooks automate checks while working on this repo with Kiro.
 
-**Kiro IDE hooks** (`.kiro/hooks/<id>.json`, trigger `PostFileSave`, action type `agent`). These three are written in the documented v1 hook format (<https://kiro.dev/docs/hooks/>) but **have not been fired**: this project was built with the Kiro CLI, not the IDE, so there is no evidence they work. Only the CLI agent hooks below have a firing record.
+**Kiro IDE hooks** (`.kiro/hooks/<id>.json`, trigger `PostFileSave`, action type `agent`). These three are written in the documented v1 hook format (<https://kiro.dev/docs/hooks/>) and are now **registered and enabled in the Kiro IDE (2026-12-03)** (`"enabled": true`). `validate-pages` fired once in the IDE on 2026-12-03, when the IDE agent saved `pages/101.json` and ran the validator; `run-tests-on-engine-save` and `spec-sync-on-task-change` are enabled but have not been fired in the IDE. One manual Ctrl+S in the editor did not fire `validate-pages`. The record is [`docs/kiro-sessions/IDE.md`](docs/kiro-sessions/IDE.md). Each matcher accepts `/` or `\` as the path separator, so it also matches Windows paths such as `c:\...\pages\101.json` (checked by `test/consistency.test.js`).
 
 | Hook | Fires when | What it does |
 |------|------------|--------------|
@@ -254,7 +254,11 @@ kiro-cli chat --v3 --agent teletext-dev
 
 **Build status on the board (page 920).** After every run the three hook scripts also write `data/build-status.json`: time, hook, tool and file, validator result, test totals, whether the run was skipped, checks run and failing in the current session, and the last 6 results. Page 920 draws it and re-reads it every 3 s. A skipped write is not a check and is not counted. A failed write of this file never fails a hook (the error goes to stderr). The file is committed, so on the public site page 920 shows the state at the last commit; it changes live only when the site is served from a working tree where the hooks run (`node tools/serve.cjs`). Tests redirect the file with `TTL_BUILD_STATUS`.
 
-**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. Not every line is a check: lines that start with `skipped:` record a write outside `pages/`, `engine/`, `sources/` and `test/`, where the hook does nothing. `node tools/count-facts.mjs` counts the lines by class (see "Facts"). The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
+**`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. Not every line is a check: lines that start with `skipped:` record a write outside `pages/`, `engine/`, `sources/` and `test/`, where the hook does nothing. `node tools/count-facts.mjs` counts the lines by class (see "Facts"). The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log; the one IDE firing is recorded by hand in `docs/kiro-sessions/IDE.md`.
+### CLI vs IDE: what I used each for
+
+Everything was built with the Kiro CLI: non-interactive sessions, the custom agents, and command hooks with a firing log. The IDE was used once, at the end, to check that the hooks, the MCP server, the steering files and the skill load there too. It did, and it exposed a Windows path bug in a hook matcher that the CLI never exercised. See [`docs/kiro-sessions/IDE.md`](docs/kiro-sessions/IDE.md).
+
 ## Hackathon
 
 Built for **Kiroween 2026 — Resurrection**: bringing a dead technology back to life to solve a modern problem.

@@ -1,8 +1,8 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-03T07:40:53.568Z",
+  "updatedAt": "2026-12-03T08:22:02.335Z",
   "last": {
-    "at": "2026-12-03T07:40:53.568Z",
+    "at": "2026-12-03T08:22:02.335Z",
     "hook": "turn-summary",
     "event": "Stop",
     "tool": null,
@@ -12,14 +12,14 @@
     "validator": {
       "ok": true,
       "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T07:40:53.568Z"
+      "at": "2026-12-03T08:22:02.335Z"
     },
     "tests": {
       "ok": true,
-      "total": 598,
-      "pass": 598,
+      "total": 601,
+      "pass": 601,
       "fail": 0,
-      "at": "2026-12-03T07:40:53.568Z"
+      "at": "2026-12-03T08:22:02.335Z"
     },
     "ok": true
   },
@@ -27,23 +27,32 @@
     "validator": {
       "ok": true,
       "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T07:40:53.568Z"
+      "at": "2026-12-03T08:22:02.335Z"
     },
     "tests": {
       "ok": true,
-      "total": 598,
-      "pass": 598,
+      "total": 601,
+      "pass": 601,
       "fail": 0,
-      "at": "2026-12-03T07:40:53.568Z"
+      "at": "2026-12-03T08:22:02.335Z"
     }
   },
   "session": {
-    "id": "sess_dfb24ce7-dde5-4b38-a862-58723f6ecbe7",
-    "since": "2026-12-03T07:26:31.546Z",
-    "checks": 8,
-    "failing": 6
+    "id": "sess_8cd76b6b-9108-4904-9f2a-1432a202bb2c",
+    "since": "2026-12-03T08:17:58.302Z",
+    "checks": 2,
+    "failing": 0
   },
   "recent": [
+    {
+      "at": "2026-12-03T08:22:02.335Z",
+      "hook": "turn-summary",
+      "event": "Stop",
+      "tool": null,
+      "file": null,
+      "what": "validator+tests",
+      "ok": true
+    },
     {
       "at": "2026-12-03T07:40:53.568Z",
       "hook": "turn-summary",
@@ -88,16 +97,7 @@
       "file": "test/header-clock.test.js",
       "what": "tests",
       "ok": false
-    },
-    {
-      "at": "2026-12-03T07:32:20.628Z",
-      "hook": "check-after-write",
-      "event": "PostToolUse",
-      "tool": "fs_write",
-      "file": "engine/header-time.js",
-      "what": "tests",
-      "ok": false
     }
   ],
-  "strip": "GRRRRRRGRRRRRRGGRRRGRRRR"
+  "strip": "GGRRRRRRGRRRRRRGGRRRGRRR"
 }

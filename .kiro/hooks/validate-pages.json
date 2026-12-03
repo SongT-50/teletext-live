@@ -3,13 +3,14 @@
   "hooks": [
     {
       "name": "validate-pages",
-      "description": "Runs the page validator whenever a file under pages/ is saved, and fixes violations. Not yet fired: the project was built with the Kiro CLI.",
+      "description": "Runs the page validator whenever a file under pages/ is saved, and fixes violations. Registered and enabled in the Kiro IDE on 2026-12-03. Fired once there that day, when the IDE agent saved pages/101.json (docs/kiro-sessions/IDE.md).",
       "trigger": "PostFileSave",
-      "matcher": "pages/[0-9][0-9][0-9]\\.json$",
+      "matcher": "(^|[\\\\/])pages[\\\\/][0-9][0-9][0-9]\\.json$",
       "action": {
         "type": "agent",
         "prompt": "A file under pages/ was just saved (it matches pages/NNN.json).\n\nRun the real validator from the repo root and read its output:\n\nnode tools/validate-pages.mjs\n\nIt is the single source of truth. Do not re-implement its checks by eye. In short it enforces:\n1. Valid JSON; the file name equals the \"page\" field; \"title\" is at most 20 characters; exactly 24 rows; every row has \"cells\".\n2. A string \"cells\" is at most 40 characters (the renderer pads it); an array \"cells\" has exactly 40 entries. A {{binding}} placeholder counts as written, so check the longest value the adapter returns.\n3. Only the eight palette colours (black, red, green, yellow, blue, magenta, cyan, white) in fg and bg. \"fastext\" values are page numbers 100-999 or null.\n4. Page numbers: the shipped pages are 100, 101, 200, 300, 400, 500, 900, 910, 777 and 778. A page made from an API uses a free number 600-799 except 777 and 778, grouped in steps of 10 (600, 610, 620 ...). Never renumber an existing page.\n5. Data pages show the source URL and a Fetched: row. A page made from an API has no \"fragment\" and no concealed text. Concealed fragments exist only on pages 200, 300, 400 and 500 and must match engine/lost.js.\n6. pages/100.json: the two-column index list in \"listRows\" (rows 8-15, 16 slots, entries of exactly 20 characters, filled in order), the P777 row (\"lostLine\", never part of the list), and the \"kiosk\" array (existing pages only, never 910, never 777 or 778).\n7. Pages 777 and 778 carry no data source; page 910 is drawn by the engine (view \"kiosklog\") and its double-height rows are followed by blank rows.\n\nIf the validator reports a violation, fix the file with the smallest change and run the validator again. Then reply with one line: \"<file> passes the validator.\" If a validator rule itself looks wrong, say so and do not edit tools/validate-pages.mjs."
-      }
+      },
+      "enabled": true
     }
   ]
 }

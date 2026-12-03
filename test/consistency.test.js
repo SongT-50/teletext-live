@@ -125,7 +125,7 @@ describe('REQ-184: the README numbers equal tools/count-facts.mjs', () => {
       ['Pages', f.pages],
       ['Index slots used', f.indexSlots.used],
       ['Index slots in total', f.indexSlots.total],
-      ['Kiro IDE hooks (not yet fired)', f.ideHooks],
+      ['Kiro IDE hooks (registered, enabled)', f.ideHooks],
       ['Kiro CLI agent hooks', f.cliAgentHooks],
       ['Agents', f.agents],
       ['MCP tools', f.mcpTools],
@@ -236,6 +236,34 @@ describe('REQ-188: the hook claim says exactly what the hook sees', () => {
 
 // ── REQ-189 ─────────────────────────────────────────────────────────────────
 
+describe('IDE record (2026-12-03): docs, images and claims agree', () => {
+  const doc = read('docs', 'kiro-sessions', 'IDE.md');
+  const png = [0x89, 0x50, 0x4e, 0x47];
+
+  test('IDE.md embeds both images, which exist as PNG files, and the excerpt', () => {
+    for (const f of ['ide-hook-fired.png', 'ide-hooks-mcp-steering.png']) {
+      assert.ok(doc.includes(`](img/${f})`), f);
+      const b = readFileSync(join(ROOT, 'docs', 'kiro-sessions', 'img', f));
+      assert.deepEqual([...b.subarray(0, 4)], png, `${f} is a PNG`);
+    }
+    assert.ok(doc.includes('3 tool calls') && doc.includes('1 hook triggered') && doc.includes('All 14 page file(s) are valid.'));
+    assert.ok(!/@[a-z0-9-]+\.[a-z]{2,}/i.test(doc), 'no email address in IDE.md');
+  });
+
+  test('one IDE firing: validate-pages only; the other two are said to be unfired', () => {
+    assert.match(doc, /`validate-pages` fired once in the IDE/);
+    assert.match(doc, /Neither has been fired in the IDE/);
+    const hook = n => JSON.parse(read('.kiro', 'hooks', `${n}.json`)).hooks[0].description;
+    assert.match(hook('validate-pages'), /Fired once/);
+    assert.match(hook('run-tests-on-engine-save'), /Not yet fired in the IDE/);
+    assert.match(hook('spec-sync-on-task-change'), /Not yet fired in the IDE/);
+    const readme = read('README.md');
+    assert.ok(readme.includes('fired once in the IDE on 2026-12-03') && readme.includes('CLI vs IDE: what I used each for'));
+    for (const f of [readme, read('.kiro', 'steering', 'tech.md'), read('.kiro', 'steering', 'structure.md'), read('docs', 'kiro-sessions', 'README.md')]) {
+      assert.ok(!/recorded separately|never (been )?fired|never enabled/.test(f), 'no stale IDE claim');
+    }
+  });
+});
 describe('REQ-189: steering and the IDE hook prompts are current', () => {
   const product = read('.kiro', 'steering', 'product.md');
   const structure = read('.kiro', 'steering', 'structure.md');
@@ -267,6 +295,29 @@ describe('REQ-189: steering and the IDE hook prompts are current', () => {
     assert.ok(new RegExp(t.matcher).test('engine/kiosk-log-view.js') && new RegExp(t.matcher).test('test\\round2.test.js'));
     assert.ok(new RegExp(s.matcher).test('.kiro/specs/page-from-api/tasks.md'));
     for (const h of [v, t, s]) assert.equal(h.trigger, 'PostFileSave');
+  });
+
+  test('all three matchers accept Windows and POSIX, absolute and relative paths, and stay enabled', () => {
+    const cases = {
+      'validate-pages': {
+        yes: ['pages/101.json', 'pages\\101.json', 'c:\\Users\\x\\teletext-live\\pages\\101.json', '/home/x/teletext-live/pages/101.json', 'C:/x/teletext-live/pages/610.json'],
+        no: ['pages/101.txt', 'pages/10.json', 'mypages/101.json', 'pages\\sub\\101.json.bak'],
+      },
+      'run-tests-on-engine-save': {
+        yes: ['engine/main.js', 'test\\round2.test.js', 'c:\\Users\\x\\teletext-live\\sources\\iss.js', '/home/x/teletext-live/engine/mosaic.js'],
+        no: ['engine/main.css', 'tools/x.js', 'myengine/main.js'],
+      },
+      'spec-sync-on-task-change': {
+        yes: ['.kiro/specs/page-from-api/tasks.md', '.kiro\\specs\\page-from-api\\tasks.md', 'c:\\Users\\x\\teletext-live\\.kiro\\specs\\lost-broadcast\\tasks.md', '/home/x/teletext-live/.kiro/specs/a/tasks.md'],
+        no: ['.kiro/specs/a/design.md', '.kiro/specs/tasks.md'],
+      },
+    };
+    for (const [name, c] of Object.entries(cases)) {
+      const h = ide(name), re = new RegExp(h.matcher);
+      assert.equal(h.enabled, true, `${name} stays enabled`);
+      for (const p of c.yes) assert.ok(re.test(p), `${name} matches ${p}`);
+      for (const p of c.no) assert.ok(!re.test(p), `${name} ignores ${p}`);
+    }
   });
 
   test('validate-pages runs the real validator and knows 600-799, 910 and the index rules', () => {
