@@ -27,7 +27,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
  * { "__responses": [ { "match": "url substring", "body": {...} } ] } for adapters that make several requests.
  * Empty after the machinery spec: no data page has been added yet.
  */
-export const API_PAGES = [];
+export const API_PAGES = [
+  { page: 600, source: 'airquality', fixture: 'airquality.json' },
+];
 
 // ── Contract checker ───────────────────────────────────────────────────
 
@@ -271,5 +273,100 @@ describe('contract checker self-tests', () => {
     const before = globalThis.fetch;
     await check();
     assert.equal(globalThis.fetch, before);
+  });
+});
+
+
+// -- Page 600 (airquality): Open-Meteo air quality in ten cities -------------
+
+describe('page 600 air quality adapter', () => {
+  const CITY_ORDER = ['Seoul', 'London', 'New York', 'Tokyo', 'Delhi', 'Sydney', 'Lagos', 'Sao Paulo', 'Cairo', 'Mexico City'];
+  const entry = (aqi, pm25, pm10) => ({ current: { european_aqi: aqi, pm2_5: pm25, pm10 } });
+  const run = async (body, mode = 'ok') => {
+    const f = installFetch(body, mode);
+    try {
+      const mod = await import(pathToFileURL(join(ROOT, 'sources', 'airquality.js')).href);
+      return { res: await mod.fetch(), calls: f.calls };
+    } finally { f.restore(); }
+  };
+  const rowsOf = (res) => JSON.parse(res.bindings.__rows__);
+
+  test('one 40-character row per city, in the requested order', async () => {
+    const fixture = JSON.parse(await readFile(join(ROOT, 'test', 'fixtures', 'airquality.json'), 'utf8'));
+    const { res, calls } = await run(fixture);
+    const rows = rowsOf(res);
+    assert.equal(rows.length, 10);
+    rows.forEach((r, i) => {
+      assert.equal([...r.cells].length, 40);
+      assert.ok(r.cells.slice(3, 15).startsWith(CITY_ORDER[i]), `row ${i}: ${r.cells}`);
+    });
+    assert.match(calls[0].url, /air-quality-api\.open-meteo\.com\/v1\/air-quality/);
+    assert.match(calls[0].url, /current=european_aqi,pm2_5,pm10/);
+    assert.ok(calls[0].init.signal instanceof AbortSignal);
+  });
+
+  test('colour and band word follow the European AQI bands', async () => {
+    const cases = [
+      [10, 'green', 'GOOD'], [19, 'green', 'GOOD'], [20, 'yellow', 'FAIR'], [39, 'yellow', 'FAIR'],
+      [40, 'yellow', 'MODERATE'], [59, 'yellow', 'MODERATE'], [60, 'red', 'POOR'], [79, 'red', 'POOR'],
+      [80, 'red', 'V.POOR'], [99, 'red', 'V.POOR'], [100, 'red', 'EXTREME'], [250, 'red', 'EXTREME'],
+    ];
+    const body = cases.map(([aqi]) => entry(aqi, 5, 8));
+    const { res } = await run(body.slice(0, 10));
+    const rows = rowsOf(res);
+    cases.slice(0, 10).forEach(([aqi, fg, word], i) => {
+      assert.equal(rows[i].fg, fg, `AQI ${aqi}`);
+      assert.equal(rows[i].cells.slice(31, 40).trim(), word, `AQI ${aqi}`);
+    });
+    const { res: res2 } = await run(cases.slice(10).map(([aqi]) => entry(aqi, 5, 8)));
+    const rows2 = rowsOf(res2);
+    assert.equal(rows2[0].cells.slice(31).trim(), 'EXTREME');
+    assert.equal(rows2[0].fg, 'red');
+  });
+
+  test('values sit in fixed columns and extreme numbers stay inside 40 columns', async () => {
+    const { res } = await run(Array(10).fill(entry(150, 999.94, 1234.5)));
+    for (const r of rowsOf(res)) {
+      assert.equal([...r.cells].length, 40);
+      assert.equal(r.cells.slice(15, 18), '150');
+      assert.equal(r.cells.slice(19, 24), '999.9');
+    }
+  });
+
+  test('missing values show -- and NO DATA in white, never throw', async () => {
+    const body = Array(10).fill(entry(null, null, null));
+    body[0] = entry(30, 12.3, 20);
+    const { res } = await run(body);
+    const rows = rowsOf(res);
+    assert.equal(rows[1].fg, 'white');
+    assert.match(rows[1].cells, /--\s+--\.?\s*--|--/);
+    assert.equal(rows[1].cells.slice(31).trim(), 'NO DATA');
+    assert.equal(rows[0].cells.slice(15, 18), ' 30');
+  });
+
+  test('fetchTime has the required format and the page shows the host', async () => {
+    const fixture = JSON.parse(await readFile(join(ROOT, 'test', 'fixtures', 'airquality.json'), 'utf8'));
+    const { res } = await run(fixture);
+    assert.match(res.fetchTime, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    const pageDef = JSON.parse(await readFile(join(ROOT, 'pages', '600.json'), 'utf8'));
+    assert.ok(pageDef.rows.some(r => r.cells.includes(new URL(res.sourceUrl).hostname)));
+    assert.ok(pageDef.title.length <= 20);
+  });
+
+  for (const [mode, label] of [['reject', 'network failure'], ['http500', 'HTTP 500']]) {
+    test(`error path: ${label} gives an error line and no bindings`, async () => {
+      const { res } = await run({}, mode);
+      assert.equal(res.fetchTime, null);
+      assert.deepEqual(res.bindings, {});
+      assert.equal(typeof res.error, 'string');
+      assert.ok(res.error.length > 0 && !res.error.includes('\n'));
+      assert.match(res.sourceUrl, /^https:\/\/air-quality-api\.open-meteo\.com\//);
+    });
+  }
+
+  test('error path: a body without current data is an error, not an empty page', async () => {
+    const { res } = await run({ error: true, reason: 'bad' });
+    assert.equal(typeof res.error, 'string');
+    assert.deepEqual(res.bindings, {});
   });
 });

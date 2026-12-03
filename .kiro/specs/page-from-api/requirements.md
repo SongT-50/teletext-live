@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 24 requirements** (REQ-102 to REQ-125, no gaps). The other two specs define 77 (44 in `teletext-live`, 33 in `lost-broadcast`), so 101 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 28 requirements** (REQ-102 to REQ-129, no gaps). The other two specs define 77 (44 in `teletext-live`, 33 in `lost-broadcast`), so 105 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent can see the 40 × 24 screen through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -214,3 +214,29 @@ As a maintainer, I want one test command, the same everywhere.
 - The command is `node --test "test/*.test.js" test/grid-invariant.js` (Node 21 or newer expands the glob). It picks up new test files without edits.
 - `README.md`, `.kiro/steering/tech.md`, the `run-tests-on-engine-save` hook prompt, `docs/kiro-sessions/README.md`, the `page-maker` prompt and this spec's tasks all use this command. No live instruction lists the test files one by one. Run records in the older `tasks.md` files are history and stay as written.
 - The existing 127 tests still pass.
+
+## Page 600 - AIR QUALITY
+Added 2026-12-03 from https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.57,51.51,40.71,35.68,28.61,-33.87,6.52,-23.55,30.04,19.43&longitude=126.98,-0.13,-74.01,139.69,77.21,151.21,3.38,-46.63,31.24,-99.13&current=european_aqi,pm2_5,pm10
+
+**REQ-126** - Air quality data  
+As a visitor, I want the current air quality in ten world cities.
+
+- WHEN page 600 is opened, THEN the system SHALL call sources/airquality.js, which requests the endpoint above once with an 8 second timeout, and show one row each for Seoul, London, New York, Tokyo, Delhi, Sydney, Lagos, Sao Paulo, Cairo and Mexico City with European AQI, PM2.5 and PM10.
+- WHEN a value is missing in the response, THEN the row SHALL show `--` for that value and the band word `NO DATA`.
+
+**REQ-127** - Band colour and word  
+As a visitor, I want the AQI band shown by colour and by a word.
+
+- WHEN the European AQI is 0-19, THEN the row SHALL be green with the word GOOD. WHEN it is 20-39 or 40-59, THEN the row SHALL be yellow with FAIR or MODERATE. WHEN it is 60-79, 80-99 or 100 and above, THEN the row SHALL be red with POOR, V.POOR or EXTREME.
+- The band word SHALL always be present, so colour is never the only signal.
+
+**REQ-128** - Layout and source display  
+As a visitor, I want a page that fits the 40 x 24 grid and names its source.
+
+- WHEN the adapter returns rows, THEN every row SHALL be exactly 40 characters and no text SHALL pass column 39.
+- WHEN the page is shown, THEN it SHALL show the host and path of the source and `Fetched: {{fetchTime}}`. The page has no fragment and no concealed text.
+
+**REQ-129** - Failure handling  
+As a visitor, I want a failed request to leave the page usable.
+
+- WHEN the network fails, the server answers HTTP 500, or the body has no current data, THEN `fetch()` SHALL NOT throw and SHALL resolve `{ bindings: {}, fetchTime: null, sourceUrl, error }` so the engine falls back to the last cached payload.

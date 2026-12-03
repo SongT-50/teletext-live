@@ -25,7 +25,7 @@
     { "fg": "white",  "bg": "black", "cells": "  --------------------------------------" },
     { "fg": "white",  "bg": "black", "cells": "  Type three digits to navigate.        " },
     { "fg": "white",  "bg": "black", "cells": "  Press h=HOLD  r=REVEAL  F1-F4=Fastext " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "cyan",   "bg": "black", "cells": "   600  Air quality (10 cities)         " },
     { "fg": "white",  "bg": "black", "cells": "                                        " },
     { "fg": "white",  "bg": "black", "cells": "                                        " },
     { "fg": "white",  "bg": "black", "cells": "                                        " },

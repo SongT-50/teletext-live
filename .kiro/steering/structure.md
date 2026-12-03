@@ -23,6 +23,7 @@ teletext-live/
 │   ├── 300.json            # Earthquakes (declares sub-pages)
 │   ├── 400.json            # Currency
 │   ├── 500.json            # ISS
+│   ├── 600.json            # Air quality (Open-Meteo)
 │   ├── 777.json            # The Lost Broadcast (view: "lost")
 │   ├── 778.json            # Lost Broadcast reset (view: "lost")
 │   └── 900.json            # Meta / source viewer
@@ -30,7 +31,8 @@ teletext-live/
 │   ├── weather.js          # Open-Meteo adapter
 │   ├── earthquakes.js      # USGS GeoJSON adapter
 │   ├── currency.js         # Frankfurter API adapter
-│   └── iss.js              # Where The ISS At adapter
+│   ├── iss.js              # Where The ISS At adapter
+│   └── airquality.js       # Open-Meteo air quality adapter (page 600)
 ├── test/
 │   ├── grid-invariant.js   # Property-based: every rendered page is 40 × 24
 │   ├── renderer.test.js    # Unit: padding, truncation, colour codes

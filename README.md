@@ -2,7 +2,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext (Ceefax/Oracle style) as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`) and 24 more in `.kiro/specs/page-from-api`: 101 in total. The REQ numbering has gaps, so the highest number (REQ-125) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`) and 28 more in `.kiro/specs/page-from-api`: 105 in total. The REQ numbering has gaps, so the highest number (REQ-129) is not the count.
 
 ## Running locally
 
@@ -57,6 +57,7 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | 300 | Earthquakes M4.5+, last 24 h | [USGS GeoJSON](https://earthquake.usgs.gov/) |
 | 400 | Currency rates vs USD & EUR | [Frankfurter / ECB](https://www.frankfurter.dev/) |
 | 500 | ISS current position on map | [Where The ISS At](https://wheretheiss.at/) |
+| 600 | Air quality in 10 cities (European AQI, PM2.5, PM10) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 900 | Meta — JSON source of last page | Engine |
 | 777 | The Lost Broadcast — a dead channel. Find the four fragments with REVEAL to bring it back | All four sources, once restored |
 | 778 | Reset signal — clears Lost Broadcast progress so you can replay it | Static |

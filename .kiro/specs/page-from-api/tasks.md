@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/lost-broadcast/tasks.md` (last used: T-78). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 12 tasks** (T-79 to T-90). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
+**Count: this file defines 16 tasks** (T-79 to T-94). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
 
 ---
 
@@ -57,3 +57,11 @@ The `page-maker` agent appends one section per page here, in this form:
 ```
 
 No data page has been added yet.
+
+## Page 600 - AIR QUALITY
+Added 2026-12-03 from https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.57,51.51,40.71,35.68,28.61,-33.87,6.52,-23.55,30.04,19.43&longitude=126.98,-0.13,-74.01,139.69,77.21,151.21,3.38,-46.63,31.24,-99.13&current=european_aqi,pm2_5,pm10
+
+- [x] **T-91** Probe the endpoint (HTTP 200, `Access-Control-Allow-Origin: *`, 3.9 kB, no key) and write `sources/airquality.js`. _(REQ-126, REQ-127, REQ-129)_
+- [x] **T-92** Write `pages/600.json` (`__rows__` slot, band legend, source host and path, Fetched row), check it with `render_page`, and add it to `pages/100.json` and the README page table. _(REQ-127, REQ-128)_
+- [x] **T-93** Save `test/fixtures/airquality.json`, register page 600 in `API_PAGES` and add adapter tests for bands, widths, missing values and both error paths. _(REQ-126, REQ-127, REQ-128, REQ-129)_
+- [x] **T-94** Add `sources/airquality.js` to `.kiro/steering/structure.md`, run the validator and the full test command. _(REQ-124, REQ-128)_
