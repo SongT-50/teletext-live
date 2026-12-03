@@ -4,16 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Teletext Live</title>
+  <link rel="preload" href="fonts/bedstead.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="tt-frame">
     <!--
-      tt-grid-wrapper: a sizing shim so scaled #tt-grid does not collapse layout.
-      engine/main.js writes its width/height after computing the scale factor.
+      tt-bezel: the TV surround. tt-grid-wrapper: the 4:3 picture, sized by CSS
+      alone (no layout shift when pages change); its ::after is the CRT overlay.
+      engine/scaler.js scales #tt-grid to fill it exactly.
     -->
-    <div id="tt-grid-wrapper">
-      <div id="tt-grid" role="region" aria-label="Teletext display"></div>
+    <div id="tt-bezel">
+      <div id="tt-grid-wrapper">
+        <div id="tt-grid" role="region" aria-label="Teletext display"></div>
+      </div>
     </div>
     <div id="tt-live" class="tt-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="tt-controls" aria-label="Teletext remote control">
@@ -36,6 +40,9 @@
         <button class="tt-fastext-key tt-fastext-green"  id="fastext-green"  tabindex="0" role="button" aria-label="Fastext green key">GREEN</button>
         <button class="tt-fastext-key tt-fastext-yellow" id="fastext-yellow" tabindex="0" role="button" aria-label="Fastext yellow key">YELLOW</button>
         <button class="tt-fastext-key tt-fastext-cyan"   id="fastext-cyan"   tabindex="0" role="button" aria-label="Fastext cyan key">CYAN</button>
+      </div>
+      <div id="tt-options" aria-label="Display options">
+        <button id="btn-crt" class="tt-btn tt-crt" tabindex="0" aria-pressed="true" aria-label="CRT effect">CRT</button>
       </div>
     </div>
   </div>

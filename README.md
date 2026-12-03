@@ -1,8 +1,8 @@
 # Teletext Live
 
-Teletext Live resurrects 1980s broadcast teletext (Ceefax/Oracle style) as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
+Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`) and 28 more in `.kiro/specs/page-from-api`: 105 in total. The REQ numbering has gaps, so the highest number (REQ-129) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 28 more in `.kiro/specs/page-from-api` and 23 in `.kiro/specs/authentic-display`: 128 in total. The REQ numbering has gaps, so the highest number (REQ-152) is not the count.
 
 ## Running locally
 
@@ -17,6 +17,16 @@ python3 -m http.server 8080
 ```
 
 Then open `http://localhost:8080` (or the port your server reports).
+
+## The picture
+
+The page is drawn in Bedstead 3.261, a teletext typeface by Ben Harris (CC0-1.0, self-hosted in `fonts/`, no third-party request). Pictures use the 2 × 3 "sextant" mosaic cells that teletext decoders drew: the masthead on page 100, the 80 × 36 pixel world map on page 500 and the interference on page 777 (`engine/mosaic.js`). The 40 × 24 grid fills a 4:3 picture in a TV bezel as tall as the window allows. While a page loads, the header page number rolls like a set searching for it. Flashing text blinks at the SAA5050 decoder rate (1.28 s, 75 % on).
+
+A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT key on the remote turns it off and remembers the choice; `?crt=0` or `?crt=1` overrides it for one visit. It is always off when the system asks for more contrast.
+
+## Kiosk mode
+
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600; add new pages there). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen.
 
 ## Navigating
 
@@ -56,7 +66,7 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | 200 | World weather — 10 cities | [Open-Meteo](https://open-meteo.com/) |
 | 300 | Earthquakes M4.5+, last 24 h | [USGS GeoJSON](https://earthquake.usgs.gov/) |
 | 400 | Currency rates vs USD & EUR | [Frankfurter / ECB](https://www.frankfurter.dev/) |
-| 500 | ISS current position on map | [Where The ISS At](https://wheretheiss.at/) |
+| 500 | ISS current position on an 80 × 36 pixel mosaic world map | [Where The ISS At](https://wheretheiss.at/) |
 | 600 | Air quality in 10 cities (European AQI, PM2.5, PM10) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 900 | Meta — JSON source of last page | Engine |
 | 777 | The Lost Broadcast — a dead channel. Find the four fragments with REVEAL to bring it back | All four sources, once restored |
@@ -92,8 +102,9 @@ Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, 
 
 ```
 index.html          Entry point
-style.css           Teletext palette, grid, animations
-engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view)
+style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, animations
+fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
+engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk)
 pages/              One JSON file per page
 sources/            One ES module per live data source
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples

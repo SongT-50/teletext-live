@@ -44,9 +44,11 @@ export function enforceRowCells(cells, rowFg = 'white', rowBg = 'black') {
   let arr;
 
   if (typeof cells === 'string') {
-    // Pad or truncate string to exactly COLS
-    const padded = cells.padEnd(COLS, ' ').slice(0, COLS);
-    arr = padded.split('').map(ch => ({ ch, fg, bg }));
+    // Split by code point (sextant mosaics live outside the BMP), then pad or
+    // truncate to exactly COLS cells.
+    const chars = Array.from(cells).slice(0, COLS);
+    while (chars.length < COLS) chars.push(' ');
+    arr = chars.map(ch => ({ ch, fg, bg }));
   } else if (Array.isArray(cells)) {
     // Normalise each cell, then pad/truncate
     arr = cells.slice(0, COLS).map(cell => ({
@@ -230,7 +232,7 @@ export function renderPage(pageObj, gridEl) {
 
       // Mark block graphics characters for styling
       const cp = (cell.ch ?? ' ').codePointAt(0);
-      if ((cp >= 0x2580 && cp <= 0x259F) || cp === 0x2588) {
+      if ((cp >= 0x2580 && cp <= 0x259F) || (cp >= 0x1FB00 && cp <= 0x1FB3B)) {
         span.dataset.block = 'true';
       }
 

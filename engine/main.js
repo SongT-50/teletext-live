@@ -5,7 +5,7 @@
  * starts the clock.
  */
 
-import { renderPage, resolveBindings, setReveal, enforceRowCells, setRenderHook, applyFragment } from './renderer.js';
+import { renderPage, resolveBindings, setReveal, enforceRowCells, setRenderHook, applyFragment, patchRowText } from './renderer.js';
 import { initNavigator, setCurrentPage, updateFastextLinks, getRevealActive, setDigitCapture } from './navigator.js';
 import { startClock, buildHeaderRow } from './clock.js';
 import { readCache, writeCache } from './cache.js';
@@ -13,6 +13,9 @@ import { initScaler } from './scaler.js';
 import { registerTimer, releaseTimer, cancelAll as cancelAllTimers } from './timers.js';
 import { createLostGame, loadBulletinSources } from './lost.js';
 import { createLostView, indexLostRow } from './lost-view.js';
+import { createSeeker } from './seek.js';
+import { parseDisplayOptions, resolveCrt, CRT_KEY } from './display.js';
+import { createKiosk, DEFAULT_KIOSK_PAGES } from './kiosk.js';
 
 const COLS = 40;
 const ROWS = 24;
@@ -25,6 +28,10 @@ const ROWS = 24;
  * @returns {Object} resolved page object
  */
 function buildLoadingPage(pageNum) {
+  return { ...buildLoadingRows(pageNum), _loading: true };
+}
+
+function buildLoadingRows(pageNum) {
   return buildSystemPage(pageNum, 'cyan', [
     '',
     '',
@@ -129,6 +136,24 @@ let _currentPageDef = null;
 let _stopClock = null;
 let _subPageIndex = 0;
 let _gridEl = null;
+/** Header page-number roll while a page loads (REQ-139). */
+let _seeker = null;
+/** Kiosk rotation (REQ-146..REQ-149); null unless ?kiosk=1. */
+let _kiosk = null;
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The one way main.js draws a page. Any page other than the loading page is
+ * the page arriving, so the header roll stops first (REQ-139).
+ */
+function paint(pageObj, gridEl = _gridEl) {
+  if (!pageObj._loading && _seeker) _seeker.stop();
+  renderPage(pageObj, gridEl);
+}
 
 /**
  * Monotonically-increasing navigation token.
@@ -177,7 +202,7 @@ function initLostBroadcast() {
   _lostGame = createLostGame();
   _lostView = createLostView({
     game: _lostGame,
-    render: pageObj => renderPage(resolveBindings(pageObj, {}), _gridEl),
+    render: pageObj => paint(resolveBindings(pageObj, {}), _gridEl),
     announce,
     onFastext: links => updateFastextLinks(links),
     setCapture: setDigitCapture,
@@ -218,8 +243,17 @@ function boot() {
     return;
   }
 
+  initDisplayOptions();
+
+  _seeker = createSeeker({
+    patch: text => patchRowText(_gridEl, 0, 21, text, 'white', 'black'),
+    registerTimer,
+    releaseTimer,
+    reducedMotion: prefersReducedMotion,
+  });
+
   // Show loading state immediately so there's always something on screen
-  renderPage(buildLoadingPage(100), _gridEl);
+  paint(buildLoadingPage(100), _gridEl);
 
   // Initialise viewport scaler (must come before first real render so the
   // natural grid dimensions are correct).
@@ -262,10 +296,68 @@ function boot() {
   navigateTo(!isNaN(initial) && initial >= 100 && initial <= 999 ? initial : 100);
 }
 
+// ── Display options: CRT switch and kiosk mode ──────────────────────
+
+function readStoredCrt() {
+  try { return window.localStorage.getItem(CRT_KEY); } catch (_) { return null; }
+}
+
+function applyCrt(on) {
+  document.body.classList.toggle('tt-crt-off', !on);
+  const btn = document.getElementById('btn-crt');
+  if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function initDisplayOptions() {
+  const opts = parseDisplayOptions(window.location.search);
+  let crtOn = resolveCrt({ param: opts.crt, stored: readStoredCrt() });
+  applyCrt(crtOn);
+  const btn = document.getElementById('btn-crt');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      crtOn = !crtOn;
+      applyCrt(crtOn);
+      try { window.localStorage.setItem(CRT_KEY, crtOn ? '1' : '0'); } catch (_) {}
+    });
+  }
+  if (opts.kiosk) initKiosk();
+}
+
+function initKiosk() {
+  document.body.classList.add('tt-kiosk');
+  _kiosk = createKiosk({
+    pages: DEFAULT_KIOSK_PAGES,
+    now: () => Date.now(),
+    navigate: page => navigateTo(page),
+    current: () => _currentPageNum,
+    registerTimer,
+    releaseTimer,
+  });
+  // The rotation list lives in pages/100.json ("kiosk").
+  fetch('pages/100.json')
+    .then(res => (res.ok ? res.json() : null))
+    .then(def => { if (def && _kiosk) _kiosk.setPages(def.kiosk); })
+    .catch(() => {});
+
+  const interact = () => { if (_kiosk) _kiosk.interact(); };
+  window.addEventListener('keydown', e => {
+    interact();
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && typeof el.requestFullscreen === 'function') {
+        try { el.requestFullscreen().catch(() => {}); } catch (_) {}
+      }
+    }
+  }, true);
+  window.addEventListener('pointerdown', interact, { passive: true, capture: true });
+  window.addEventListener('touchstart', interact, { passive: true, capture: true });
+}
+
 // ── Navigation ─────────────────────────────────────────────────────────
 
 async function navigateTo(pageNum) {
   cancelAllTimers();
+  if (_kiosk) _kiosk.arm();
   if (_lostView) _lostView.leave(); // reset partial code input, release digit capture
   _subPageIndex = 0;
 
@@ -276,8 +368,9 @@ async function navigateTo(pageNum) {
   // Update URL hash
   window.location.hash = String(pageNum);
 
-  // Show loading state
-  renderPage(buildLoadingPage(pageNum), _gridEl);
+  // Show loading state; the header number rolls until the page arrives
+  paint(buildLoadingPage(pageNum), _gridEl);
+  _seeker.start(pageNum);
 
   // Load page definition
   let pageDef;
@@ -299,7 +392,7 @@ async function navigateTo(pageNum) {
   // Validate basic schema
   if (!pageDef || typeof pageDef !== 'object' || !Array.isArray(pageDef.rows)) {
     if (myToken !== _navToken) return;
-    renderPage(buildFormatErrorPage(pageNum), _gridEl);
+    paint(buildFormatErrorPage(pageNum), _gridEl);
     setCurrentPage(pageNum);
     _currentPageNum = pageNum;
     return;
@@ -356,7 +449,7 @@ async function navigateTo(pageNum) {
  * Show page-not-found state. Reverts to previous page after 2 s.
  */
 function showNotFound(pageNum) {
-  renderPage(buildNotFoundPage(pageNum), _gridEl);
+  paint(buildNotFoundPage(pageNum), _gridEl);
   // Show "PAGE NNN NOT FOUND" in header for 2 s, then restore
   registerTimer(setTimeout(() => {
     if (_currentPageDef) {
@@ -404,7 +497,7 @@ async function resolveAndRender(pageDef, navToken) {
         ...cachedBindings,
         fetchTime: cachedResult.fetchTime ?? '????',
       });
-      renderPage(resolved, _gridEl);
+      paint(resolved, _gridEl);
     }
   }
 
@@ -433,7 +526,7 @@ async function resolveAndRender(pageDef, navToken) {
         applyFragment(errPage.rows, pageDef.fragment);
         errPage.fragment = pageDef.fragment;
       }
-      renderPage(errPage, _gridEl);
+      paint(errPage, _gridEl);
       return;
     }
   } else {
@@ -459,7 +552,7 @@ async function resolveAndRender(pageDef, navToken) {
       ...bindings,
       fetchTime: sourceResult.fetchTime ?? '????',
     });
-    renderPage(resolved, _gridEl);
+    paint(resolved, _gridEl);
   }
 }
 
@@ -515,7 +608,7 @@ function renderWithMapRows(pageDef, bindings, fetchTime) {
     });
   }
 
-  renderPage(resolved, _gridEl);
+  paint(resolved, _gridEl);
 }
 
 
@@ -536,7 +629,7 @@ function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
       __rows__: undefined,
       fetchTime: fetchTime ?? '????',
     });
-    renderPage(resolved, _gridEl);
+    paint(resolved, _gridEl);
     return;
   }
 
@@ -549,7 +642,7 @@ function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
   if (injectionIdx === -1) {
     // No injection slot: just render base
     const resolved = resolveBindings(pageDef, { ...bindings, fetchTime: fetchTime ?? '????' });
-    renderPage(resolved, _gridEl);
+    paint(resolved, _gridEl);
     return;
   }
 
@@ -615,7 +708,7 @@ function renderSubPage(subPages, idx, pageDef, staticBefore, staticAfter, bindin
     ...otherBindings,
     fetchTime: fetchTime ?? '????',
   });
-  renderPage(resolved, _gridEl);
+  paint(resolved, _gridEl);
 
   // Patch sub-page counter into header row at cols 20-23 ("1/3" right-aligned
   // to 4 chars) so the user can see which sub-page they're on.
@@ -695,7 +788,7 @@ function renderCurrentPage(pageDef) {
     }
   }
   const resolved = resolveBindings(pageDef, {});
-  renderPage(resolved, _gridEl);
+  paint(resolved, _gridEl);
 }
 
 function updateHoldIndicator(active) {
@@ -743,7 +836,7 @@ function renderMetaPage(pageDef) {
   rows.push({ fg: 'white', bg: 'black', cells: '' }); // row 23
 
   const pageObj = { page: 900, title: 'META', rows };
-  renderPage(resolveBindings(pageObj, {}), _gridEl);
+  paint(resolveBindings(pageObj, {}), _gridEl);
 }
 
 /**
@@ -775,7 +868,7 @@ async function issQuickRefresh(pageDef) {
         ...bindings,
         fetchTime: sourceResult.fetchTime ?? '????',
       });
-      renderPage(resolved, _gridEl);
+      paint(resolved, _gridEl);
     }
   }
 

@@ -1,0 +1,17 @@
+Bedstead 3.261
+Source: https://bjh21.me.uk/bedstead/
+Author: Ben Harris
+Licence: CC0-1.0 (Creative Commons Zero 1.0 Universal, public domain dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
+
+Files in this directory:
+
+  bedstead.otf    Unmodified download of https://bjh21.me.uk/bedstead/bedstead.otf
+                  (version string "Version 3.261").
+  bedstead.woff2  The same font repackaged once as WOFF2 with Python fontTools
+                  and brotli. Glyphs, metrics and tables are unchanged; only the
+                  container compression differs. It is the file browsers load
+                  first. Command used:
+                    python -c "from fontTools.ttLib import TTFont; f=TTFont('bedstead.otf'); f.flavor='woff2'; f.save('bedstead.woff2')"
+
+The site loads these files from its own origin only.

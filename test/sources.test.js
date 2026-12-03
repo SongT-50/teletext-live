@@ -213,16 +213,16 @@ test('iss: happy path returns lat/lon/alt/vel bindings and __mapRows__', async (
   assert.ok(result.bindings.lat.includes('°'), 'lat should contain °');
   assert.ok(result.bindings.lon.includes('°'), 'lon should contain °');
 
-  // __mapRows__ should be valid JSON array of 10 rows, each cells 40 chars
+  // __mapRows__ should be valid JSON array of 12 sextant rows (REQ-135), each 40 cells
   const mapRows = JSON.parse(result.bindings.__mapRows__);
-  assert.equal(mapRows.length, 10, 'map should have 10 rows');
+  assert.equal(mapRows.length, 12, 'map should have 12 rows');
   mapRows.forEach((row, i) => {
     assert.equal(row.cells.length, 40, `map row ${i} should be 40 chars`);
   });
 
-  // Individual mapRow bindings should each be 40 chars
-  for (let i = 0; i < 10; i++) {
-    assert.equal(result.bindings[`mapRow${i}`].length, 40, `mapRow${i} should be 40 chars`);
+  // Individual mapRow bindings should each be 40 characters (code points: sextants are outside the BMP)
+  for (let i = 0; i < 12; i++) {
+    assert.equal([...result.bindings[`mapRow${i}`]].length, 40, `mapRow${i} should be 40 chars`);
   }
 });
 

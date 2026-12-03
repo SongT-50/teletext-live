@@ -10,9 +10,10 @@
 
 import {
   STATE, FRAGMENTS, FRAGMENT_COUNT, BULLETIN_SOURCES,
-  staticRowCells, restoreFrameRows, composeBulletin,
+  staticRowCells, composeBulletin,
 } from './lost.js';
 import { buildHeaderRow } from './clock.js';
+import { noiseSextantRow } from './mosaic.js';
 
 const COLS = 40;
 const BODY_ROWS = 22; // grid rows 1..22 (row 0 = header, row 23 = Fastext)
@@ -78,9 +79,37 @@ export function overlayCells(noiseCells, text, { fg = 'white', bg = 'black', fla
   return out;
 }
 
-/** Fresh array of 22 noise rows (cell arrays). */
+/** Dim palette only, so full-screen noise stays low contrast. */
+const NOISE_FG = ['blue', 'blue', 'cyan'];
+
+/**
+ * One row of interference as 40 decorative cells: random 2 x 3 sextant
+ * patterns (REQ-136), each sub-pixel lit with probability `pixelDensity`.
+ */
+export function noiseRowCells(rng = Math.random, pixelDensity = 0.5) {
+  return [...noiseSextantRow(rng, pixelDensity, COLS)].map(ch => ({
+    ch,
+    fg: ch === ' ' ? 'blue' : NOISE_FG[Math.min(NOISE_FG.length - 1, Math.floor(rng() * NOISE_FG.length))],
+    bg: 'black',
+    decor: true,
+  }));
+}
+
+/** Fresh array of 22 noise rows (cell arrays). `density` 1 = full static. */
 export function makeNoise(rng = Math.random, density = 1) {
-  return Array.from({ length: BODY_ROWS }, () => decorate(staticRowCells(rng, density)));
+  return Array.from({ length: BODY_ROWS }, () => noiseRowCells(rng, 0.5 * density));
+}
+
+/**
+ * A frame of the restore sweep: rows above the sweep line are clean, rows
+ * below it are static that thins out as the sequence progresses.
+ * @returns {Array<Array>} 22 cell arrays of 40 cells
+ */
+export function sweepNoise(frame, totalFrames, rng = Math.random) {
+  const p = Math.min(1, Math.max(0, frame / totalFrames));
+  const cleared = Math.floor(p * BODY_ROWS);
+  return Array.from({ length: BODY_ROWS }, (_, r) =>
+    noiseRowCells(rng, r < cleared ? 0 : 0.5 * (1 - p)));
 }
 
 /**
@@ -262,10 +291,7 @@ export function createLostView({
     } else if (mode === 'tuning') {
       present(composeNoisePage(777, noise, tuningLines(input, noCarrier), fastextFor('tuning')));
     } else if (mode === 'restoring') {
-      const swept = restoreFrameRows(frame, RESTORE_FRAMES, BODY_ROWS, rng);
-      const n = swept.map(t => [...t].map(ch => ({
-        ch, fg: 'blue', bg: 'black', decor: true,
-      })));
+      const n = sweepNoise(frame, RESTORE_FRAMES, rng);
       const pct = Math.round((frame / RESTORE_FRAMES) * 100);
       present(composeNoisePage(777, n, [
         { row: 11, text: `        SIGNAL LOCK ${String(pct).padStart(3, ' ')}%`, fg: 'white', bg: 'blue' },

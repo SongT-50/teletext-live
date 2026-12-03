@@ -1,4 +1,16 @@
-/* ── Teletext colour palette ──────────────────────────────────────── */
+/* ── Teletext font (REQ-130) ──────────────────────────────────────────
+   Bedstead 3.261 by Ben Harris, CC0-1.0, self-hosted (fonts/LICENSE-bedstead.txt).
+   One weight only: 400. The browser never synthesises a bold. */
+@font-face {
+  font-family: "Bedstead";
+  src: url("fonts/bedstead.woff2") format("woff2"),
+       url("fonts/bedstead.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* ── Palette, sizes, timings ──────────────────────────────────────── */
 :root {
   --tt-black:   #000000;
   --tt-red:     #ff0000;
@@ -9,10 +21,28 @@
   --tt-cyan:    #00ffff;
   --tt-white:   #ffffff;
 
-  /* Base cell size — overridden by JS scaling if needed */
+  --tt-font: "Bedstead", "Lucida Console", "Consolas", ui-monospace, monospace;
   --tt-font-size: 16px;
   --tt-cols: 40;
   --tt-rows: 24;
+
+  /* Flash: SAA5050 timing, 64 fields of 20 ms, hidden for the last 16 (REQ-142) */
+  --tt-flash-period: 1.28s;
+
+  /* CRT overlay strength (REQ-143). test/authentic-display.test.js checks that
+     the darkest combined value keeps white/yellow/cyan/green at WCAG AA. */
+  --tt-crt-scan: 0.16;
+  --tt-crt-vignette: 0.35;
+
+  /* Frame (REQ-137). The picture width --tt-pw is the only size the layout
+     depends on, and it comes from the viewport, never from page content. */
+  --tt-gap: 16px;
+  --tt-bezel: clamp(8px, 2.2vmin, 28px);
+  --tt-remote-w: 240px;
+  --tt-pw: min(calc((100vh - 2 * var(--tt-gap) - 2 * var(--tt-bezel)) * 4 / 3),
+               calc(100vw - 3 * var(--tt-gap) - 2 * var(--tt-bezel) - var(--tt-remote-w)));
+  --tt-pw: min(calc((100dvh - 2 * var(--tt-gap) - 2 * var(--tt-bezel)) * 4 / 3),
+               calc(100vw - 3 * var(--tt-gap) - 2 * var(--tt-bezel) - var(--tt-remote-w)));
 }
 
 /* ── Reset & base ─────────────────────────────────────────────────── */
@@ -23,86 +53,108 @@
 }
 
 html, body {
-  height: 100%;
-  background: #111;
+  min-height: 100%;
+  background: #0d0d0d;
+  color: var(--tt-white);
+  font-family: var(--tt-font);
+  font-weight: 400;
 }
 
-/* ── Frame
-   On wide screens: grid left, keypad right.
-   On narrow screens: grid on top, keypad below.
-─────────────────────────────────────────────────────────────────── */
-#tt-frame {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1rem;
-  padding: 1rem;
-  min-height: 100vh;
-  /* Prevent the frame itself from scrolling horizontally */
-  overflow-x: hidden;
-}
-
-/* On narrow viewports stack vertically */
-@media (max-width: 680px) {
-  #tt-frame {
-    flex-direction: column;
-    align-items: center;
-  }
-}
-
-/* ── Grid wrapper
-   We use a wrapper so the scaled inner grid doesn't affect layout flow.
-   The wrapper takes up the actual display footprint; the inner grid fills it.
-─────────────────────────────────────────────────────────────────── */
-#tt-grid-wrapper {
-  /* JS writes --tt-scale onto this element.
-     The wrapper itself occupies the scaled visual size in the layout. */
-  position: relative;
-  flex-shrink: 0;
-  /* width/height set by JS to match scaled grid */
-}
-
-/* ── Grid ─────────────────────────────────────────────────────────── */
+/* ── Grid (40 x 24 cells; scaled into the picture by engine/scaler.js) ── */
 #tt-grid {
-  /* Teletext font: blocky, sans-serif, monospace.
-     OSD / teletext-style look — no Courier. */
-  font-family:
-    "Bedstead",
-    "Unscii",
-    "Glass TTY VT220",
-    "PxPlus IBM VGA8",
-    "Fixedsys",
-    "Terminal",
-    "Lucida Console",
-    "Consolas",
-    ui-monospace,
-    monospace;
-  font-weight: 600;
+  font-family: var(--tt-font);
+  font-weight: 400;
+  font-synthesis: none;
   font-size: var(--tt-font-size);
   line-height: 1em;
   letter-spacing: 0;
   display: flex;
   flex-direction: column;
-  /* content-box so the 40ch width is the content width, not including border.
-     The 2px border sits outside via outline so it never shrinks column space. */
+  /* content-box so the 40ch width is the content width */
   box-sizing: content-box;
   width: calc(var(--tt-cols) * 1ch);
   background: var(--tt-black);
-  /* Use outline instead of border so it draws outside the content box and
-     does not reduce the 40ch content area by 4px. */
-  outline: 2px solid #333;
   border: none;
-  /* No overflow:hidden here — that clips the rightmost column */
   transform-origin: top left;
   flex-shrink: 0;
+  /* very slight phosphor glow (REQ-143); removed with the CRT overlay */
+  text-shadow: 0 0 0.08em color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* ── Frame: bezel + 4:3 picture + remote ─────────────────────────────
+   Wide screens: remote is a column beside the picture.
+   Narrow or tall screens: remote below the picture. */
+#tt-frame {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tt-gap);
+  padding: var(--tt-gap);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+#tt-bezel {
+  flex: none;
+  padding: var(--tt-bezel);
+  border-radius: calc(var(--tt-bezel) * 1.4);
+  background: linear-gradient(160deg, #2c2c2c 0%, #1a1a1a 45%, #101010 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+    0 12px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* The picture: a 4:3 box sized by CSS alone, so a page change cannot move
+   anything (REQ-138). Padding is the overscan margin and keeps the content
+   box at 4:3 too (3 % and 4 % of the width). */
+#tt-grid-wrapper {
+  position: relative;
+  width: var(--tt-pw);
+  aspect-ratio: 4 / 3;
+  padding: 3% 4%;
+  overflow: hidden;
+  background: var(--tt-black);
+  border-radius: 1.6% / 2.1%;
+  box-shadow: 0 0 0 1px #000;
+}
+
+/* CRT overlay (REQ-143): fine scanlines and a soft vignette. Static, no
+   animation, click-through. Off with body.tt-crt-off or prefers-contrast. */
+#tt-grid-wrapper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(to bottom,
+      rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, var(--tt-crt-scan)) 2px, rgba(0, 0, 0, var(--tt-crt-scan)) 3px),
+    radial-gradient(ellipse at center,
+      rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, var(--tt-crt-vignette)) 100%);
+}
+
+body.tt-crt-off #tt-grid-wrapper::after {
+  display: none;
+}
+
+body.tt-crt-off #tt-grid {
+  text-shadow: none;
+}
+
+@media (prefers-contrast: more) {
+  #tt-grid-wrapper::after { display: none; }
+  #tt-grid { text-shadow: none; }
 }
 
 /* ── Rows ─────────────────────────────────────────────────────────── */
 .tt-row {
   display: flex;
   flex-direction: row;
-  /* Rows must not wrap or shrink */
   flex-wrap: nowrap;
   flex-shrink: 0;
   height: 1em;
@@ -130,10 +182,11 @@ html, body {
   flex-shrink: 0;
 }
 
-/* Block graphics: fill full cell */
+/* Block mosaics fill the whole cell (Bedstead: ascent + descent = 1 em) */
 .tt-cell[data-block="true"] {
   line-height: 1em;
   vertical-align: top;
+  text-shadow: none;
 }
 
 /* ── Colour mappings ─────────────────────────────────────────────── */
@@ -155,14 +208,18 @@ html, body {
 .tt-cell[data-bg="cyan"]    { background-color: var(--tt-cyan);    }
 .tt-cell[data-bg="white"]   { background-color: var(--tt-white);   }
 
-/* ── Flashing text ───────────────────────────────────────────────── */
+/* ── Flashing text (REQ-142): the only flash timing in this file ──── */
 @keyframes tt-flash {
-  0%, 49%  { visibility: visible; }
-  50%, 100% { visibility: hidden; }
+  0%, 74.99% { visibility: visible; }
+  75%, 100%  { visibility: hidden; }
 }
 
 .tt-cell[data-flash="true"] {
-  animation: tt-flash 1s step-end infinite;
+  animation: tt-flash var(--tt-flash-period) step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-cell[data-flash="true"] { animation: none; }
 }
 
 /* ── Concealed text ──────────────────────────────────────────────── */
@@ -183,55 +240,42 @@ html, body {
   border: 0;
 }
 
-/* ── Fastext bar (row 23) ────────────────────────────────────────── */
-/* Row 23 of the GRID uses coloured text on black (REQ-055):
-   the colour words (RED/GREEN/YELLOW/CYAN) are drawn in their colour,
-   the rest of that cell group is in that same colour on black. */
-
-/* Individual cells in row 23 carry data-fg matching the fastext colour.
-   The bg for fastext cells is always black; the fg is the key colour.
-   This is set by buildFastextBar() in renderer.js — see that function. */
-
-/* ── On-screen controls ──────────────────────────────────────────── */
+/* ── On-screen remote ────────────────────────────────────────────── */
 #tt-controls {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   gap: 0.5rem;
-  /* Wide enough to hold three buttons at 48px min-height with readable labels */
   width: 240px;
   flex-shrink: 0;
-  padding-top: 2px; /* align top edge with grid */
-}
-
-/* On narrow viewports the controls go below the grid */
-@media (max-width: 680px) {
-  #tt-controls {
-    width: 100%;
-    max-width: 360px;
-  }
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1f1f1f, #141414);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
 #tt-keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.3rem;
+  gap: 0.35rem;
   width: 100%;
 }
 
 .tt-digit,
 .tt-btn {
-  font-family: inherit;
+  font-family: var(--tt-font);
+  font-weight: 400;
   font-size: 1.1rem;
-  background: #222;
+  background: #262626;
   color: var(--tt-white);
-  border: 1px solid #444;
-  border-radius: 3px;
-  /* Minimum 48px tall for touch targets */
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  /* touch targets: 48 px (WCAG 2.5.5 asks for 44) */
   min-height: 48px;
   padding: 0.4rem 0.2rem;
   cursor: pointer;
   text-align: center;
+  white-space: nowrap;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -243,8 +287,8 @@ html, body {
 
 .tt-digit:active,
 .tt-btn:active,
-.tt-digit:focus,
-.tt-btn:focus {
+.tt-digit:focus-visible,
+.tt-btn:focus-visible {
   outline: 2px solid var(--tt-cyan);
   background: #333;
 }
@@ -252,13 +296,11 @@ html, body {
 .tt-hold   { background: #1a1a2e; }
 .tt-reveal { background: #1a2e1a; }
 
-/* Hold active state */
 .tt-hold.active {
   background: var(--tt-yellow);
   color: var(--tt-black);
 }
 
-/* Reveal active state */
 .tt-reveal.active {
   background: var(--tt-green);
   color: var(--tt-black);
@@ -266,32 +308,33 @@ html, body {
 
 /* ── Fastext colour keys (on-screen remote) ──────────────────────── */
 #tt-fastext {
-  display: flex;
-  gap: 0.3rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.35rem;
   width: 100%;
 }
 
 .tt-fastext-key {
-  flex: 1;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: bold;
+  font-family: var(--tt-font);
+  font-weight: 400;
+  font-size: 0.95rem;
   border: none;
-  border-radius: 3px;
-  /* Minimum 44px tall per WCAG touch target guidance */
+  border-radius: 6px;
+  /* touch target at least 44 px (REQ-138) */
   min-height: 44px;
   padding: 0.4rem 0.1rem;
   cursor: pointer;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.tt-fastext-key:focus {
+.tt-fastext-key:focus-visible {
   outline: 2px solid var(--tt-white);
 }
 
-/* Real teletext Fastext colour keys */
 .tt-fastext-red    { background: var(--tt-red);     color: var(--tt-white);  }
 .tt-fastext-green  { background: var(--tt-green);   color: var(--tt-black);  }
 .tt-fastext-yellow { background: var(--tt-yellow);  color: var(--tt-black);  }
@@ -299,3 +342,59 @@ html, body {
 
 .tt-fastext-key:hover  { opacity: 0.85; }
 .tt-fastext-key:active { opacity: 0.70; }
+
+#tt-options {
+  display: flex;
+  width: 100%;
+}
+
+.tt-crt { flex: 1; }
+
+.tt-crt[aria-pressed="true"] {
+  border-color: var(--tt-cyan);
+  color: var(--tt-cyan);
+}
+
+/* ── Narrow or tall screens: remote below the picture ────────────── */
+@media (max-width: 680px), (max-aspect-ratio: 5/4) {
+  :root {
+    --tt-pw: min(calc(100vw - 2 * var(--tt-gap) - 2 * var(--tt-bezel)),
+                 calc((100vh - 2 * var(--tt-gap) - 2 * var(--tt-bezel)) * 4 / 3));
+    --tt-pw: min(calc(100vw - 2 * var(--tt-gap) - 2 * var(--tt-bezel)),
+                 calc((100dvh - 2 * var(--tt-gap) - 2 * var(--tt-bezel)) * 4 / 3));
+  }
+  #tt-frame {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  #tt-controls {
+    width: 100%;
+    max-width: 420px;
+  }
+}
+
+/* ── Kiosk mode (?kiosk=1, REQ-146): picture only, as large as fits ─ */
+body.tt-kiosk {
+  cursor: none;
+  background: #000;
+}
+
+body.tt-kiosk #tt-controls {
+  display: none;
+}
+
+body.tt-kiosk #tt-frame {
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body.tt-kiosk #tt-bezel {
+  --tt-bezel: 6px;
+  --tt-pw: min(calc(100vw - 12px), calc((100vh - 12px) * 4 / 3));
+  --tt-pw: min(calc(100vw - 12px), calc((100dvh - 12px) * 4 / 3));
+  box-shadow: none;
+}

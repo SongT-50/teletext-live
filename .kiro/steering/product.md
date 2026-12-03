@@ -1,6 +1,6 @@
 # Product: Teletext Live
 
-Teletext Live resurrects 1980s broadcast teletext (Ceefax/Oracle style) as a live public-data board for the web. The experience is calm and information-dense: no ads, no tracking, no infinite scroll, no backend, no API keys. A single screen of data under a few KB works on slow connections and old devices.
+Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. The experience is calm and information-dense: no ads, no tracking, no infinite scroll, no backend, no API keys. A single screen of data under a few KB works on slow connections and old devices.
 
 ## Core experience
 

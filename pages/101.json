@@ -27,9 +27,9 @@
     { "fg": "yellow", "bg": "black", "cells": "  REVEAL  (key: r or F6)                " },
     { "fg": "white",  "bg": "black", "cells": "  Show concealed text e.g. quiz answers." },
     { "fg": "white",  "bg": "black", "cells": "                                        " },
-    { "fg": "yellow", "bg": "black", "cells": "  URL SHARING                           " },
-    { "fg": "white",  "bg": "black", "cells": "  The URL hash (#NNN) reflects the      " },
-    { "fg": "white",  "bg": "black", "cells": "  current page - bookmark or share it.  " },
+    { "fg": "yellow", "bg": "black", "cells": "  URL SHARING & KIOSK                   " },
+    { "fg": "white",  "bg": "black", "cells": "  #NNN in the URL is the page. ?kiosk=1 " },
+    { "fg": "white",  "bg": "black", "cells": "  rotates pages for a public display.   " },
     { "fg": "blue",   "bg": "black", "cells": "  REVEAL also hides something else...   " },
     { "fg": "black",  "bg": "black", "cells": "                                        " }
   ]

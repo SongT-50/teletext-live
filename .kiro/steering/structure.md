@@ -3,16 +3,24 @@
 ```
 teletext-live/
 ├── index.html              # Single entry point; loads engine/main.js as a module
-├── style.css               # Grid layout, teletext palette, font stack, animations
+├── style.css               # Grid layout, teletext palette, @font-face, bezel, CRT overlay, animations
 ├── README.md               # Usage, judges' notes, page table, requirement counts
 ├── LICENSE
+├── fonts/
+│   ├── bedstead.woff2      # Bedstead 3.261 (CC0), one-off WOFF2 repack of the otf; loaded first
+│   ├── bedstead.otf        # Bedstead 3.261, unmodified download
+│   └── LICENSE-bedstead.txt # CC0-1.0 statement, source URL, how the woff2 was made
 ├── engine/
+│   ├── mosaic.js           # 2x3 sextant mosaic helper: bitmap <-> characters, noise rows (pure, no imports)
+│   ├── display.js          # URL/display options: ?crt=, ?kiosk=1, stored CRT choice (pure, no DOM)
+│   ├── seek.js             # Header page-number roll while a page loads (timers injected, no DOM)
+│   ├── kiosk.js            # Kiosk rotation and pause logic (timers and clock injected, no DOM)
 │   ├── main.js             # Boot: reads URL hash / keypress, dispatches page loads
 │   ├── renderer.js         # Turns a resolved page object into DOM grid cells
 │   ├── navigator.js        # Three-digit input FSM, rolling-counter animation, HOLD/REVEAL state
 │   ├── clock.js            # Live header clock (hh:mm:ss, weekday dd mon)
 │   ├── cache.js            # localStorage read/write helpers, keyed by source name
-│   ├── scaler.js           # Scales #tt-grid to the viewport, keeping the 40:24 aspect
+│   ├── scaler.js           # Scales the 40 x 24 grid into the 4:3 picture area (computeScale is pure)
 │   ├── timers.js           # Page-scoped timer registry; cancelAll() on navigation (pure, no DOM)
 │   ├── lost.js             # The Lost Broadcast game state: fragments, restore code, state machine (pure, no DOM)
 │   └── lost-view.js        # Builds pages 777/778 and the page-100 line from lost.js state
@@ -42,6 +50,8 @@ teletext-live/
 │   ├── lost.test.js        # Unit: game state machine, storage, restore code, fragment placement, review fixes
 │   ├── mcp.test.js         # The teletext-screen MCP server over real stdio, agent and registration wiring
 │   ├── pages-from-api.test.js # Page contract checker + API_PAGES registry for pages made by page-maker
+│   ├── mosaic.test.js      # Unit: all 64 sextant patterns, bitmap round trip, noise rows
+│   ├── authentic-display.test.js # Font, masthead, map, frame, scaler, header roll, flash, CRT, kiosk, wording
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── docs/
@@ -66,7 +76,8 @@ teletext-live/
     ├── specs/
     │   ├── teletext-live/  # requirements.md, design.md, tasks.md
     │   ├── lost-broadcast/ # requirements.md, design.md, tasks.md
-    │   └── page-from-api/  # requirements.md, design.md, tasks.md (page-maker machinery and per-page entries)
+    │   ├── page-from-api/  # requirements.md, design.md, tasks.md (page-maker machinery and per-page entries)
+    │   └── authentic-display/ # requirements.md, design.md, tasks.md (font, mosaics, frame, CRT, kiosk)
     └── steering/           # product.md, structure.md, tech.md
 ```
 
@@ -77,7 +88,7 @@ teletext-live/
 - Dev-only tooling in `tools/` may import from `engine/`, `sources/` and `pages/`; nothing in the site imports from `tools/`. `tools/mcp/` servers are stdio, dependency-free Node modules and are read-only.
 - No file imports from outside its own layer boundary: `engine/` may import from `sources/` and `cache.js`; `pages/*.json` are data only. The restore code is defined once, in `engine/lost.js`; pages repeat only the fragment text and the validator cross-checks it.
 - `index.html` has no inline scripts. All JS enters via `<script type="module" src="engine/main.js">`.
-- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `docs/`, `tools/` and this `.kiro/` directory.
+- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `docs/`, `tools/` and this `.kiro/` directory. The one exception to "no generated artefacts" is `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf.
 
 ## Naming conventions
 

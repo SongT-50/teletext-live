@@ -15,6 +15,8 @@ const MIME = {
   '.json': 'application/json',
   '.js':   'text/javascript',
   '.css':  'text/css',
+  '.woff2': 'font/woff2',
+  '.otf':  'font/otf',
 };
 
 const server = http.createServer((req, res) => {

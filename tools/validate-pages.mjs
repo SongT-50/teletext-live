@@ -171,6 +171,32 @@ export function validateLost(pages) {
   return errors;
 }
 
+/**
+ * Check the kiosk rotation list in pages/100.json (REQ-147): an array of page
+ * numbers that exist, never the hidden channel (777, 778).
+ * @param {Map<number, Object>} pages  parsed page JSON keyed by page number
+ * @returns {string[]} error messages
+ */
+export function validateKiosk(pages) {
+  const errors = [];
+  const idx = pages.get(100);
+  if (!idx || idx.kiosk === undefined) return errors; // optional: engine falls back to the default list
+  const list = idx.kiosk;
+  if (!Array.isArray(list) || list.length === 0) {
+    errors.push('100.json: "kiosk" must be a non-empty array of page numbers');
+    return errors;
+  }
+  const seen = new Set();
+  for (const n of list) {
+    if (!Number.isInteger(n)) { errors.push(`100.json: kiosk entry ${JSON.stringify(n)} is not a page number`); continue; }
+    if (n === 777 || n === 778) errors.push(`100.json: kiosk must not include hidden page ${n}`);
+    else if (!pages.has(n)) errors.push(`100.json: kiosk page ${n} has no page file`);
+    if (seen.has(n)) errors.push(`100.json: kiosk page ${n} is listed twice`);
+    seen.add(n);
+  }
+  return errors;
+}
+
 async function main() {
   let files;
   try {
@@ -222,6 +248,10 @@ async function main() {
   const lostErrors = validateLost(parsedPages);
   lostErrors.forEach(e => console.error(`lost-broadcast: ERROR — ${e}`));
   totalErrors += lostErrors.length;
+
+  const kioskErrors = validateKiosk(parsedPages);
+  kioskErrors.forEach(e => console.error(`kiosk: ERROR — ${e}`));
+  totalErrors += kioskErrors.length;
 
   console.log('');
   if (totalErrors === 0) {

@@ -1,7 +1,8 @@
 {
   "page": 100,
   "title": "INDEX",
-  "lostLine": 12,
+  "lostLine": 16,
+  "kiosk": [100, 200, 300, 400, 500, 600],
   "fastext": {
     "red":    null,
     "green":  101,
@@ -10,7 +11,10 @@
   },
   "rows": [
     { "fg": "white",  "bg": "black", "cells": "P100  TELETEXT LIVE  100  01Dec 00:00:00" },
-    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   TELETEXT LIVE  INDEX                 " },
+    { "fg": "yellow", "bg": "blue",  "cells": "🬇🬩🬋🬦🬋🬋🬦  🬦🬋🬋🬇🬩🬋🬦🬋🬋🬦 🬦🬇🬩🬋   🬦  🬇🬩🬋🬦 🬦🬦🬋🬋 " },
+    { "fg": "yellow", "bg": "blue",  "cells": " ▐ ▐🬋🬃▐  ▐🬋🬃 ▐ ▐🬋🬃 🬗🬐 ▐    ▐   ▐ 🬉🬏🬘▐🬋🬃 " },
+    { "fg": "yellow", "bg": "blue",  "cells": " 🬉 🬉🬋🬋🬉🬋🬋🬉🬋🬋 🬉 🬉🬋🬋🬉 🬉 🬉    🬉🬋🬋🬇🬍🬋 🬈🬀🬉🬋🬋 " },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   INDEX                                " },
     { "fg": "white",  "bg": "black", "cells": "                                        " },
     { "fg": "yellow", "bg": "black", "cells": "  Page  Description                     " },
     { "fg": "white",  "bg": "black", "cells": "  ----  --------------------------------" },
@@ -20,18 +24,15 @@
     { "fg": "cyan",   "bg": "black", "cells": "   300  Earthquakes M4.5+ last 24h      " },
     { "fg": "green",  "bg": "black", "cells": "   400  Currency rates vs USD & EUR     " },
     { "fg": "cyan",   "bg": "black", "cells": "   500  ISS current position & map      " },
-    { "fg": "green",  "bg": "black", "cells": "   900  Meta / source viewer            " },
+    { "fg": "green",  "bg": "black", "cells": "   600  Air quality (10 cities)         " },
+    { "fg": "cyan",   "bg": "black", "cells": "   900  Meta / source viewer            " },
     { "fg": "cyan",   "bg": "black", "cells": "  P777 ......... NO SIGNAL              " },
     { "fg": "white",  "bg": "black", "cells": "  --------------------------------------" },
     { "fg": "white",  "bg": "black", "cells": "  Type three digits to navigate.        " },
     { "fg": "white",  "bg": "black", "cells": "  Press h=HOLD  r=REVEAL  F1-F4=Fastext " },
-    { "fg": "cyan",   "bg": "black", "cells": "   600  Air quality (10 cities)         " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
-    { "fg": "white",  "bg": "black", "cells": "                                        " },
     { "fg": "white",  "bg": "black", "cells": "  No ads. No tracking. No backend.      " },
     { "fg": "white",  "bg": "black", "cells": "  github.com/SongT-50/teletext-live     " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
     { "fg": "black",  "bg": "black", "cells": "                                        " }
   ]
 }

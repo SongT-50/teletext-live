@@ -60,6 +60,9 @@ function randString(rand, minLen, maxLen) {
     const r = rand();
     if (r < 0.05) {
       s += String.fromCodePoint(0x2580 + randInt(rand, 0, 31));
+    } else if (r < 0.10) {
+      // Sextant mosaics (REQ-133): outside the BMP, two UTF-16 units each
+      s += String.fromCodePoint(0x1FB00 + randInt(rand, 0, 59));
     } else {
       s += String.fromCharCode(randInt(rand, 32, 126));
     }

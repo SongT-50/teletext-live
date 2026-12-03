@@ -12,72 +12,97 @@
  *   lon        — e.g. "112.32°E" (9 chars)
  *   alt        — e.g. "415.3 km" (8 chars)
  *   vel        — e.g. "27598 km/h" (10 chars)
- *   __mapRows__ — JSON array of 10 row objects forming a block-graphics world map
- *                 with the ISS position plotted as a flashing white-on-red cell
- *   mapRow0..mapRow9 — plain string form of each map row (40 chars) for
- *                      {{mapRowN}} template fallback
+ *   __mapRows__ — JSON array of 12 row objects (40 cells each): a sextant
+ *                 world map, the ISS cell a flashing white-on-red block
+ *   mapRow0..mapRow11 — plain 40-character form of each map row for
+ *                      {{mapRowN}} template fallback ('*' marks the ISS)
  */
 
 const SOURCE_URL = 'https://api.wheretheiss.at/v1/satellites/25544';
 
-// ── World map (10 rows × 40 cols) ─────────────────────────────────────
+// ── World map (80 x 36 pixels -> 12 rows x 40 sextant cells) ──────────
 //
-// Grid resolution:
-//   10 rows  → each row covers 180° / 10 = 18° of latitude
-//   Row 0: 90°N–72°N  Row 1: 72°N–54°N  Row 2: 54°N–36°N
-//   Row 3: 36°N–18°N  Row 4: 18°N–0°    Row 5: 0°–18°S
-//   Row 6: 18°S–36°S  Row 7: 36°S–54°S  Row 8: 54°S–72°S
-//   Row 9: 72°S–90°S
+// Teletext draws pictures with 2 x 3 "sextant" mosaic cells, so 40 cells x 12
+// rows give an 80 x 36 pixel map (REQ-135).
 //
-//   40 cols → each col covers 360° / 40 = 9° of longitude
-//   Col 0: 180°W–171°W  …  Col 20: 0°–9°E  …  Col 39: 171°E–180°E
+//   pixel  = 4.5 deg of longitude x 5 deg of latitude
+//   cell   = 9 deg x 15 deg
+//   col    = clamp(floor((lon + 180) / 9),  0, 39)
+//   row    = clamp(floor((90 - lat) / 15),  0, 11)
 //
-// Coordinate mapping:
-//   col = clamp(floor((lon + 180) / 9), 0, 39)
-//   row = clamp(floor((90 - lat) / 18), 0, 9)
+// LAND_BITMAP was rasterised once from Natural Earth 1:110m land
+// (ne_110m_land, public domain, naturalearthdata.com): a 5 x 5 sample grid in
+// each pixel, '#' where at least 30 % of the samples are land.
 //
-// Key landmark cols:
-//   lon -180 → col 0   lon -90 → col 10   lon 0 → col 20
-//   lon  90  → col 30  lon 180 → col 39(clamp)
-//
-// Land marked with '█' (U+2588). Ocean is space.
-// Drawn for maximum recognisability at this resolution.
-//
-// Continent approximate col ranges (lon → col):
-//   Alaska/W Canada     cols  0- 3   (lon -180 to -153)
-//   Canada/USA/Mexico   cols  3-12   (lon -153 to  -72)
-//   Caribbean/C.America cols  8-11   (lon -108 to  -72)
-//   S. America          cols 10-16   (lon  -90 to  -34)
-//   W. Europe / N.Afr.  cols 18-22   (lon  -18 to   18)
-//   E. Europe / Arabia  cols 22-25   (lon   18 to   45)
-//   Africa              cols 19-27   (lon  -18 to   63)
-//   Central Asia        cols 24-30   (lon   36 to   90)
-//   S. Asia / India     cols 26-29   (lon   54 to   81)
-//   SE Asia             cols 28-32   (lon   72 to  108)
-//   China/E. Asia       cols 29-35   (lon   81 to  135)
-//   Japan               cols 34-35   (lon  126 to  135)
-//   Australia           cols 31-36   (lon   99 to  144)
-//   New Zealand         cols 36-37   (lon  144 to  153)
-//   Siberia/Russia      cols 22-39   (lon   18 to  180) (rows 0-2)
+// The sextant encoding below follows engine/mosaic.js (bit k-1 = cell k, row
+// by row from the top left). It is repeated here because sources/ must not
+// import from engine/; test/authentic-display.test.js checks they agree.
 
-const BASE_MAP = [
-  //          1111111111222222222233333333334
-  //0123456789012345678901234567890123456789
-  '███        ████████         █████████  ',  // R0 90-72°N: Greenland, N.Can, N.Rus, N.Sib
-  '████    ████████████ ████ █████████████',  // R1 72-54°N: Canada, NW Europe, Russia
-  ' ████ ██ ██████ ████████████████  █████',  // R2 54-36°N: USA, Europe, C.Asia, China, Jpn
-  '  ████  ███  ██  ████████████████  ███ ',  // R3 36-18°N: Mexico, N.Africa, Arabia, India
-  '   ██   ██   █   ████  ████  ████  █   ',  // R4 18-0°N:  C.Am, W.Africa, E.Africa, SEA
-  '    ██  █        ██     ████  ████     ',  // R5 0-18°S:  Amazonia, C.Africa, Madag, SEA
-  '    ███           ██     ██   ██       ',  // R6 18-36°S: S.Brazil, S.Africa, W.Aus
-  '     ██           ███         ████     ',  // R7 36-54°S: Patagonia, S.Afr.tip, S.Aus
-  '      █            █                  ',  // R8 54-72°S: S.Patagonia, Falklands fringe
-  '        █████████████████████          ',  // R9 72-90°S: Antarctica
-];
+export const LAND_BITMAP = Object.freeze([
+  '................................................................................',
+  '.....................###############............................................',
+  '...............#.######.############.......#.................####...............',
+  '............############...########.................#..##############.###.......',
+  '##.###################.###..######.........#####################################',
+  '...#################.#.##....##..........#######################################',
+  '....##...###########...###.............#.###.##########################....#....',
+  '...........#################..........##.###############################...#....',
+  '............##############.#...........################################.........',
+  '............#############.............################################.#........',
+  '.............##########...............####....#####################.#.##........',
+  '..............########................########.####################..#..........',
+  '...............####..#...............##############################.............',
+  '................###.................#################..###########..............',
+  '.................####...............#################...###..###................',
+  '....................##..............###############......#....##................',
+  '......................#####..........##############......#....#....#............',
+  '......................#######.............########............#.###.............',
+  '......................#########...........#######.............#####...##........',
+  '......................##########...........######......................##.......',
+  '.......................#########...........######....................#.#........',
+  '........................#######...........#######.#................######.......',
+  '........................#######............#####..#..............#########......',
+  '........................#####..............####..................#########......',
+  '........................#####...............###..................#########......',
+  '.......................####............................................##.......',
+  '.......................###....................................................#.',
+  '.......................##.......................................................',
+  '.......................##.......................................................',
+  '................................................................................',
+  '................................................................................',
+  '.........................#.......................######...###############.......',
+  '...................##.#####..........#########################################..',
+  '.....###################.....#...############################################...',
+  '......########################################################################..',
+  '################################################################################',
+]);
 
-// Verify at definition time that every row is exactly 40 chars.
-// If not, pad/truncate silently so the map never breaks the grid invariant.
-const SAFE_MAP = BASE_MAP.map(line => line.padEnd(40, ' ').slice(0, 40));
+export const MAP_ROWS = 12;
+export const MAP_COLS = 40;
+
+/** 6-bit sextant pattern -> character (see engine/mosaic.js). */
+function sextant(n) {
+  if (n === 0) return ' ';
+  if (n === 21) return '\u258C';
+  if (n === 42) return '\u2590';
+  if (n === 63) return '\u2588';
+  return String.fromCodePoint(0x1FB00 + (n - 1) - (n > 21 ? 1 : 0) - (n > 42 ? 1 : 0));
+}
+
+/** 12 strings of 40 sextant characters, built once. */
+const MAP_CELLS = Array.from({ length: MAP_ROWS }, (_, row) => {
+  const cells = [];
+  for (let col = 0; col < MAP_COLS; col++) {
+    let n = 0;
+    for (let dy = 0; dy < 3; dy++) {
+      for (let dx = 0; dx < 2; dx++) {
+        if (LAND_BITMAP[row * 3 + dy][col * 2 + dx] === '#') n |= 1 << (dy * 2 + dx);
+      }
+    }
+    cells.push(sextant(n));
+  }
+  return cells;
+});
 
 /**
  * Map a latitude/longitude to grid coordinates.
@@ -86,27 +111,31 @@ const SAFE_MAP = BASE_MAP.map(line => line.padEnd(40, ' ').slice(0, 40));
  * @returns {{ row: number, col: number }}
  */
 export function latLonToCell(lat, lon) {
-  const row = Math.min(9, Math.max(0, Math.floor((90 - lat) / 18)));
-  const col = Math.min(39, Math.max(0, Math.floor((lon + 180) / 9)));
+  const row = Math.min(MAP_ROWS - 1, Math.max(0, Math.floor((90 - lat) / 15)));
+  const col = Math.min(MAP_COLS - 1, Math.max(0, Math.floor((lon + 180) / 9)));
   return { row, col };
 }
 
 /**
- * Plot the ISS on a copy of the base map.
- * Returns 10 objects: { cells, hasISS, issCol }
- * The ISS cell on the ISS row is '●' (placeholder); cells is a string.
+ * Rich map rows: green land on a blue sea, the ISS cell a flashing white full
+ * block on red. Every row is exactly 40 cell objects.
  */
-function plotISS(lat, lon) {
+function buildMapRows(lat, lon) {
   const { row: issRow, col: issCol } = latLonToCell(lat, lon);
+  return MAP_CELLS.map((chars, r) => ({
+    fg: 'green',
+    bg: 'blue',
+    cells: chars.map((ch, c) => (r === issRow && c === issCol
+      ? { ch: '\u2588', fg: 'white', bg: 'red', flash: true }
+      : { ch, fg: 'green', bg: 'blue' })),
+  }));
+}
 
-  return SAFE_MAP.map((line, r) => {
-    if (r !== issRow) {
-      return { cells: line, hasISS: false, issCol: -1 };
-    }
-    const arr = line.split('');
-    arr[issCol] = '\u25CF'; // marker placeholder
-    return { cells: arr.join(''), hasISS: true, issCol };
-  });
+/** Plain 40-character strings for {{mapRowN}} template slots ('*' = ISS). */
+function buildMapStrings(lat, lon) {
+  const { row: issRow, col: issCol } = latLonToCell(lat, lon);
+  return MAP_CELLS.map((chars, r) =>
+    chars.map((ch, c) => (r === issRow && c === issCol ? '*' : ch)).join(''));
 }
 
 /**
@@ -145,40 +174,9 @@ export async function fetch() {
   const alt = typeof data.altitude  === 'number' ? data.altitude  : 0;
   const vel = typeof data.velocity  === 'number' ? data.velocity  : 0;
 
-  const mapEntries = plotISS(lat, lon);
-
-  // Build row objects: green land on black, ISS marker = flashing white on red.
-  const mapRows = mapEntries.map(entry => {
-    const lineStr = entry.cells.padEnd(40, ' ').slice(0, 40);
-    if (!entry.hasISS) {
-      return {
-        fg: 'green',
-        bg: 'black',
-        cells: lineStr,
-      };
-    }
-    // Build a mixed-colour cell array for the ISS row.
-    // ISS cell: flashing white block on red so it always stands out.
-    const chars = lineStr.split('');
-    const cells = chars.map((ch, c) => {
-      if (c === entry.issCol) {
-        return { ch: '\u2588', fg: 'white', bg: 'red', flash: true };
-      }
-      return { ch: ch === '\u25CF' ? ' ' : ch, fg: 'green', bg: 'black' };
-    });
-    return { fg: 'green', bg: 'black', cells };
-  });
-
-  // Plain string bindings for {{mapRowN}} template slots (no flash).
-  // The ISS position is shown as '*' in the plain form.
+  const mapRows = buildMapRows(lat, lon);
   const mapBindings = {};
-  mapEntries.forEach((entry, i) => {
-    const plain = entry.cells
-      .replace('\u25CF', '*')
-      .padEnd(40, ' ')
-      .slice(0, 40);
-    mapBindings[`mapRow${i}`] = plain;
-  });
+  buildMapStrings(lat, lon).forEach((s, i) => { mapBindings[`mapRow${i}`] = s; });
 
   const fetchTime = new Date().toISOString().slice(0, 19) + 'Z';
 

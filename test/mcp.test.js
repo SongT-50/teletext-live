@@ -273,7 +273,7 @@ describe('render_page (REQ-108, REQ-109)', () => {
     const r = await c.call('render_page', { page: 100 });
     assert.deepEqual(textOf(r)[0].split('\n'), expected);
     const meta = jsonOf(r, 1);
-    assert.deepEqual(meta.doubleHeight, [1]);
+    assert.deepEqual(meta.doubleHeight, [4]); // INDEX line below the 3-row mosaic masthead (REQ-134)
     assert.equal(meta.source, null);
     assert.ok(meta.notes.some(n => /clock/.test(n)));
     // fastext bar: row 23, coloured keys

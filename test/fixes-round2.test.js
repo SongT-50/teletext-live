@@ -195,10 +195,10 @@ test('REQ-062: renderWithSubPages blank-filler trimming gives 16 usable rows for
 
 // ── REQ-064: ISS lat/lon → cell mapping ───────────────────────────────
 
-test('REQ-064: lat=0, lon=0 maps to centre cell (row 5, col 20)', async () => {
+test('REQ-064/REQ-135: lat=0, lon=0 maps to row 6 (of 12), col 20', async () => {
   const { latLonToCell } = await import('../sources/iss.js');
   const { row, col } = latLonToCell(0, 0);
-  assert.equal(row, 5, 'lat=0 must map to row 5');
+  assert.equal(row, 6, 'lat=0 must map to row 6 (15 degrees per row)');
   assert.equal(col, 20, 'lon=0 must map to col 20');
 });
 
@@ -210,12 +210,12 @@ test('REQ-064: lon=-180 maps to col 0, lon=+180 maps to col 39 (no overflow)', a
   assert.equal(east.col, 39, 'lon=+180 must map to col 39 (clamped)');
 });
 
-test('REQ-064: lat=90 maps to row 0, lat=-90 maps to row 9', async () => {
+test('REQ-064/REQ-135: lat=90 maps to row 0, lat=-90 maps to row 11', async () => {
   const { latLonToCell } = await import('../sources/iss.js');
   const north = latLonToCell(90, 0);
   const south = latLonToCell(-90, 0);
   assert.equal(north.row, 0, 'lat=90 must map to row 0');
-  assert.equal(south.row, 9, 'lat=-90 must map to row 9');
+  assert.equal(south.row, 11, 'lat=-90 must map to row 11');
 });
 
 test('REQ-064: ISS marker is flashing white on red in __mapRows__', async () => {
@@ -234,7 +234,7 @@ test('REQ-064: ISS marker is flashing white on red in __mapRows__', async () => 
   const mapRows = JSON.parse(result.bindings.__mapRows__);
 
   // lat=0, lon=0 → row 5, col 20
-  const issRow = mapRows[5];
+  const issRow = mapRows[6];
   assert.ok(Array.isArray(issRow.cells), 'ISS row cells must be an array (mixed colour)');
   const issCell = issRow.cells[20];
   assert.equal(issCell.fg,    'white', 'ISS marker fg must be white');

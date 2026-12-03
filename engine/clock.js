@@ -80,10 +80,10 @@
  * The second <NNN> is the sub-page indicator. Let's use a compact date:
  *   "P100  TELETEXT LIVE  1/1 Fri 31 Oct 21:00:00"  → still too long
  *
- * Actual Ceefax used:   "P100  CEEFAX  100 Fri 31 Oct 21:00:00"
+ * A broadcast header used: "P100  SERVICE  100 Fri 31 Oct 21:00:00"
  *   P=1,1=2,0=3,0=4,sp=5,sp=6,C=7,E=8,E=9,F=10,A=11,X=12,sp=13,sp=14,1=15,0=16,0=17,sp=18,
  *   F=19,r=20,i=21,sp=22,3=23,1=24,sp=25,O=26,c=27,t=28,sp=29,2=30,1=31,:=32,0=33,0=34,:=35,0=36,0=37
- *   = 37 chars. We have "TELETEXT LIVE" (13 chars) vs "CEEFAX" (6 chars), so +7.
+ *   = 37 chars. We have "TELETEXT LIVE" (13 chars) vs a 6-char service name, so +7.
  *   37 + 7 = 44. Still doesn't fit.
  *
  * Final approach: fit into 40 exactly:

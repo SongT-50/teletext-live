@@ -10,11 +10,11 @@
 ## Rendering
 
 - The grid is a CSS Grid or a `<pre>`-backed layout — exactly 40 columns × 24 rows of monospace characters.
-- Font: a pixel/teletext-like monospace stack via CSS `font-family`, system fallback only. No licensed font files shipped.
+- Font: **a self-hosted font file is allowed.** The site ships Bedstead 3.261 by Ben Harris (CC0-1.0, https://bjh21.me.uk/bedstead/) in `fonts/`: `bedstead.woff2` (a one-off fontTools repack, loaded first) and `bedstead.otf`, with `fonts/LICENSE-bedstead.txt`. One `@font-face`, weight 400, `font-display: block`, preloaded. The site loads no third-party font and no font from another origin. System monospace fonts are only the fallback. No licensed (non-free) font files are shipped.
 - Colour palette: the eight classic teletext colours — black, red, green, yellow, blue, magenta, cyan, white — applied via CSS custom properties.
 - Double-height text rows: implemented with CSS `transform: scaleY(2)` or equivalent; the row still occupies its grid slot.
 - Flashing text: CSS `animation` keyframe toggling visibility.
-- Block (mosaic) graphics: Unicode block elements (`▀▄█` etc.) or a thin canvas layer; characters stay in the 40-column grid.
+- Block (mosaic) graphics: 2 × 3 sextant characters (U+1FB00–U+1FB3B plus U+0020, U+258C, U+2590, U+2588) built with `engine/mosaic.js`; other Unicode block elements are allowed. Strings are split by code point, so every mosaic character is one of the 40 cells.
 
 ## Data layer
 
