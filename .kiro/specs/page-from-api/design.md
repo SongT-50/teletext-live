@@ -163,3 +163,47 @@ The full command is `node --test "test/*.test.js" test/grid-invariant.js`. The g
 - `compose()` copies two steps from `engine/main.js`. If main.js changes, the picture can drift. Mitigation: a test that compares the tool's sub-page split with the rules above. `engine/main.js` is out of scope here, so it gets no change. A later refactor can move the injection into `engine/renderer.js`.
 - `render_page` with `reveal: true` shows the Lost Broadcast fragments of pages 200 to 500. The agent has no need for it and its prompt forbids it, but the server cannot enforce that without hiding a feature. Accepted: the code is in the public repo.
 - An agent run still depends on a logged-in `kiro-cli`. The machinery tests do not run the agent. That part is proven only by the firing log and `LOG.md` of a real run, and this session did not make one (see tasks T-90).
+
+---
+
+## Rules round 2 (2026-12-03)
+
+Why: the first real request (a Daejeon page with two endpoints, a mosaic chart, a kiosk entry and a neighbour number) was refused by five rules. Requirements: REQ-153 to REQ-160.
+
+### Multi-endpoint adapter
+
+One module, one `fetch()`. Shape of the reference adapter (also in `test/pages-from-api.test.js`, `makeMulti()`):
+
+```
+const [a, b] = await Promise.allSettled([get(URL_A), get(URL_B)])   // each get(): AbortSignal.timeout(8000)
+for each endpoint:  live -> keep copy in localStorage "ttl.ep.<source>.<endpoint>"
+                    else last copy -> status CACHED
+                    else fallback text ("--") -> status NO DATA
+no endpoint live -> { bindings: {}, fetchTime: null, sourceUrl, error }   // engine cache, then DATA ERROR page
+else             -> { bindings, fetchTime, sourceUrl: URL_A, sourceUrls: [URL_A, URL_B] }
+```
+
+Alternatives for the per-endpoint copy: (1) let the engine cache each endpoint, which changes `engine/main.js` and the cache shape; (2) let the adapter import `engine/cache.js`, which breaks the helper list of REQ-156. Chosen: the adapter keeps its own small copy under its own key prefix. Cost: about ten lines per multi-endpoint adapter and a second place where data is stored; the engine and the single-endpoint adapters stay untouched. `engine/cache.js` uses the prefix `tt_cache_`, so the keys do not collide.
+
+The contract checker fails each endpoint in turn (with and without a stored copy), then all of them, and checks the picture for `????`.
+
+### Allowed adapter imports
+
+`ALLOWED_SOURCE_IMPORTS = ['../engine/mosaic.js']` in `test/pages-from-api.test.js`. `importSpecifiers()` finds `import`, `export ... from`, `import()` and `require()` specifiers after stripping comments. A computed `import(x)` counts as a violation. `engine/mosaic.js` is the one module that is pure (no imports, no DOM). `sources/iss.js` still carries its own copy of the sextant table (its comment says it follows `engine/mosaic.js`); switching it to the helper is a later, separate change and is not part of this round.
+
+### Page 100 layout
+
+```
+0      header                       (unchanged)
+1-3    mosaic masthead              (unchanged)
+4-5    INDEX, double height         (unchanged)
+6      " No. Title           No. Title"      column heads
+7      " --- -------------- ..."              rule
+8-15   two entries per row, 16 slots          "listRows": [8, 15]
+16     P777 line                              "lostLine": 16 (replaced from game state)
+17-23  rule, help lines, blank, Fastext row   (unchanged)
+```
+
+Entry = space + 3-digit number + space + title (at most 15), padded to 20. Only rows 6 to 15 changed, so `lostLine` and everything below stay where the engine, `indexLostRow()` and the tests expect them. `validateIndex()` enforces the format, one listing per page, and in-order filling. Alternatives: a single column with row 17 dashes removed (frees 1 row, not 6); dropping the help lines (loses user-facing text); a second index page (breaks "100 lists everything"). The two-column list gives 8 free slots without moving the P777 row.
+
+Entries are written in the order pages were added, not sorted: sorting would move existing entries, which the rule forbids.

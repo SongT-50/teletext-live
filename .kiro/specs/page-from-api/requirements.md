@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 28 requirements** (REQ-102 to REQ-129, no gaps). The other two specs define 77 (44 in `teletext-live`, 33 in `lost-broadcast`), so 105 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 36 requirements** (REQ-102 to REQ-129 and REQ-153 to REQ-160; REQ-130 to REQ-152 belong to `authentic-display`). The other three specs define 100 (44 in `teletext-live`, 33 in `lost-broadcast`, 23 in `authentic-display`), so 136 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent can see the 40 × 24 screen through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -121,7 +121,7 @@ As a visitor with an API idea, I want the agent to follow one fixed procedure so
 
 The agent prompt encodes these steps in this order:
 
-1. `probe_api` the URL. Stop if it needs a key or lacks CORS (REQ-115).
+1. `probe_api` the URL (every endpoint, up to three, REQ-154). Stop if one needs a key or lacks CORS (REQ-115).
 2. Append requirements (EARS style, next free REQ ids) and tasks (next free T ids) for the page to `.kiro/specs/page-from-api/` under a heading for the page, and update the count line at the top of `requirements.md`.
 3. Write `sources/<name>.js` that follows the adapter contract (REQ-117).
 4. Write `pages/<NNN>.json`.
@@ -135,20 +135,20 @@ The agent prompt encodes these steps in this order:
 **REQ-115** - Refusal  
 As the maintainer, I want the agent to refuse an unusable API politely, before it writes any file.
 
-- WHEN `probe_api` says the API needs a key, lacks `Access-Control-Allow-Origin`, is not JSON or is larger than 200 kB, THEN the agent writes no file, names the failed condition and suggests what the person could do (a keyless alternative, or a different endpoint).
+- WHEN `probe_api` says the API needs a key, lacks `Access-Control-Allow-Origin`, is not JSON or is larger than 200 kB, THEN the agent writes no page file (only the refusal log entry of REQ-153), names the failed condition and suggests what the person could do (a keyless alternative, or a different endpoint).
 - The agent never asks for, stores or writes an API key, and never adds a proxy or backend.
 
 **REQ-116** - Lost Broadcast is protected  
 As the maintainer, I want new pages to leave the hidden game alone.
 
 - New pages carry no `fragment` and no concealed text. The agent never edits `engine/lost.js`, `engine/lost-view.js`, `pages/777.json`, `pages/778.json` or the `lostLine` row, and never edits `fragment` objects in pages 200, 300, 400 and 500.
-- WHEN the agent edits `pages/100.json`, THEN it changes only the page-table rows and leaves the P777 row where `lostLine` points. It moves no row that carries a fragment.
+- WHEN the agent edits `pages/100.json`, THEN it changes only the page-table rows (and, from REQ-157, appends to `kiosk`) and leaves the P777 row where `lostLine` points. It moves no row that carries a fragment.
 - `node tools/validate-pages.mjs` still passes, which includes the Lost Broadcast cross-checks.
 
 **REQ-117** - Generated source adapter contract  
 As a maintainer, I want every generated adapter to behave like the existing four.
 
-- `sources/<name>.js` is lowercase, matches the page's `source` field, and exports a single async `fetch()`. It does not import from `engine/`.
+- `sources/<name>.js` is lowercase, matches the page's `source` field, and exports a single async `fetch()`. It does not import from `engine/`. _(Amended by REQ-156: the one allowed import is `engine/mosaic.js`.)_
 - `fetch()` never throws. On failure it resolves to `{ bindings: {}, fetchTime: null, sourceUrl, error }`.
 - `fetch()` aborts the request after a timeout of 8 seconds or less.
 - On success it resolves to `{ bindings, fetchTime, sourceUrl }`, where `sourceUrl` is the endpoint and `fetchTime` is `YYYY-MM-DDTHH:MM:SSZ`.
@@ -161,7 +161,7 @@ As a visitor, I want a generated page to look and behave like a native one.
 - `pages/<NNN>.json` has exactly 24 rows of 40 columns, uses only the eight palette colours, and `"page"` equals the file name.
 - It shows the source URL (host and path, shortened to fit) and `{{fetchTime}}` in rows near the bottom, and has `fastext` links that include 100.
 - WHEN the source fails and no cache exists, THEN the engine's in-grid DATA ERROR page appears. A generated page never renders blank.
-- It uses a page number not yet used, preferring the next free hundred above 500 that is not 777, 778 or 900.
+- It uses a page number not yet used, preferring the next free hundred above 500 that is not 777, 778 or 900. _(Superseded by REQ-155 from 2026-12-03: any free number 600-799 except 777 and 778.)_
 - It has `refreshSeconds` of at least 60.
 
 ## Tests
@@ -240,3 +240,84 @@ As a visitor, I want a page that fits the 40 x 24 grid and names its source.
 As a visitor, I want a failed request to leave the page usable.
 
 - WHEN the network fails, the server answers HTTP 500, or the body has no current data, THEN `fetch()` SHALL NOT throw and SHALL resolve `{ bindings: {}, fetchTime: null, sourceUrl, error }` so the engine falls back to the last cached payload.
+
+## Rules round 2 (2026-12-03): what the first refusal taught us
+
+**The refusal.** A real request reached `page-maker`: a "DAEJEON TODAY" page for one office screen, with the local forecast and the local air quality, a 24-hour temperature chart drawn as a mosaic, added to the kiosk rotation. The agent refused, and the refusal was correct, because its procedure forbade five things the request needed:
+
+1. **One API.** The prompt says "ONE page from ONE public API". The request needs two endpoints (forecast and air quality).
+2. **Page number.** The prompt says "the next free hundred above 500". Page 600 is taken and the page belongs next to it by topic (610), which the rule does not allow.
+3. **Adapter imports.** The adapter contract says "No imports from `engine/`". The temperature chart needs `engine/mosaic.js`.
+4. **Kiosk list.** Step 7 lets the agent edit only page-table rows of `pages/100.json`. The `kiosk` array is not a page-table row.
+5. **Index capacity.** Step 7 says "use the first blank row among rows 16 to 20 ... do not move any other row". Page 100 has no blank row there. Row 16 is the P777 line.
+
+Nothing was written, no page 610 exists, and the refusal is recorded in `docs/kiro-sessions/LOG.md`. This round changes the rules, the index and the checks so the same request can be accepted next time. It builds no page. The requirements below continue after the highest REQ id in all specs (REQ-152, `authentic-display`).
+
+**REQ-153** - Refusals are recorded  
+As a judge, I want a refusal to leave the same kind of record as a successful run.
+
+- WHEN the agent stops at step 1 for any reason in REQ-115, REQ-154, REQ-155 or REQ-158, THEN it appends the five-line entry to `docs/kiro-sessions/LOG.md` and writes nothing else. The `Prompt:` line starts with `REFUSED:` and names the failed condition. The `API:` line says `none probed` if no probe ran.
+- This round's refusal is logged by hand, with the five conflicts and the files that changed.
+- `docs/kiro-sessions/README.md` lists the refusal conditions, including the ones of this round (a fourth endpoint, no free page number, a full index).
+
+**REQ-154** - Multi-endpoint pages  
+As a visitor, I want one page that combines up to three endpoints, so that a screen can show a forecast and air quality together.
+
+- A page may use up to three endpoints, on one host or several. WHEN a request names more than three, THEN the agent refuses at step 1 and says so.
+- WHEN a page uses several endpoints, THEN the agent calls `probe_api` on each one, and stops (REQ-115) if any of them fails the verdict.
+- There is still one adapter module per page, `sources/<name>.js`, with one exported async `fetch()`. A page never lists two sources.
+- Each endpoint request has its own `AbortSignal.timeout(8000)` or less. The requests run concurrently (`Promise.allSettled`), so the worst case is one timeout, not the sum.
+- Each endpoint has its own fallback, tried in this order: (1) live data; (2) the last good copy of that endpoint, kept by the adapter in `localStorage` under the key `ttl.ep.<source>.<endpoint>` (value `{ "t": "<fetchTime>", "data": ... }`, every access in `try/catch`, skipped when `localStorage` is missing); (3) per-field fallback text such as `--` or `n/a`, sized to the column it fills.
+- Each endpoint has a status binding with the word `LIVE`, `CACHED` or `NO DATA`, so the page never shows old or missing data in silence. Colour is never the only signal.
+- WHEN at least one endpoint gave live data, THEN `fetch()` resolves `{ bindings, fetchTime, sourceUrl }`. `sourceUrl` is the first endpoint. The optional `sourceUrls` array lists all of them. The page shows host and path of every endpoint (at most three rows) and `Fetched: {{fetchTime}}`.
+- WHEN every endpoint failed, THEN `fetch()` resolves `{ bindings: {}, fetchTime: null, sourceUrl, error }`, so the engine's cache for the whole page and then its DATA ERROR page apply (REQ-117, REQ-118). A dead endpoint therefore never blanks the page, and a page that is wholly dead never renders blank.
+- The contract checker in `test/pages-from-api.test.js` proves this for every registered multi-endpoint page: with each endpoint failing in turn, `fetch()` does not throw, returns no `error`, fills every binding key of the page, and the picture shows no `????`.
+
+**REQ-155** - Page numbering  
+As a maintainer, I want new pages to get numbers by topic without disturbing existing ones.
+
+- The agent may use any free number from 600 to 799 except 777 and 778. It never uses 100 to 599 or 800 to 999, and never renumbers or moves an existing page.
+- Pages are grouped by topic in steps of 10. WHEN a page belongs to the topic of an existing page (for example a second air-quality page next to 600), THEN it takes the next free number in that group: 610, 620, and so on up to 690. WHEN the topic is new, or its group is full, THEN it takes the next free hundred (700, then 600 only if free, and so on), skipping 777 and 778.
+- WHEN no number is free, THEN the agent refuses at step 1 (REQ-153).
+- `list_pages` is the only source of "free".
+- A test fails when a registered API page is outside the allowed set or collides with an existing page.
+
+**REQ-156** - Shared pure helpers in adapters  
+As an adapter author, I want to draw mosaic charts without copying the sextant table.
+
+- A source adapter may import pure, DOM-free helpers from the modules on one explicit list. The list is: `engine/mosaic.js` (imported as `../engine/mosaic.js`). Nothing else is allowed: no other `engine/` file, no `tools/`, no other adapter, no bare package and no URL.
+- The list is written in `.kiro/steering/structure.md` and `.kiro/steering/tech.md`. Adding a module to it needs a spec change, a steering change and a change to the test below, made by a person.
+- `engine/mosaic.js` stays pure: it has no imports and no DOM or storage access.
+- A test scans every `sources/*.js` for static imports, `export ... from`, dynamic `import()` and `require()`, and fails on any specifier not on the list. A second test proves the scan itself on in-memory sources, one good and several bad.
+- The contract checker's old rule "adapter must not import from `engine/`" becomes "adapter may import only the allowed helpers".
+
+**REQ-157** - Kiosk rotation  
+As an operator of an office screen, I want a new page to join the rotation without a manual edit.
+
+- WHEN the request asks for the page to be shown in the kiosk rotation, THEN the agent appends the new page number to the end of the `kiosk` array in `pages/100.json`. It never reorders, removes or changes other entries, and never adds a page the request did not ask for.
+- The existing kiosk validator still applies: the page file exists, no duplicates, never 777 or 778.
+- `docs/kiro-sessions/README.md` tells the operator that each page shows for 20 seconds, so a list of N pages takes 20 N seconds per cycle.
+
+**REQ-158** - Index capacity  
+As a visitor, I want the index to list every page, and as a maintainer I want room for more.
+
+- Page 100 keeps rows 0 to 5 (header, mosaic masthead, double-height INDEX title) and rows 16 to 23 (P777 line, rule, help lines, blank, Fastext row). Rows 6 to 15 become the page list: row 6 the column heads, row 7 the rule, rows 8 to 15 the entries.
+- The list has two columns. An entry is exactly 20 characters: a space, the three-digit page number, a space and a title of at most 15 characters, padded. A list row holds two entries (left, right). The eight list rows give 16 slots. Eight are used today, so at least six more pages fit.
+- `pages/100.json` carries `"listRows": [8, 15]`. Row colour alternates green and cyan by row, as before. The agent fills the first empty slot (left to right, top to bottom) and moves no existing entry.
+- `tools/validate-pages.mjs` exports `validateIndex()`. It fails when a list row is not exactly 40 characters of whole entries, when an entry names a page that has no file, when a page appears twice, when a page file other than 777 and 778 is not listed, or when an empty slot comes before a filled one.
+- WHEN all 16 slots are used, THEN the agent refuses at step 1 and says the index is full (REQ-153). Growing the index is a person's decision.
+- A test adds six synthetic entries to the real page 100 and checks the validator and the 40 × 24 picture.
+
+**REQ-159** - Lost Broadcast line on the new index  
+As a player, I want the hidden P777 line to behave as before.
+
+- Row 16 stays the `lostLine` row. The engine still replaces that one row from game state with `indexLostRow()` (NO SIGNAL while locked, LAST BULLETIN ... ON AIR once restored). `engine/lost.js`, `engine/lost-view.js` and `engine/main.js` do not change.
+- The validator rejects a `lostLine` that points inside `listRows`, so the list can never overwrite the game line.
+- Tests that pinned the old row positions (the row above `lostLine` being blank or `900`) are rewritten to pin the new layout. No test is weakened or skipped.
+
+**REQ-160** - Agent, docs and steering match  
+As a future agent, I want one set of rules in every place that states them.
+
+- `.kiro/agents/page-maker.json` keeps the ten step names. Its prompt states REQ-153 to REQ-159: up to three endpoints, the adapter fallbacks, the number rule, the helper list, the kiosk append, the two-column index and the refusals.
+- `docs/kiro-sessions/README.md`, `README.md`, `.kiro/steering/structure.md` and `.kiro/steering/tech.md` state the same rules. `README.md` and the older page-from-api requirements carry the real counts (REQ-102 to REQ-129 and REQ-153 to REQ-160: 36 in this spec, 136 in all specs).
+- A test fails when the prompt or the docs drop any of these rules.

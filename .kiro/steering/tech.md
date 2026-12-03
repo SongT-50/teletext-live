@@ -19,6 +19,9 @@
 ## Data layer
 
 - Each named data source lives in `/sources/<name>.js` — an ES module exporting a single async `fetch()` function.
+- A source adapter imports nothing, except pure, DOM-free helpers from this explicit list: `engine/mosaic.js` (as `../engine/mosaic.js`). A test scans `sources/*.js` and fails on any other import.
+- One page may combine up to three endpoints through one adapter module. Every endpoint has its own `AbortSignal.timeout` (8 s or less) and its own fallback: live data, then the adapter's last good copy of that endpoint in `localStorage` (`ttl.ep.<source>.<endpoint>`), then per-field fallback text. When every endpoint fails, the adapter returns `error` and the engine's whole-page cache applies.
+- Generated pages use a free number from 600 to 799 except 777 and 778, grouped by topic in steps of 10. A page may be added to the `kiosk` array of `pages/100.json` when its request asks for it.
 - Pages are declared in `/pages/<number>.json`. The engine reads the JSON, resolves data bindings, and renders.
 - `localStorage` caches the last successful API payload per source key with a timestamp.
 - Fetch errors surface as an in-grid error row; cached data is used if available.

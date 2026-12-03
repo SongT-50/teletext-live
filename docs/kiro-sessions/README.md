@@ -1,8 +1,8 @@
 # Kiro sessions: add a page in one command
 
-Teletext Live can grow a new page from any public, keyless, CORS-enabled JSON API. You name the API. The `page-maker` agent probes it, writes the adapter, the page, the tests and the docs, and checks the 40 × 24 picture before it stops. This folder explains the run and holds its record.
+Teletext Live can grow a new page from public, keyless, CORS-enabled JSON APIs: one endpoint, or up to three combined on one page. You name the API or APIs. The `page-maker` agent probes it, writes the adapter, the page, the tests and the docs, and checks the 40 × 24 picture before it stops. This folder explains the run and holds its record.
 
-Spec: `.kiro/specs/page-from-api/` (REQ-102 to REQ-125, tasks T-79 to T-90).
+Spec: `.kiro/specs/page-from-api/` (REQ-102 to REQ-129 and REQ-153 to REQ-160, tasks T-79 to T-94 and T-114 to T-120). The rules of "Rules round 2" (2026-12-03) came from the agent's first refusal, a request for a "DAEJEON TODAY" page (see `LOG.md`).
 
 ## One command
 
@@ -17,13 +17,21 @@ kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --t
 - `--require-mcp-startup` stops the run with exit code 3 if the `teletext-screen` server does not start. Without the flag the agent would run blind.
 - Use an interactive session if you want to approve each step: `kiro-cli chat --v3 --agent page-maker`.
 
-The prompt should hold the URL and one sentence about what to show. Nothing else is needed. The agent picks the page number and source name.
+The prompt should hold the URL (or up to three URLs) and one sentence about what to show. Add "and add it to the kiosk rotation" if the page should join the rotation. The agent picks the page number and source name.
 
 ## What the agent does
 
 It follows ten steps, written into its prompt: probe the API, append requirements and tasks to `.kiro/specs/page-from-api/`, write `sources/<name>.js`, write `pages/<NNN>.json`, look at the picture with `render_page`, add tests and a recorded fixture, add the page to `pages/100.json` and the README table, leave the Lost Broadcast alone, run the validator and all tests, and append five lines to `LOG.md`.
 
-It refuses, before writing any file, when the API needs a key, sends no `Access-Control-Allow-Origin` header, does not return JSON, or returns more than 200 kB. It tells you which condition failed. It never asks for a key and never adds a proxy.
+### Rules the agent follows (round 2)
+
+- **Several endpoints.** One page may combine up to three endpoints, always through one adapter module with one `fetch()`. The agent probes each endpoint. Each request has its own timeout (8 s at most, run concurrently). Each endpoint has its own fallback: live data, then the adapter's last good copy of that endpoint in `localStorage` (`ttl.ep.<source>.<endpoint>`), then per-field fallback text. The page shows `LIVE`, `CACHED` or `NO DATA` per endpoint. A dead endpoint never blanks the page. When every endpoint fails, the engine's whole-page cache and then its DATA ERROR page apply.
+- **Page numbers.** Any free number from 600 to 799 except 777 and 778, grouped by topic in steps of 10 (a second air-quality page next to 600 becomes 610). A new topic takes the next free hundred. Existing pages are never renumbered.
+- **Shared helpers.** An adapter may import only `engine/mosaic.js` (for charts and maps in sextant cells). A test scans `sources/*.js` and fails on any other import.
+- **Kiosk.** If the request asks for it, the agent appends the page number to the `kiosk` array in `pages/100.json`. Each page shows for 20 seconds, so a list of N pages takes 20 × N seconds per cycle.
+- **Index.** Page 100 lists pages in two columns, rows 8 to 15 (`listRows`), 16 slots. The agent writes the new entry into the first empty slot and moves nothing. The P777 line (row 16) is not part of the list.
+
+It refuses, before writing any page file, when an endpoint needs a key, sends no `Access-Control-Allow-Origin` header, does not return JSON, or returns more than 200 kB; when the request needs more than three endpoints; when no page number from 600 to 799 is free; and when all 16 index slots are used. It tells you which condition failed, and appends a `REFUSED:` entry to `LOG.md`. It never asks for a key and never adds a proxy.
 
 ## What the MCP server does during a run
 
@@ -50,7 +58,7 @@ The agent uses the same three hooks as `teletext-dev` (scripts in `tools/hooks/`
 
 An agent's own summary is not evidence. Two files are:
 
-- `docs/kiro-sessions/LOG.md`: five lines per run (date, prompt summary, API, files, test line).
+- `docs/kiro-sessions/LOG.md`: five lines per run (date, prompt summary, API, files, test line). A refused run is logged the same way, with `REFUSED:` at the start of the prompt line.
 - `.kiro/hooks/FIRINGS.log`: one line per hook invocation, with timestamp, hook, trigger, exit code and result.
 
 Compare the two. A log entry that claims passing tests needs a matching `turn-summary` line in `FIRINGS.log`.
@@ -67,4 +75,4 @@ Nothing is committed for you. The Lost Broadcast files must show no change (`git
 
 ## Status
 
-The machinery (server, registration, agent, tests) is built and tested without calling a model. No page has been made with it yet, so `LOG.md` has no entries. The first real run will add the first entry.
+The machinery (server, registration, agent, tests) is built and tested without calling a model. Page 600 was made with it (see `LOG.md`). The first refusal, a Daejeon page that needed two endpoints, a mosaic chart, a kiosk entry, page 610 and a seventh index row, led to the round-2 rules above. No page 610 has been built yet.

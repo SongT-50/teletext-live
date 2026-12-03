@@ -594,7 +594,15 @@ describe('registration and agent wiring (REQ-113, REQ-114, REQ-124)', () => {
       'Never touch it', 'engine/lost.js', 'pages/777.json', 'lostLine', 'reveal: true',
       'node tools/validate-pages.mjs', 'node --test "test/*.test.js" test/grid-invariant.js',
       'docs/kiro-sessions/LOG.md', 'exactly five lines',
+      // Rules round 2 (REQ-153 to REQ-160)
+      'at most three endpoints', 'Promise.allSettled', 'ttl.ep.<source>.<endpoint>', 'LIVE, CACHED or NO DATA', 'sourceUrls',
+      'from 600 to 799 except 777 and 778', 'steps of 10', 'never renumber', 'engine/mosaic.js', 'allowed list',
+      'listRows', 'first empty slot', 'no empty slot', 'append its number to the end of the "kiosk" array', 'REFUSED:',
+      'endpoints: [',
     ]) assert.ok(p.includes(s), `prompt must mention: ${s}`);
+    assert.ok(!p.includes('No imports from engine/'), 'the old import ban was replaced by the allowed list');
+    assert.ok(!p.includes('rows 16 to 20'), 'the old index row rule is gone');
+    assert.ok(!p.includes('next free hundred above 500'), 'the old numbering rule is gone');
   });
 
   test('the docs and steering use the same single test command and no per-file list', () => {

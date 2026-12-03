@@ -185,7 +185,9 @@ test('REQ-134: page 100 still lists every page and keeps the P777 line', () => {
   const text = p.rows.map(r => r.cells).join('\n');
   for (const n of [101, 200, 300, 400, 500, 600, 900]) assert.match(text, new RegExp(`\\b${n}\\b`));
   assert.ok(p.rows[p.lostLine].cells.includes('P777 ......... NO SIGNAL'));
-  assert.ok(p.rows[p.lostLine - 1].cells.trim() === '' || p.rows[p.lostLine - 1].cells.includes('900'));
+  // Two-column list in rows 8-15 (REQ-158); the P777 row sits directly below it and is not part of it.
+  assert.deepEqual(p.listRows, [8, 15]);
+  assert.equal(p.lostLine, p.listRows[1] + 1);
 });
 
 // ── REQ-135: page 500 sextant world map ────────────────────────────────
@@ -636,5 +638,5 @@ test('REQ-152: the authentic-display count line matches the requirements it defi
   assert.match(text.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${ids.length} requirements`));
   assert.deepEqual([Math.min(...ids), Math.max(...ids)], [130, 152]);
   const readme = read('README.md').split('\n').slice(0, 12).join('\n');
-  assert.match(readme, /128 in total/);
+  assert.match(readme, /136 in total/);
 });

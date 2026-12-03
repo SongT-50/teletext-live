@@ -13,11 +13,11 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveBindings } from '../engine/renderer.js';
-import { validatePage } from '../tools/validate-pages.mjs';
+import { validatePage, validateIndex, validateKiosk, validateLost } from '../tools/validate-pages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,20 +25,70 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
  * Registry of pages created from an API. Entry: { page: 600, source: 'name', fixture: 'name.json' }.
  * fixture lives in test/fixtures/. It is one JSON body used for every request, or
  * { "__responses": [ { "match": "url substring", "body": {...} } ] } for adapters that make several requests.
- * Empty after the machinery spec: no data page has been added yet.
+ * Optional endpoints: for a multi-endpoint page (REQ-154), 2 or 3 URL substrings, one per endpoint. The
+ * checker then fails each endpoint in turn and requires the page to survive.
  */
 export const API_PAGES = [
   { page: 600, source: 'airquality', fixture: 'airquality.json' },
 ];
 
+// -- Rules round 2 (REQ-155, REQ-156): page numbers and adapter imports ------
+
+/** The only modules a source adapter may import (REQ-156). Keep in step with structure.md and tech.md. */
+export const ALLOWED_SOURCE_IMPORTS = ['../engine/mosaic.js'];
+
+/** True when a page number may be given to a new generated page (REQ-155). */
+export function pageNumberAllowed(n) {
+  return Number.isInteger(n) && n >= 600 && n <= 799 && n !== 777 && n !== 778;
+}
+
+/**
+ * Reference implementation of the numbering rule in the page-maker prompt (REQ-155).
+ * topic: a page number whose x10 group the new page joins, or null for a new topic.
+ * Returns the number to use, or null when none is free (the agent then refuses).
+ */
+export function nextPageNumber(taken, topic = null) {
+  const free = (n) => pageNumberAllowed(n) && !taken.has(n);
+  if (topic !== null) {
+    const hundred = Math.floor(topic / 100) * 100;
+    for (let n = hundred + 10; n < hundred + 100; n += 10) if (free(n)) return n;
+  }
+  for (let n = 600; n <= 700; n += 100) if (free(n)) return n;
+  for (let n = 600; n <= 799; n += 10) if (free(n)) return n;
+  for (let n = 600; n <= 799; n++) if (free(n)) return n;
+  return null;
+}
+
+/** Module specifiers an adapter source refers to: import, export-from, import(), require(). */
+export function importSpecifiers(source) {
+  const code = String(source).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'\x22])\/\/.*$/gm, '$1');
+  const found = [];
+  const patterns = [
+    /\bimport\s+(?:[^'\x22;]*?\s+from\s+)?['\x22]([^'\x22]+)['\x22]/g,
+    /\bexport\s+[^'\x22;]*?\s+from\s+['\x22]([^'\x22]+)['\x22]/g,
+    /\bimport\s*\(\s*['\x22\x60]([^'\x22\x60]+)['\x22\x60]\s*\)/g,
+    /\brequire\s*\(\s*['\x22\x60]([^'\x22\x60]+)['\x22\x60]\s*\)/g,
+  ];
+  for (const re of patterns) for (const m of code.matchAll(re)) found.push(m[1]);
+  // A dynamic import with a computed argument cannot be checked, so it counts as a violation.
+  if (/\bimport\s*\(\s*[^'\x22\x60\s)]/.test(code)) found.push('<computed import()>');
+  return found;
+}
+
+/** Specifiers in source that are not on the allowed list. */
+export function disallowedImports(source, allowed = ALLOWED_SOURCE_IMPORTS) {
+  return importSpecifiers(source).filter(s => !allowed.includes(s));
+}
+
 // ── Contract checker ───────────────────────────────────────────────────
 
-function installFetch(fixture, mode) {
+// failMatch: with mode 'ok', requests whose URL contains it fail (a single dead endpoint, REQ-154).
+function installFetch(fixture, mode, failMatch = null) {
   const calls = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    if (mode === 'reject') throw new Error('network down');
+    if (mode === 'reject' || (failMatch && String(url).includes(failMatch))) throw new Error('network down');
     if (mode === 'http500') return new Response('boom', { status: 500 });
     const list = fixture?.__responses;
     const body = list ? (list.find(r => String(url).includes(r.match)) ?? list[0]).body : fixture;
@@ -47,15 +97,27 @@ function installFetch(fixture, mode) {
   return { calls, restore: () => { globalThis.fetch = original; } };
 }
 
+/** In-memory localStorage, installed while a multi-endpoint check runs. */
+function installStorage() {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const map = new Map();
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)); },
+    removeItem: k => { map.delete(k); },
+  } });
+  return { map, restore: () => { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; } };
+}
+
 const bindingKeys = (pageDef) => [...new Set(
   (pageDef.rows ?? []).flatMap(r => typeof r.cells === 'string' ? [...r.cells.matchAll(/\{\{([^}|]+)/g)].map(m => m[1].trim()) : [])
 )].filter(k => k !== 'fetchTime' && k !== '_cacheIndicator');
 
 /**
- * @param {{pageDef:Object, adapter:Object, adapterSource?:string, fixture:Object, name:string}} p
+ * @param {{pageDef:Object, adapter:Object, adapterSource?:string, fixture:Object, name:string, endpoints?:string[]}} p
  * @returns {Promise<string[]>} findings
  */
-export async function contractFindings({ pageDef, adapter, adapterSource = '', fixture, name }) {
+export async function contractFindings({ pageDef, adapter, adapterSource = '', fixture, name, endpoints = null }) {
   const out = [];
   const file = `${pageDef.page}.json`;
   validatePage(file, pageDef).forEach(e => out.push(`page: ${e}`));
@@ -71,7 +133,8 @@ export async function contractFindings({ pageDef, adapter, adapterSource = '', f
   if (typeof adapter?.fetch !== 'function') { out.push('adapter must export an async fetch()'); return out; }
   const extra = Object.keys(adapter).filter(k => k !== 'fetch');
   if (extra.length) out.push(`adapter exports more than fetch(): ${extra.join(', ')}`);
-  if (/from\s+['"][^'"]*engine\//.test(adapterSource)) out.push('adapter must not import from engine/');
+  for (const s of disallowedImports(adapterSource)) out.push(`adapter imports "${s}"; only ${ALLOWED_SOURCE_IMPORTS.join(', ')} is allowed (engine/ is off limits)`);
+  if (endpoints && (endpoints.length < 2 || endpoints.length > 3)) out.push('a multi-endpoint page has 2 or 3 endpoints, got ' + endpoints.length);
 
   // success path
   let ok;
@@ -112,6 +175,54 @@ export async function contractFindings({ pageDef, adapter, adapterSource = '', f
     }
   }
 
+  // multi-endpoint pages (REQ-154): each endpoint failing in turn must not blank or break the page
+  if (endpoints && typeof adapter.fetch === 'function') {
+    const keys = bindingKeys(pageDef);
+    const usesRows = rowText.some(t => t.trim() === '__rows__');
+    const store = installStorage();
+    try {
+      const live = installFetch(fixture, 'ok');
+      let first;
+      try { first = await adapter.fetch(); } catch (e) { out.push(`fetch() threw with all endpoints live: ${e.message}`); } finally { live.restore(); }
+      if (first?.sourceUrls !== undefined) {
+        const urls = first.sourceUrls;
+        if (!Array.isArray(urls) || urls.length < 2 || urls.length > 3 || urls[0] !== first.sourceUrl) out.push('sourceUrls must list 2 or 3 endpoints, the first equal to sourceUrl');
+        else for (const u of urls) {
+          let host = '';
+          try { host = new URL(u).hostname; } catch { out.push(`sourceUrls entry ${u} is not a URL`); }
+          if (host && !rowText.some(t => t.includes(host))) out.push(`page must show the endpoint host "${host}"`);
+        }
+      }
+      const cachedCopy = () => {};
+      for (const [state, prepare] of [['with a cached copy', cachedCopy], ['with no cached copy', () => store.map.clear()]]) {
+        for (const ep of endpoints) {
+          prepare();
+          const f = installFetch(fixture, 'ok', ep);
+          let res;
+          try { res = await adapter.fetch(); } catch (e) { out.push(`fetch() threw when endpoint "${ep}" failed ${state}: ${e.message}`); continue; } finally { f.restore(); }
+          if (res.error) { out.push(`endpoint "${ep}" failing ${state} must not fail the page, got error: ${res.error}`); continue; }
+          for (const k of keys) if (!(k in (res.bindings ?? {}))) out.push(`endpoint "${ep}" failing ${state}: binding {{${k}}} is missing`);
+          if (usesRows && !(res.bindings?.__rows__ ?? '').length) out.push(`endpoint "${ep}" failing ${state}: __rows__ is empty`);
+          const { __rows__, ...plain } = res.bindings ?? {};
+          const resolved = resolveBindings(pageDef, { ...plain, fetchTime: res.fetchTime });
+          resolved.rows.forEach((r, i) => {
+            if (rowText[i]?.trim() === '__rows__') return;
+            if (r.cells.map(c => c.ch).join('').includes('????')) out.push(`endpoint "${ep}" failing ${state}: rendered row ${i} shows ????`);
+          });
+        }
+      }
+      // every endpoint dead: an error, so the engine's cache and DATA ERROR page apply (even with endpoint copies kept)
+      const again = installFetch(fixture, 'ok');
+      try { await adapter.fetch(); } catch { /* reported above */ } finally { again.restore(); }
+      const dead = installFetch(fixture, 'reject');
+      try {
+        const res = await adapter.fetch();
+        if (typeof res?.error !== 'string' || !res.error) out.push('with every endpoint failing, fetch() must return an error string');
+        else if (Object.keys(res.bindings ?? {}).length || res.fetchTime !== null) out.push('with every endpoint failing, bindings must be empty and fetchTime null');
+      } catch (e) { out.push(`fetch() threw with every endpoint failing: ${e.message}`); } finally { dead.restore(); }
+    } finally { store.restore(); }
+  }
+
   // failure paths: never throw, report error, no bindings
   for (const mode of ['reject', 'http500']) {
     const f = installFetch(fixture, mode);
@@ -133,8 +244,8 @@ describe('API pages (registry)', () => {
   test('registry entries are well formed and unique', () => {
     const seen = new Set();
     for (const e of API_PAGES) {
-      assert.ok(Number.isInteger(e.page) && e.page >= 100 && e.page <= 999, `bad page ${e.page}`);
-      assert.ok(![100, 101, 200, 300, 400, 500, 777, 778, 900].includes(e.page), `page ${e.page} is taken`);
+      assert.ok(pageNumberAllowed(e.page), `page ${e.page} is outside 600-799 or is 777/778 (REQ-155)`);
+      if (e.endpoints) assert.ok(e.endpoints.length >= 2 && e.endpoints.length <= 3, 'endpoints: 2 or 3 (REQ-154)');
       assert.match(e.source, /^[a-z][a-z0-9]*$/);
       assert.ok(e.fixture, 'fixture is required');
       assert.ok(!seen.has(e.page), `duplicate page ${e.page}`);
@@ -149,7 +260,7 @@ describe('API pages (registry)', () => {
       const adapter = await import(pathToFileURL(adapterPath).href);
       const adapterSource = await readFile(adapterPath, 'utf8');
       const fixture = JSON.parse(await readFile(join(ROOT, 'test', 'fixtures', e.fixture), 'utf8'));
-      const findings = await contractFindings({ pageDef, adapter, adapterSource, fixture, name: e.source });
+      const findings = await contractFindings({ pageDef, adapter, adapterSource, fixture, name: e.source, endpoints: e.endpoints ?? null });
       assert.deepEqual(findings, []);
     });
   }
@@ -368,5 +479,419 @@ describe('page 600 air quality adapter', () => {
     const { res } = await run({ error: true, reason: 'bad' });
     assert.equal(typeof res.error, 'string');
     assert.deepEqual(res.bindings, {});
+  });
+});
+
+// -- Rules round 2 (2026-12-03): multi-endpoint pages, adapter imports, page numbers --
+
+describe('REQ-156: adapters import only the allowed helper modules', () => {
+  test('the allowed list is exactly engine/mosaic.js and steering says so', async () => {
+    assert.deepEqual(ALLOWED_SOURCE_IMPORTS, ['../engine/mosaic.js']);
+    for (const f of ['.kiro/steering/structure.md', '.kiro/steering/tech.md']) {
+      const text = await readFile(join(ROOT, f), 'utf8');
+      assert.ok(text.includes('engine/mosaic.js'), `${f} must list engine/mosaic.js as the allowed adapter helper`);
+    }
+  });
+
+  test('every sources/*.js imports nothing, or only modules on the list', async () => {
+    const files = (await readdir(join(ROOT, 'sources'))).filter(n => n.endsWith('.js'));
+    assert.ok(files.length >= 5, 'the scan must see the real adapters');
+    for (const n of files) {
+      const src = await readFile(join(ROOT, 'sources', n), 'utf8');
+      assert.deepEqual(disallowedImports(src), [], `sources/${n}`);
+    }
+  });
+
+  test('engine/mosaic.js stays pure: no imports, no DOM, no storage', async () => {
+    const src = (await readFile(join(ROOT, 'engine', 'mosaic.js'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.deepEqual(importSpecifiers(src), []);
+    assert.ok(!/\b(document|window|localStorage|sessionStorage|navigator)\b/.test(src));
+  });
+
+  test('the scanner accepts the allowed import and reports every other form', () => {
+    assert.deepEqual(disallowedImports("import { bitmapToSextants } from '../engine/mosaic.js';\nexport async function fetch() {}"), []);
+    assert.deepEqual(disallowedImports("import * as m from '../engine/mosaic.js';"), []);
+    assert.deepEqual(disallowedImports('export async function fetch() { return fetch("https://x.example.org/a"); } // import x from "y"'), []);
+    assert.deepEqual(disallowedImports("import { readCache } from '../engine/cache.js';"), ['../engine/cache.js']);
+    assert.deepEqual(disallowedImports("import '../engine/renderer.js';"), ['../engine/renderer.js']);
+    assert.deepEqual(disallowedImports("import x from './weather.js';"), ['./weather.js']);
+    assert.deepEqual(disallowedImports("import fs from 'node:fs';"), ['node:fs']);
+    assert.deepEqual(disallowedImports("export { a } from '../tools/validate-pages.mjs';"), ['../tools/validate-pages.mjs']);
+    assert.deepEqual(disallowedImports("const m = await import('../engine/lost.js');"), ['../engine/lost.js']);
+    assert.deepEqual(disallowedImports("const m = require('left-pad');"), ['left-pad']);
+    assert.deepEqual(disallowedImports("import x from 'https://cdn.example.org/x.js';"), ['https://cdn.example.org/x.js']);
+    assert.deepEqual(disallowedImports('const m = await import(path);'), ['<computed import()>']);
+    assert.deepEqual(disallowedImports("import a from '../engine/mosaic.js'; import b from '../engine/clock.js';"), ['../engine/clock.js']);
+  });
+
+  test('the contract checker rejects a bad import and accepts the allowed one', async () => {
+    const bad = (await check({ adapterSource: "import { x } from '../engine/cache.js';" })).join('\n');
+    assert.match(bad, /imports "..\/engine\/cache\.js"/);
+    assert.deepEqual(await check({ adapterSource: "import { bitmapToSextants } from '../engine/mosaic.js';" }), []);
+  });
+});
+
+describe('REQ-155: page numbers', () => {
+  test('600-799 except 777 and 778 are allowed; everything else is not', () => {
+    for (const n of [600, 610, 699, 700, 776, 779, 790, 799]) assert.equal(pageNumberAllowed(n), true, String(n));
+    for (const n of [100, 101, 500, 599, 777, 778, 800, 900, 999, 610.5, '610', NaN]) assert.equal(pageNumberAllowed(n), false, String(n));
+  });
+
+  test('a topic page joins its x10 group, a new topic takes the next free hundred', () => {
+    const taken = new Set([100, 101, 200, 300, 400, 500, 600, 777, 778, 900]);
+    assert.equal(nextPageNumber(taken, 600), 610, 'the Daejeon request: next to air quality');
+    assert.equal(nextPageNumber(taken, null), 700);
+    assert.equal(nextPageNumber(new Set([...taken, 610]), 600), 620);
+  });
+
+  test('a full group falls back to the next hundred, and the allowed set can run out', () => {
+    const group = [...Array(10)].map((_, i) => 600 + i * 10);
+    assert.equal(nextPageNumber(new Set(group), 600), 700);
+    assert.equal(nextPageNumber(new Set(group), 640), 700);
+    const hundreds = [...Array(10)].map((_, i) => 700 + i * 10);
+    const all = new Set([...group, ...hundreds]);
+    assert.equal(nextPageNumber(all, null), 601, 'x10 steps are used up, so single numbers follow');
+    const everything = new Set(); for (let n = 600; n <= 799; n++) everything.add(n);
+    assert.equal(nextPageNumber(everything, null), null);
+  });
+
+  test('the rule never returns 777, 778 or a taken number, or an old page', () => {
+    const taken = new Set([100, 600]);
+    for (let i = 0; i < 200; i++) {
+      const n = nextPageNumber(taken, i % 2 ? 700 : null);
+      if (n === null) break;
+      assert.ok(pageNumberAllowed(n) && !taken.has(n), String(n));
+      taken.add(n);
+    }
+    assert.ok(!taken.has(777) && !taken.has(778));
+  });
+
+  test('every registered API page has its page file, and numbers are not reused', async () => {
+    const files = new Set((await readdir(join(ROOT, 'pages'))).map(n => Number.parseInt(n, 10)));
+    for (const e of API_PAGES) assert.ok(files.has(e.page), `pages/${e.page}.json exists`);
+    assert.equal(new Set(API_PAGES.map(e => e.page)).size, API_PAGES.length);
+  });
+});
+
+describe('REQ-154: multi-endpoint pages and the contract checker', () => {
+  const URL_A = 'https://a.example.org/v1/forecast';
+  const URL_B = 'https://b.example.org/v1/air';
+  const MULTI_FIXTURE = { __responses: [
+    { match: 'a.example.org', body: { temp: 21 } },
+    { match: 'b.example.org', body: { aqi: 35 } },
+  ] };
+  const ENDPOINTS = ['a.example.org', 'b.example.org'];
+
+  function multiPage() {
+    const page = goodPage();
+    page.rows[3] = row('   Temp: {{temp}} {{tempStatus}}', 'yellow');
+    page.rows[4] = row('   AQI:  {{aqi}} {{aqiStatus}}', 'yellow');
+    page.rows[20] = row('   a.example.org/v1/forecast');
+    page.rows[21] = row('   b.example.org/v1/air');
+    return page;
+  }
+
+  // Reference two-endpoint adapter. Flags switch one rule off so each broken variant breaks exactly one thing.
+  function makeMulti({ settle = true, cache = true, fallback = true, errorWhenDead = true, urls = true } = {}) {
+    const get = async (url) => {
+      const res = await globalThis.fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    };
+    const keep = (k, data) => { try { localStorage.setItem(`ttl.ep.demo.${k}`, JSON.stringify({ t: 'x', data })); } catch { /* no storage */ } };
+    const recall = (k) => { try { return JSON.parse(localStorage.getItem(`ttl.ep.demo.${k}`))?.data ?? null; } catch { return null; } };
+    const pick = (k, live) => {
+      if (live.status === 'fulfilled') { keep(k, live.value); return { data: live.value, status: 'LIVE' }; }
+      const old = cache ? recall(k) : null;
+      return old ? { data: old, status: 'CACHED' } : { data: null, status: 'NO DATA' };
+    };
+    return {
+      async fetch() {
+        let a, b;
+        if (settle) {
+          [a, b] = await Promise.allSettled([get(URL_A), get(URL_B)]);
+        } else {
+          [a, b] = (await Promise.all([get(URL_A), get(URL_B)])).map(value => ({ status: 'fulfilled', value }));
+        }
+        const ra = pick('a', a); const rb = pick('b', b);
+        if (a.status !== 'fulfilled' && b.status !== 'fulfilled' && errorWhenDead) {
+          return { bindings: {}, fetchTime: null, sourceUrl: URL_A, error: 'Demo: every endpoint failed' };
+        }
+        const dash = fallback ? '--' : undefined;
+        const bindings = {
+          temp: String(ra.data?.temp ?? dash ?? '').padStart(4), tempStatus: ra.status.padEnd(7),
+          aqi: String(rb.data?.aqi ?? dash ?? '').padStart(4), aqiStatus: rb.status.padEnd(7),
+        };
+        if (!fallback) { delete bindings.temp; delete bindings.aqi; if (ra.data) bindings.temp = String(ra.data.temp); if (rb.data) bindings.aqi = String(rb.data.aqi); }
+        const out = { bindings, fetchTime: '2026-01-02T03:04:05Z', sourceUrl: URL_A };
+        if (urls) out.sourceUrls = [URL_A, URL_B];
+        return out;
+      },
+    };
+  }
+  const checkMulti = (adapter, over = {}) => contractFindings({
+    pageDef: multiPage(), adapter, fixture: MULTI_FIXTURE, name: 'demo', endpoints: ENDPOINTS, ...over,
+  });
+
+  test('a good two-endpoint adapter produces no findings, and fetch/storage are restored', async () => {
+    const before = globalThis.fetch;
+    const hadStorage = 'localStorage' in globalThis;
+    assert.deepEqual(await checkMulti(makeMulti()), []);
+    assert.equal(globalThis.fetch, before);
+    assert.equal('localStorage' in globalThis, hadStorage);
+  });
+
+  test('the adapter shows the endpoint state in words when one endpoint is dead', async () => {
+    const store = installStorage();
+    try {
+      const live = installFetch(MULTI_FIXTURE, 'ok');
+      const adapter = makeMulti();
+      try { assert.equal((await adapter.fetch()).bindings.tempStatus.trim(), 'LIVE'); } finally { live.restore(); }
+      const f = installFetch(MULTI_FIXTURE, 'ok', 'a.example.org');
+      try { const r = await adapter.fetch(); assert.equal(r.bindings.tempStatus.trim(), 'CACHED'); assert.equal(r.bindings.temp.trim(), '21'); } finally { f.restore(); }
+      store.map.clear();
+      const g = installFetch(MULTI_FIXTURE, 'ok', 'a.example.org');
+      try { const r = await adapter.fetch(); assert.equal(r.bindings.tempStatus.trim(), 'NO DATA'); assert.equal(r.bindings.temp.trim(), '--'); } finally { g.restore(); }
+    } finally { store.restore(); }
+  });
+
+  test('an adapter that throws when one endpoint fails (Promise.all) is reported', async () => {
+    const f = (await checkMulti(makeMulti({ settle: false }))).join('\n');
+    assert.match(f, /threw when endpoint "a\.example\.org" failed/);
+    assert.match(f, /threw when endpoint "b\.example\.org" failed/);
+  });
+
+  test('an adapter that leaves a field unfilled when its endpoint is dead is reported', async () => {
+    const f = (await checkMulti(makeMulti({ fallback: false, cache: false }))).join('\n');
+    assert.match(f, /with no cached copy: binding \{\{temp\}\} is missing/);
+    assert.match(f, /with no cached copy: binding \{\{aqi\}\} is missing/);
+  });
+
+  test('an adapter that fails the whole page when one endpoint is dead is reported', async () => {
+    const wholePageFails = { async fetch() {
+      try {
+        for (const u of [URL_A, URL_B]) { const r = await globalThis.fetch(u, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error('x'); await r.json(); }
+        return { bindings: { temp: '21', tempStatus: 'LIVE', aqi: '35', aqiStatus: 'LIVE' }, fetchTime: '2026-01-02T03:04:05Z', sourceUrl: URL_A };
+      } catch (err) { return { bindings: {}, fetchTime: null, sourceUrl: URL_A, error: err.message }; }
+    } };
+    const f = (await checkMulti(wholePageFails)).join('\n');
+    assert.match(f, /endpoint "a\.example\.org" failing .* must not fail the page/);
+  });
+
+  test('an adapter that returns data when every endpoint is dead is reported', async () => {
+    const f = (await checkMulti(makeMulti({ errorWhenDead: false }))).join('\n');
+    assert.match(f, /every endpoint failing, fetch\(\) must return an error/);
+  });
+
+  test('sourceUrls must name the endpoints, and the page must show each host', async () => {
+    const page = multiPage();
+    page.rows[21] = row('   elsewhere.example.net/air');
+    assert.match((await checkMulti(makeMulti(), { pageDef: page })).join('\n'), /page must show the endpoint host "b\.example\.org"/);
+    const wrong = makeMulti();
+    const orig = wrong.fetch;
+    wrong.fetch = async () => { const r = await orig(); if (r.sourceUrls) r.sourceUrls = [URL_B, URL_A]; return r; };
+    assert.match((await checkMulti(wrong)).join('\n'), /sourceUrls must list 2 or 3 endpoints/);
+  });
+
+  test('a multi-endpoint page has two or three endpoints, not four', async () => {
+    const f = (await checkMulti(makeMulti(), { endpoints: ['a', 'b', 'c', 'd'] })).join('\n');
+    assert.match(f, /2 or 3 endpoints, got 4/);
+    assert.match((await checkMulti(makeMulti(), { endpoints: ['a'] })).join('\n'), /got 1/);
+  });
+
+  test('a single-endpoint page is not given the multi-endpoint checks', async () => {
+    assert.deepEqual(await check(), []);
+  });
+});
+
+describe('REQ-158/159: index capacity and the P777 line', () => {
+  const loadPages = async () => {
+    const map = new Map();
+    for (const n of await readdir(join(ROOT, 'pages'))) {
+      if (n.endsWith('.json')) { const d = JSON.parse(await readFile(join(ROOT, 'pages', n), 'utf8')); map.set(d.page, d); }
+    }
+    return map;
+  };
+  const entry = (n, title) => (` ${n} ${title}`).padEnd(20, ' ');
+  const entries = (def) => {
+    const [a, b] = def.listRows;
+    const out = [];
+    for (let r = a; r <= b; r++) for (const c of [0, 20]) out.push(def.rows[r].cells.slice(c, c + 20));
+    return out;
+  };
+  const withEntries = (pages, extra) => {
+    const copy = new Map(pages);
+    const def = structuredClone(pages.get(100));
+    const slots = entries(def);
+    let next = slots.findIndex(s => s.trim() === '');
+    for (const [n, title] of extra) {
+      slots[next++] = entry(n, title);
+      copy.set(n, { page: n, title, rows: [] });
+    }
+    const [a] = def.listRows;
+    for (let i = 0; i < slots.length; i += 2) def.rows[a + i / 2].cells = slots[i] + slots[i + 1];
+    copy.set(100, def);
+    return copy;
+  };
+
+  test('the real index passes validateIndex, lists every page once and has room', async () => {
+    const pages = await loadPages();
+    assert.deepEqual(validateIndex(pages), []);
+    const def = pages.get(100);
+    assert.deepEqual(def.listRows, [8, 15]);
+    const slots = entries(def);
+    assert.equal(slots.length, 16);
+    const listed = slots.filter(s => s.trim()).map(s => Number(s.slice(1, 4)));
+    assert.deepEqual([...listed].sort((x, y) => x - y), [...pages.keys()].filter(n => n !== 777 && n !== 778).sort((x, y) => x - y));
+    assert.ok(slots.filter(s => !s.trim()).length >= 6, 'room for at least six more pages');
+  });
+
+  test('rows 0-5 and 16-23 keep their shape: P777 line at row 16, help lines, Fastext row', async () => {
+    const def = (await loadPages()).get(100);
+    assert.equal(def.rows.length, 24);
+    assert.equal(def.lostLine, 16);
+    assert.ok(def.rows[16].cells.includes('P777 ......... NO SIGNAL'));
+    assert.ok(def.listRows[1] < def.lostLine);
+    assert.equal(def.rows[4].doubleHeight, true);
+    assert.match(def.rows[4].cells, /INDEX/);
+    const text = def.rows.slice(17).map(r => r.cells).join('\n');
+    assert.match(text, /Type three digits to navigate\./);
+    assert.match(text, /h=HOLD\s+r=REVEAL\s+F1-F4=Fastext/);
+    assert.match(text, /No ads\. No tracking\. No backend\./);
+    assert.deepEqual(def.fastext, { red: null, green: 101, yellow: 200, cyan: 300 });
+    def.rows.forEach((r, i) => assert.equal([...r.cells].length, 40, `row ${i}`));
+  });
+
+  test('six more pages fit and the page stays 40 x 24, with colours from the palette', async () => {
+    const pages = await loadPages();
+    const more = withEntries(pages, [[610, 'Daejeon today'], [620, 'Test page A'], [630, 'Test page B'], [640, 'Test page C'], [700, 'Test page D'], [710, 'Test page E']]);
+    assert.deepEqual(validateIndex(more), []);
+    const def = more.get(100);
+    assert.equal(def.rows.length, 24);
+    def.rows.forEach((r, i) => assert.equal([...r.cells].length, 40, `row ${i}`));
+    const resolved = resolveBindings(def, {});
+    assert.equal(resolved.rows.length, 24);
+    resolved.rows.forEach(r => assert.equal(r.cells.length, 40));
+    assert.deepEqual(validateLost(more).filter(e => /100\.json/.test(e)), []);
+  });
+
+  test('sixteen entries fill the list; a seventeenth page is reported as unlisted', async () => {
+    const pages = await loadPages();
+    const used = entries(pages.get(100)).filter(s => s.trim()).length;
+    const extra = Array.from({ length: 16 - used }, (_, i) => [610 + i * 10, `Page ${610 + i * 10}`]);
+    const full = withEntries(pages, extra);
+    assert.deepEqual(validateIndex(full), []);
+    assert.equal(entries(full.get(100)).filter(s => !s.trim()).length, 0);
+    full.set(790, { page: 790, title: 'No slot', rows: [] });
+    assert.match(validateIndex(full).join('\n'), /790 is not listed/);
+  });
+
+  test('validateIndex reports bad rows, missing and duplicate pages, gaps and the game line', async () => {
+    const pages = await loadPages();
+    const clone = () => structuredClone(pages.get(100));
+    const run = (mut) => { const d = clone(); mut(d); return validateIndex(new Map([...pages, [100, d]])).join('\n'); };
+    assert.match(run(d => { d.rows[8].cells = d.rows[8].cells.slice(0, 39); }), /row 8 must be 40 characters/);
+    assert.match(run(d => { d.rows[8].cells = ' 12 Index'.padEnd(40); }), /row 8.*entry/);
+    assert.match(run(d => { d.rows[8].cells = entry(999, 'Ghost') + d.rows[8].cells.slice(20); }), /999 has no page file/);
+    assert.match(run(d => { d.rows[9].cells = entry(100, 'Again') + d.rows[9].cells.slice(20); }), /100 is listed twice/);
+    assert.match(run(d => { d.rows[8].cells = entry(777, 'Hidden') + d.rows[8].cells.slice(20); }), /hidden page 777/);
+    assert.match(run(d => { d.rows[8].cells = ' '.repeat(20) + d.rows[8].cells.slice(20); }), /not listed|empty slot/);
+    assert.match(run(d => { d.rows[15].cells = entry(101, 'Late') + ' '.repeat(20); d.rows[9].cells = ' '.repeat(40); }), /empty slot before/);
+    assert.match(run(d => { d.listRows = [8, 16]; }), /lostLine/);
+    assert.match(run(d => { delete d.listRows; }), /listRows/);
+    assert.match(run(d => { d.listRows = [8, 30]; }), /listRows/);
+    assert.match(run(d => { d.rows[8].cells = ' 100 ' + 'x'.repeat(15) + 'y'.repeat(20); }), /row 8/);
+  });
+
+  test('the lostLine row is still replaced from game state without touching the list', async () => {
+    const { indexLostRow } = await import('../engine/lost-view.js');
+    const { STATE } = await import('../engine/lost.js');
+    const def = (await loadPages()).get(100);
+    for (const state of [STATE.LOCKED, STATE.RESTORED]) {
+      const rows = def.rows.map((r, i) => (i === def.lostLine ? indexLostRow(state) : r));
+      const resolved = resolveBindings({ ...def, rows }, {});
+      assert.equal(resolved.rows.length, 24);
+      resolved.rows.forEach(r => assert.equal(r.cells.length, 40));
+      const text = resolved.rows[def.lostLine].cells.map(c => c.ch).join('');
+      assert.ok(state === STATE.LOCKED ? text.includes('NO SIGNAL') : text.includes('ON AIR'));
+      for (let r = def.listRows[0]; r <= def.listRows[1]; r++) {
+        assert.equal(resolved.rows[r].cells.map(c => c.ch).join(''), def.rows[r].cells);
+      }
+    }
+  });
+
+  test('REQ-157: the kiosk list accepts an appended page and rejects a missing one', async () => {
+    const pages = await loadPages();
+    const kiosk = pages.get(100).kiosk;
+    assert.ok(Array.isArray(kiosk) && kiosk.length >= 6);
+    const grown = new Map([...pages, [610, { page: 610 }], [100, { ...pages.get(100), kiosk: [...kiosk, 610] }]]);
+    assert.deepEqual(validateKiosk(grown), []);
+    const missing = new Map([...pages, [100, { ...pages.get(100), kiosk: [...kiosk, 610] }]]);
+    assert.match(validateKiosk(missing).join('\n'), /610 has no page file/);
+  });
+});
+
+describe('REQ-153/160: records, counts and docs agree', () => {
+  const read = (...p) => readFile(join(ROOT, ...p), 'utf8');
+  const ids = (text) => [...text.matchAll(/^\*\*REQ-(\d+)\*\*/gm)].map(m => Number(m[1]));
+
+  test('the count lines of requirements.md and tasks.md match what they define', async () => {
+    const req = await read('.kiro', 'specs', 'page-from-api', 'requirements.md');
+    const reqIds = ids(req);
+    assert.equal(new Set(reqIds).size, reqIds.length, 'no duplicate REQ ids');
+    assert.match(req.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${reqIds.length} requirements`));
+    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(8)].map((_, i) => 153 + i));
+    assert.deepEqual(reqIds, expected);
+    const tasks = (await read('.kiro', 'specs', 'page-from-api', 'tasks.md')).replace(/```[\s\S]*?```/g, '');
+    const tIds = [...tasks.matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(m => Number(m[1]));
+    assert.equal(new Set(tIds).size, tIds.length);
+    assert.match(tasks.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${tIds.length} tasks`));
+    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 120]);
+  });
+
+  test('requirement totals across all specs equal the sum of the requirement ids defined', async () => {
+    let total = 0;
+    for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
+      total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
+    }
+    assert.equal(total, 136);
+    assert.match(await read('README.md'), new RegExp(`${total} in total`));
+    assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
+    assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
+  });
+
+  test('every new task cites requirements that exist, and every new requirement is cited', async () => {
+    const req = await read('.kiro', 'specs', 'page-from-api', 'requirements.md');
+    const tasks = (await read('.kiro', 'specs', 'page-from-api', 'tasks.md')).split('## Rules round 2')[1];
+    const have = new Set(ids(req));
+    const cited = new Set();
+    for (const m of tasks.matchAll(/REQ-(\d+)(?: to REQ-(\d+))?/g)) {
+      for (let n = Number(m[1]); n <= Number(m[2] ?? m[1]); n++) { assert.ok(have.has(n), `REQ-${n} exists`); cited.add(n); }
+    }
+    for (let n = 153; n <= 160; n++) assert.ok(cited.has(n), `REQ-${n} is cited by a task`);
+  });
+
+  test('the refusal is recorded in LOG.md with date, request, five conflicts and what changed', async () => {
+    const log = await read('docs', 'kiro-sessions', 'LOG.md');
+    const entry = log.split(/\n\n/).find(b => b.includes('REFUSED:')) ?? '';
+    const lines = entry.trim().split('\n');
+    assert.equal(lines.length, 5, 'five lines');
+    assert.deepEqual(lines.map(l => l.split(':')[0]), ['- Date', '- Prompt', '- API', '- Files', '- Tests']);
+    assert.match(lines[0], /2026-12-03/);
+    assert.match(lines[1], /DAEJEON TODAY/);
+    for (const n of [1, 2, 3, 4, 5]) assert.ok(lines[1].includes(`(${n})`), `conflict ${n}`);
+    assert.match(lines[2], /none probed/);
+    assert.match(lines[3], /requirements\.md/);
+  });
+
+  test('docs, README and steering state the round-2 rules', async () => {
+    const docs = await read('docs', 'kiro-sessions', 'README.md');
+    for (const s of ['up to three endpoints', 'ttl.ep.<source>.<endpoint>', '600 to 799 except 777 and 778', 'steps of 10', 'engine/mosaic.js', 'kiosk', 'listRows', 'first empty slot', 'REFUSED:', 'REQ-153 to REQ-160']) {
+      assert.ok(docs.includes(s), `docs/kiro-sessions/README.md: ${s}`);
+    }
+    const readme = await read('README.md');
+    for (const s of ['Up to three endpoints', '600 to 799 except 777 and 778', 'engine/mosaic.js', 'kiosk rotation', 'first empty slot']) assert.ok(readme.includes(s), `README.md: ${s}`);
+    const structure = await read('.kiro', 'steering', 'structure.md');
+    for (const s of ['Allowed adapter helpers', 'engine/mosaic.js', 'Multi-endpoint pages', '600-799 except 777 and 778', 'listRows']) assert.ok(structure.includes(s), `structure.md: ${s}`);
   });
 });

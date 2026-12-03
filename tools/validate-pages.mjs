@@ -197,6 +197,59 @@ export function validateKiosk(pages) {
   return errors;
 }
 
+/**
+ * Check the two-column page list on page 100 (REQ-158, REQ-159).
+ * `listRows: [first, last]` names the rows that hold the list. Each row is 40 characters:
+ * two 20-character entries, each blank or " NNN Title" (title 1..15 characters).
+ * Every page file except the hidden 777 and 778 is listed exactly once, no entry names a
+ * missing page, empty slots come only after the last entry, and the Lost Broadcast row
+ * (`lostLine`) is outside the list.
+ * @param {Map<number, Object>} pages  parsed page JSON keyed by page number
+ * @returns {string[]} error messages
+ */
+export function validateIndex(pages) {
+  const errors = [];
+  const idx = pages.get(100);
+  if (!idx) return errors; // a missing page 100 is reported elsewhere
+  const range = idx.listRows;
+  if (!Array.isArray(range) || range.length !== 2 || !range.every(Number.isInteger)
+      || range[0] < 1 || range[1] > 22 || range[0] > range[1]) {
+    errors.push('100.json: "listRows" must be [first, last] with 1 <= first <= last <= 22');
+    return errors;
+  }
+  const [first, last] = range;
+  if (Number.isInteger(idx.lostLine) && idx.lostLine >= first && idx.lostLine <= last) {
+    errors.push(`100.json: "lostLine" (${idx.lostLine}) must be outside "listRows" [${first}, ${last}]`);
+  }
+  const listed = [];
+  let sawBlank = false;
+  for (let r = first; r <= last; r++) {
+    const cells = idx.rows?.[r]?.cells;
+    if (typeof cells !== 'string' || [...cells].length !== 40) {
+      errors.push(`100.json: list row ${r} must be 40 characters`);
+      continue;
+    }
+    for (const slot of [cells.slice(0, 20), cells.slice(20, 40)]) {
+      if (slot.trim() === '') { sawBlank = true; continue; }
+      const m = /^ (\d{3}) (\S.{0,14})$/.exec(slot.trimEnd());
+      if (!m) { errors.push(`100.json: list row ${r} has a malformed entry "${slot.trimEnd()}" (want " NNN Title", title at most 15 characters)`); continue; }
+      if (sawBlank) errors.push(`100.json: list row ${r} has an entry after an empty slot (empty slot before ${m[1]}; fill slots in order)`);
+      listed.push(Number(m[1]));
+    }
+  }
+  const seen = new Set();
+  for (const n of listed) {
+    if (n === 777 || n === 778) errors.push(`100.json: the index must not list hidden page ${n}`);
+    else if (!pages.has(n)) errors.push(`100.json: index entry ${n} has no page file`);
+    if (seen.has(n)) errors.push(`100.json: page ${n} is listed twice in the index`);
+    seen.add(n);
+  }
+  for (const n of [...pages.keys()].sort((a, b) => a - b)) {
+    if (n !== 777 && n !== 778 && !seen.has(n)) errors.push(`100.json: page ${n} is not listed in the index`);
+  }
+  return errors;
+}
+
 async function main() {
   let files;
   try {
@@ -252,6 +305,10 @@ async function main() {
   const kioskErrors = validateKiosk(parsedPages);
   kioskErrors.forEach(e => console.error(`kiosk: ERROR — ${e}`));
   totalErrors += kioskErrors.length;
+
+  const indexErrors = validateIndex(parsedPages);
+  indexErrors.forEach(e => console.error(`index: ERROR — ${e}`));
+  totalErrors += indexErrors.length;
 
   console.log('');
   if (totalErrors === 0) {

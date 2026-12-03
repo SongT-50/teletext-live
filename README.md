@@ -2,7 +2,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 28 more in `.kiro/specs/page-from-api` and 23 in `.kiro/specs/authentic-display`: 128 in total. The REQ numbering has gaps, so the highest number (REQ-152) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 36 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129 and REQ-153 to REQ-160) and 23 in `.kiro/specs/authentic-display`: 136 in total. The REQ numbering has gaps, so the highest number (REQ-160) is not the count.
 
 ## Running locally
 
@@ -26,7 +26,7 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 ## Kiosk mode
 
-For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600; add new pages there). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen.
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen.
 
 ## Navigating
 
@@ -40,11 +40,19 @@ For an unattended public display, open `index.html?kiosk=1` (for example `http:/
 
 ## Add a page with Kiro
 
-Anyone can add a page from a public, keyless, CORS-enabled JSON API with one command. The `page-maker` agent probes the API, writes the adapter, page, tests and docs, and checks the 40 × 24 picture through an MCP tool before it stops:
+Anyone can add a page from public, keyless, CORS-enabled JSON APIs (one endpoint, or up to three combined on one page) with one command. The `page-maker` agent probes every endpoint, writes the adapter, page, tests and docs, and checks the 40 × 24 picture through an MCP tool before it stops:
 
 ```bash
 kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --trust-all-tools "Add a page from https://api.example.org/v1/thing showing the current value"
 ```
+
+Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
+
+- Up to three endpoints per page, one adapter module. Each endpoint has its own timeout and fallback (live data, then the adapter's last good copy, then fallback text), so one dead endpoint never blanks the page.
+- A free page number from 600 to 799 except 777 and 778, grouped by topic in steps of 10 (610 next to 600). Existing pages are never renumbered.
+- An adapter may import only `engine/mosaic.js`. A test scans `sources/*.js`.
+- Add "and add it to the kiosk rotation" to the request to have the page number appended to the `kiosk` array of `pages/100.json`.
+- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 8 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
 
 It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. No page has been added with it yet; the machinery is built and tested (spec: `.kiro/specs/page-from-api/`).
 
@@ -85,12 +93,12 @@ Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, 
 (Or let Kiro do it: see "Add a page with Kiro" above.)
 
 1. Drop a JSON file in `pages/` following the schema in `.kiro/specs/teletext-live/design.md`.  
-   The file name must be a three-digit number matching the `"page"` field (e.g. `pages/600.json`).
+   The file name must be a three-digit number matching the `"page"` field (e.g. `pages/610.json`).
 
 2. If the page needs live data, add a source adapter in `sources/` as an ES module that exports an async `fetch()` function returning `{ bindings, fetchTime, sourceUrl }`.  
    Name it to match the `"source"` field in your page JSON (e.g. `sources/mydata.js` for `"source": "mydata"`).
 
-3. Add the page to the index in `pages/100.json` and to the table above.
+3. Add the page to the index in `pages/100.json` (write ` NNN Title`, padded to 20 characters, into the first empty slot of the two-column list in rows 8 to 15; the validator checks it) and to the table above. To show it in kiosk mode, append its number to the `kiosk` array.
 
 4. Run the validator and tests:
    ```bash
@@ -106,7 +114,7 @@ style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, anim
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
 engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk)
 pages/              One JSON file per page
-sources/            One ES module per live data source
+sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples
 tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs — schema + 40×24 checker; hooks/ has the Kiro CLI hook scripts
 ```
@@ -151,7 +159,7 @@ kiro-cli chat --v3 --agent teletext-dev
 | Agent | Purpose | Tools |
 |-------|---------|-------|
 | `teletext-dev` | General work on the repo | `read`, `write`, `shell` |
-| `page-maker` | Add one live page from one public API (see "Add a page with Kiro") | `read`, `write`, `shell`, `@teletext-screen` (MCP) |
+| `page-maker` | Add one live page from one to three public API endpoints (see "Add a page with Kiro") | `read`, `write`, `shell`, `@teletext-screen` (MCP) |
 
 **`.kiro/hooks/FIRINGS.log` is the real firing record.** Each CLI hook script appends one line per invocation: ISO timestamp (UTC), hook name, trigger (event, tool and path), exit code, one-line result. The agent's own claims about what ran are not evidence; this file is. The log is tracked in the repo. The three IDE hooks are agent prompts and do not write to this log, so there is no record of them firing.
 ## Hackathon

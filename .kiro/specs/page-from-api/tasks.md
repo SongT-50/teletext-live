@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/lost-broadcast/tasks.md` (last used: T-78). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 16 tasks** (T-79 to T-94). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
+**Count: this file defines 23 tasks** (T-79 to T-94 and T-114 to T-120; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
 
 ---
 
@@ -43,7 +43,7 @@ Tasks continue from `.kiro/specs/lost-broadcast/tasks.md` (last used: T-78). The
 ## Phase 20 - Verification
 
 - [x] **T-90** Run `node tools/validate-pages.mjs` and the full test command. Start the server once over stdio and call `render_page` for page 100. Record the results here. _(REQ-102 to REQ-125)_
-  _Result recorded at the end of the session that built this spec; see below._
+  Result (2026-12-03, recorded at the end of rules round 2): `node tools/validate-pages.mjs`: all 10 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 274 tests, 274 pass, 0 fail (243 before round 2, 31 added by it). `render_page` for page 100 over a real stdio connection is covered by `test/mcp.test.js`. This session did not run the agent itself; its first real use after the page-600 run was the Daejeon request, which it refused (see Rules round 2).
 
 ---
 
@@ -65,3 +65,16 @@ Added 2026-12-03 from https://air-quality-api.open-meteo.com/v1/air-quality?lati
 - [x] **T-92** Write `pages/600.json` (`__rows__` slot, band legend, source host and path, Fetched row), check it with `render_page`, and add it to `pages/100.json` and the README page table. _(REQ-127, REQ-128)_
 - [x] **T-93** Save `test/fixtures/airquality.json`, register page 600 in `API_PAGES` and add adapter tests for bands, widths, missing values and both error paths. _(REQ-126, REQ-127, REQ-128, REQ-129)_
 - [x] **T-94** Add `sources/airquality.js` to `.kiro/steering/structure.md`, run the validator and the full test command. _(REQ-124, REQ-128)_
+
+## Rules round 2 (2026-12-03): what the first refusal taught us
+
+Spec first: the requirements REQ-153 to REQ-160 are written before any code. Tests come before the code they check.
+
+- [x] **T-114** Write REQ-153 to REQ-160 in `requirements.md`, record the five conflicts of the refused Daejeon request, add the superseded notes to REQ-114, REQ-116, REQ-117 and REQ-118, and update the counts (36 here, 136 in all specs: `README.md`, `authentic-display/requirements.md`, its test). _(REQ-153, REQ-160)_
+- [x] **T-115** Tests first, then the rule: `test/pages-from-api.test.js` scans `sources/*.js` imports against the allowed list (`../engine/mosaic.js`), with self-tests of the scanner; the contract checker accepts only that import and gains the multi-endpoint check (each endpoint failing in turn, then all failing) with in-memory good and broken two-endpoint adapters; a page-number rule check for registry entries (600-799, not 777 or 778, free). _(REQ-154, REQ-155, REQ-156)_
+- [x] **T-116** Redesign `pages/100.json`: two-column list in rows 6 to 15 with `"listRows": [8, 15]`, rows 16 to 23 and the masthead untouched, `lostLine` still 16. Add `validateIndex()` to `tools/validate-pages.mjs` and call it from `main()`. Update the tests that pinned old row positions. Add the capacity test (six more entries). _(REQ-158, REQ-159)_
+- [x] **T-117** Rewrite the `page-maker` prompt (ten step names unchanged) for multi-endpoint pages, the number rule, the helper list, the kiosk append, the two-column index and the new refusals; extend the prompt test in `test/mcp.test.js`. and add the kiosk-append validation test. _(REQ-153 to REQ-160)_
+- [x] **T-118** Update `docs/kiro-sessions/README.md`, `README.md` (page table text, kiosk and adding-a-page sections, counts), `.kiro/steering/structure.md` and `tech.md` (allowed helper list). _(REQ-156, REQ-160)_
+- [x] **T-119** Append the refusal entry to `docs/kiro-sessions/LOG.md` (date, request, five conflicts, what changed). _(REQ-153)_
+- [x] **T-120** Run the validator and the full test command; record the result below. _(REQ-153 to REQ-160)_
+  Result 2026-12-03: `node tools/validate-pages.mjs`: all 10 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 274 tests, 274 pass, 0 fail.
