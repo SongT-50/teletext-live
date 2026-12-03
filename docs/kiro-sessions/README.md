@@ -82,3 +82,7 @@ Nothing is committed for you. The Lost Broadcast files must show no change (`git
 ## Status
 
 The machinery (server, registration, agent, tests) is built and tested without calling a model. Page 600 was made with it (see `LOG.md`). The first refusal, a Daejeon page that needed two endpoints, a mosaic chart, a kiosk entry, page 610 and a seventh index row, led to the round-2 rules above. Page 610 (DAEJEON TODAY, two endpoints, a mosaic chart and a kiosk entry) was then built with them (see `LOG.md`).
+
+## A source that needs a key
+
+The `page-maker` agent refuses an API that needs a key: it never puts a key into the browser, a page, an adapter, a fixture, a test or a log. The first keyed page, the auction prices of the Daejeon Noeun market (pages 620 and 621), was built by hand in Rules round 3: a CI tool fetches the data with a repository secret and commits `data/auction/latest.json`, and the page reads that static file. Setting up that route is a person's decision. The entry is in `LOG.md`.

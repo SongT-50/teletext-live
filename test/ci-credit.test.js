@@ -243,7 +243,7 @@ describe('REQ-196: credit field and validator', () => {
   test('every page with a live source, and 777, has a valid credit', async () => {
     const { creditErrors } = await mod('engine/credit.js');
     const live = [...pages().values()].filter(p => (typeof p.source === 'string' && p.source !== 'meta') || p.page === 777);
-    assert.deepEqual(live.map(p => p.page).sort(), [200, 300, 400, 500, 600, 610, 777]);
+    assert.deepEqual(live.map(p => p.page).sort(), [200, 300, 400, 500, 600, 610, 620, 621, 777]);
     for (const p of live) assert.deepEqual(creditErrors(p.credit), [], `page ${p.page}`);
   });
 

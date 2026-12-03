@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "market": "Daejeon Noeun",
+  "settledDate": "2026-11-27",
+  "compareDate": "2026-11-26",
+  "generatedAt": "2026-12-02T03:00:00Z",
+  "source": "Korea Public Data Portal (data.go.kr), aT wholesale market settlement API, Daejeon Noeun",
+  "counts": { "rows": 89, "items": 8 },
+  "items": [
+    { "ko": "배추", "en": "Napa cabbage", "romanised": false, "avgKrwPerKg": 952, "highKrwPerKg": 1400, "lowKrwPerKg": 600, "kg": 132838, "prevKg": 120000, "amountKrw": 126448550, "changePct": 3.2, "kgChangePct": 10.7 },
+    { "ko": "양파", "en": "Onion", "romanised": false, "avgKrwPerKg": 1266, "highKrwPerKg": 1900, "lowKrwPerKg": 800, "kg": 39175, "prevKg": 41000, "amountKrw": 49605000, "changePct": -2.4, "kgChangePct": -4.5 },
+    { "ko": "감귤", "en": "Mandarin", "romanised": false, "avgKrwPerKg": 2850, "highKrwPerKg": 4200, "lowKrwPerKg": 1900, "kg": 13000, "prevKg": 12500, "amountKrw": 37050000, "changePct": 12.5, "kgChangePct": 4 },
+    { "ko": "무", "en": "Radish", "romanised": false, "avgKrwPerKg": 217, "highKrwPerKg": 400, "lowKrwPerKg": 150, "kg": 113040, "prevKg": 100000, "amountKrw": 24563000, "changePct": 0, "kgChangePct": 13 },
+    { "ko": "대파", "en": "Green onion", "romanised": false, "avgKrwPerKg": 1980, "highKrwPerKg": 3000, "lowKrwPerKg": 1200, "kg": 10500, "prevKg": 9800, "amountKrw": 20790000, "changePct": -8.1, "kgChangePct": 7.1 },
+    { "ko": "마늘", "en": "Garlic", "romanised": false, "avgKrwPerKg": 6200, "highKrwPerKg": 9000, "lowKrwPerKg": 4000, "kg": 2500, "prevKg": 2400, "amountKrw": 15500000, "changePct": 1.7, "kgChangePct": 4.2 },
+    { "ko": "사과", "en": "Apple", "romanised": false, "avgKrwPerKg": 3100, "highKrwPerKg": 5200, "lowKrwPerKg": 2000, "kg": 900, "prevKg": 2000, "amountKrw": 2790000, "changePct": 5, "kgChangePct": -55 },
+    { "ko": "가나다", "en": "Ganada", "romanised": true, "avgKrwPerKg": 1500, "highKrwPerKg": 2000, "lowKrwPerKg": 1000, "kg": 1200, "prevKg": null, "amountKrw": 1800000, "changePct": null, "kgChangePct": null }
+  ]
+}

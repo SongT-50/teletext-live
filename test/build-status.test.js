@@ -468,10 +468,10 @@ describe('REQ-217: loading, refresh and place of page 920', () => {
     const idx = JSON.parse(read('pages', '100.json'));
     assert.match(idx.rows[13].cells, /^ 110 What is this\? {3}920 Build status {3}$/);
     assert.ok(!idx.kiosk.includes(920));
-    assert.deepEqual(idx.kiosk, [100, 110, 200, 300, 400, 500, 600, 610]);
+    assert.deepEqual(idx.kiosk, [100, 110, 200, 300, 400, 500, 600, 610, 620, 621]);
     assert.match(idx.rows[12].cells, /^ 610 Daejeon today {3}910 Kiosk log {6}$/);
     const used = idx.rows.slice(8, 16).flatMap((r) => [r.cells.slice(0, 20), r.cells.slice(20)]).filter((h) => /\d{3}/.test(h)).length;
-    assert.equal(used, 12);
+    assert.equal(used, 14); // 620 and 621 took slots 13 and 14 in Rules round 3
   });
 
   test('920 never rotates: the engine drops it and the validator refuses it', () => {

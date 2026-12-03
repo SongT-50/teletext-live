@@ -15,6 +15,10 @@ The same rules `page-maker` follows, for any session in this repo. Steering file
 - Never touch the Lost Broadcast: `engine/lost.js`, `engine/lost-view.js`, `pages/777.json`, `pages/778.json`, the `lostLine` row of page 100, and the `fragment` objects of pages 200, 300, 400 and 500.
 - Never renumber an existing page.
 
+## A source that needs a key
+
+Never put a key in the browser: not in `index.html`, `engine/`, `sources/`, `pages/`, a fixture, a test or a log. A source that needs a key is pre-fetched: a dev tool in `tools/` reads the key from an environment variable, aggregates the answer to data that is safe to publish, and a scheduled workflow commits it as a static file under `data/<name>/`; the adapter reads only that file (model: `tools/fetch-auction.mjs`, `.github/workflows/auction.yml`, `sources/auction.js`, pages 620 and 621; spec: "Rules round 3" in `.kiro/specs/page-from-api/`). Setting that route up is a person's decision. Without it, stop and say so.
+
 ## Page number
 
 Free number from 600 to 799, except 777 and 778, grouped by topic in steps of 10 (a second air-quality page next to 600 is 610). Page 910 is the kiosk log; 900 is the source viewer. Check what exists with `ls pages/` or the `list_pages` tool of the `teletext-screen` MCP server.
@@ -68,7 +72,7 @@ Live result, then the page cache (`tt_cache_<source>`), then `data/snapshots/<so
 
 ## Steps
 
-1. Probe the API from Node: status 200, JSON, `access-control-allow-origin` present, no key. If it needs a key or lacks CORS, stop and say so.
+1. Probe the API from Node: status 200, JSON, `access-control-allow-origin` present, no key. If it needs a key (see "A source that needs a key" above) or lacks CORS, stop and say so.
 2. Write `sources/<name>.js`, then `pages/NNN.json`.
 3. Save a trimmed real response (a few kB) as `test/fixtures/<name>.json`. For several endpoints: `{ "__responses": [ { "match": "<url substring>", "body": { } } ] }`. Register the page in `API_PAGES` in `test/pages-from-api.test.js`, and add tests for the binding values, widths, and the error path (failing fetch and HTTP 500). Mock `globalThis.fetch`; tests never use the internet.
 4. Add the page to `pages/100.json`: the index is a two-column list in `listRows` (rows 8 to 15, 16 slots). An entry is exactly 20 characters: a space, the number, a space, a title of at most 15 characters, padded. Write it into the first empty slot; never leave an empty slot before a filled one. Only if asked, append the number to the `kiosk` array (never 777, 778 or 910).

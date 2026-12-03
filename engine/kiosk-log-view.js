@@ -13,7 +13,7 @@ import { BEAT_MS, formatBytes, formatDuration } from './kiosk-log.js';
 export const RESET_CONFIRM_MS = 5000;
 export const LOG_REFRESH_MS = 5000;
 /** Sources listed first, in this order; any other source in the log follows. */
-export const SOURCE_ORDER = ['weather', 'earthquakes', 'currency', 'iss', 'airquality', 'daejeon'];
+export const SOURCE_ORDER = ['weather', 'earthquakes', 'currency', 'iss', 'airquality', 'daejeon', 'auction'];
 
 /**
  * @param {Object} deps

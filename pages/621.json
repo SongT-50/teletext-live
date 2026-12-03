@@ -1,0 +1,145 @@
+{
+  "page": 621,
+  "title": "AUCTION MOVERS",
+  "source": "auction",
+  "credit": [
+    {
+      "name": "Korea Public Data Portal (data.go.kr)",
+      "url": "https://www.data.go.kr/"
+    },
+    {
+      "name": "aT Korea Agro-Fisheries & Food Trade",
+      "url": "https://www.at.or.kr/"
+    }
+  ],
+  "refreshSeconds": 900,
+  "fastext": {
+    "red": 100,
+    "green": 620,
+    "yellow": 610,
+    "cyan": 200
+  },
+  "rows": [
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "P621  TELETEXT LIVE  621  01Dec 00:00:00"
+    },
+    {
+      "fg": "cyan",
+      "bg": "black",
+      "doubleHeight": true,
+      "cells": "   AUCTION MOVERS                       "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "yellow",
+      "bg": "blue",
+      "cells": "{{headline}}"
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": " RISES  largest gains, avg KRW/kg       "
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": "{{rise1}}"
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": "{{rise2}}"
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": "{{rise3}}"
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": "{{rise4}}"
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": "{{rise5}}"
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "red",
+      "bg": "black",
+      "cells": " FALLS  largest drops, avg KRW/kg       "
+    },
+    {
+      "fg": "red",
+      "bg": "black",
+      "cells": "{{fall1}}"
+    },
+    {
+      "fg": "red",
+      "bg": "black",
+      "cells": "{{fall2}}"
+    },
+    {
+      "fg": "red",
+      "bg": "black",
+      "cells": "{{fall3}}"
+    },
+    {
+      "fg": "red",
+      "bg": "black",
+      "cells": "{{fall4}}"
+    },
+    {
+      "fg": "red",
+      "bg": "black",
+      "cells": "{{fall5}}"
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": " Only items with 1,000 kg+ on both days "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "Settled prices/market totals/public data"
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": " Source: apis.data.go.kr  *=romanised   "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": " Fetched: {{fetchTime}}"
+    },
+    {
+      "fg": "black",
+      "bg": "black",
+      "cells": "                                        "
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "page": 620,
+  "title": "DAEJEON AUCTION",
+  "source": "auction",
+  "credit": [
+    {
+      "name": "Korea Public Data Portal (data.go.kr)",
+      "url": "https://www.data.go.kr/"
+    },
+    {
+      "name": "aT Korea Agro-Fisheries & Food Trade",
+      "url": "https://www.at.or.kr/"
+    }
+  ],
+  "refreshSeconds": 900,
+  "subPageRotateSeconds": 10,
+  "fastext": {
+    "red": 100,
+    "green": 621,
+    "yellow": 610,
+    "cyan": 200
+  },
+  "rows": [
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "P620  TELETEXT LIVE  620  01Dec 00:00:00"
+    },
+    {
+      "fg": "yellow",
+      "bg": "blue",
+      "doubleHeight": true,
+      "cells": "{{headline}}"
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "cyan",
+      "bg": "black",
+      "cells": " DAEJEON AUCTION  KRW/kg change  tonnes "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "__rows__"
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "                                        "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": "Settled prices/market totals/public data"
+    },
+    {
+      "fg": "green",
+      "bg": "black",
+      "cells": " Source: apis.data.go.kr  *=romanised   "
+    },
+    {
+      "fg": "white",
+      "bg": "black",
+      "cells": " Fetched: {{fetchTime}}"
+    },
+    {
+      "fg": "black",
+      "bg": "black",
+      "cells": "                                        "
+    }
+  ]
+}

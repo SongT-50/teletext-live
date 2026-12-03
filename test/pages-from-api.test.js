@@ -31,6 +31,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const API_PAGES = [
   { page: 600, source: 'airquality', fixture: 'airquality.json' },
   { page: 610, source: 'daejeon', fixture: 'daejeon.json', endpoints: ['/v1/forecast', '/v1/air-quality'] },
+  { page: 620, source: 'auction', fixture: 'auction.json' },
+  { page: 621, source: 'auction', fixture: 'auction.json' },
 ];
 
 // -- Rules round 2 (REQ-155, REQ-156): page numbers and adapter imports ------
@@ -930,7 +932,7 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
     assert.equal(slots.length, 16);
     const listed = slots.filter(s => s.trim()).map(s => Number(s.slice(1, 4)));
     assert.deepEqual([...listed].sort((x, y) => x - y), [...pages.keys()].filter(n => n !== 777 && n !== 778).sort((x, y) => x - y));
-    assert.ok(slots.filter(s => !s.trim()).length >= 4, 'room for at least four more pages (page 110 took the eleventh slot in Round 3, page 920 the twelfth in Round 4)');
+    assert.ok(slots.filter(s => !s.trim()).length >= 2, 'room for at least two more pages (page 110 took the eleventh slot in Round 3, page 920 the twelfth in Round 4, pages 620 and 621 the thirteenth and fourteenth in Rules round 3)');
   });
 
   test('rows 0-5 and 16-23 keep their shape: P777 line at row 16, help lines, Fastext row', async () => {
@@ -949,9 +951,9 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
     def.rows.forEach((r, i) => assert.equal([...r.cells].length, 40, `row ${i}`));
   });
 
-  test('four more pages fit and the page stays 40 x 24, with colours from the palette', async () => {
+  test('the two remaining slots fit two more pages and the page stays 40 x 24, with colours from the palette', async () => {
     const pages = await loadPages();
-    const more = withEntries(pages, [[620, 'Test page Z'], [630, 'Test page A'], [640, 'Test page B'], [650, 'Test page C']]);
+    const more = withEntries(pages, [[630, 'Test page A'], [640, 'Test page B']]);
     assert.deepEqual(validateIndex(more), []);
     const def = more.get(100);
     assert.equal(def.rows.length, 24);
@@ -965,7 +967,7 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
   test('sixteen entries fill the list; a seventeenth page is reported as unlisted', async () => {
     const pages = await loadPages();
     const used = entries(pages.get(100)).filter(s => s.trim()).length;
-    const extra = Array.from({ length: 16 - used }, (_, i) => [620 + i * 10, `Page ${620 + i * 10}`]);
+    const extra = Array.from({ length: 16 - used }, (_, i) => [630 + i * 10, `Page ${630 + i * 10}`]);
     const full = withEntries(pages, extra);
     assert.deepEqual(validateIndex(full), []);
     assert.equal(entries(full.get(100)).filter(s => !s.trim()).length, 0);
@@ -1011,10 +1013,10 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
     const pages = await loadPages();
     const kiosk = pages.get(100).kiosk;
     assert.ok(Array.isArray(kiosk) && kiosk.length >= 6);
-    const grown = new Map([...pages, [620, { page: 620 }], [100, { ...pages.get(100), kiosk: [...kiosk, 620] }]]);
+    const grown = new Map([...pages, [630, { page: 630 }], [100, { ...pages.get(100), kiosk: [...kiosk, 630] }]]);
     assert.deepEqual(validateKiosk(grown), []);
-    const missing = new Map([...pages, [100, { ...pages.get(100), kiosk: [...kiosk, 620] }]]);
-    assert.match(validateKiosk(missing).join('\n'), /620 has no page file/);
+    const missing = new Map([...pages, [100, { ...pages.get(100), kiosk: [...kiosk, 630] }]]);
+    assert.match(validateKiosk(missing).join('\n'), /630 has no page file/);
   });
 });
 
@@ -1027,13 +1029,13 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     const reqIds = ids(req);
     assert.equal(new Set(reqIds).size, reqIds.length, 'no duplicate REQ ids');
     assert.match(req.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${reqIds.length} requirements`));
-    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(13)].map((_, i) => 153 + i));
+    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(13)].map((_, i) => 153 + i), [...Array(14)].map((_, i) => 229 + i));
     assert.deepEqual(reqIds, expected);
     const tasks = (await read('.kiro', 'specs', 'page-from-api', 'tasks.md')).replace(/```[\s\S]*?```/g, '');
     const tIds = [...tasks.matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(m => Number(m[1]));
     assert.equal(new Set(tIds).size, tIds.length);
     assert.match(tasks.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${tIds.length} tasks`));
-    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 125]);
+    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 208]);
   });
 
   test('requirement totals across all specs equal the sum of the requirement ids defined', async () => {
@@ -1041,7 +1043,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 204);
+    assert.equal(total, 218);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));

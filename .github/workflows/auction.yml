@@ -1,0 +1,62 @@
+# Fetch the settled auction prices of the Daejeon Noeun market and commit data/auction/latest.json.
+# The portal needs a secret key, so the call is made here and the site only reads the static file.
+# Setup: repository secret DATA_GO_KR_API_KEY (Settings > Secrets and variables > Actions).
+# Scheduled workflows run only from the default branch. Korea time = UTC + 9:
+# 22:00 UTC = 07:00, 03:00 UTC = 12:00, 09:00 UTC = 18:00.
+name: auction
+
+on:
+  schedule:
+    - cron: '0 22 * * *'
+    - cron: '0 3 * * *'
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auction
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the secret
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+        run: |
+          if [ -z "$DATA_GO_KR_API_KEY" ]; then
+            echo "::error::The repository secret DATA_GO_KR_API_KEY is not set. Add it under Settings > Secrets and variables > Actions. Nothing was fetched and data/auction/latest.json was not touched."
+            exit 1
+          fi
+      - name: Fetch settled prices
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+        run: |
+          set +e
+          node tools/fetch-auction.mjs
+          code=$?
+          set -e
+          if [ "$code" -eq 2 ]; then
+            echo "::notice::No settled date found in range; the previous file is kept."
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
+      - name: Commit the file when it changed
+        run: |
+          if [ -n "$(git status --porcelain -- data/auction/latest.json)" ]; then
+            git config user.name "teletext-live-bot"
+            git config user.email "teletext-live-bot@users.noreply.github.com"
+            git add data/auction/latest.json
+            git commit -m "Auction prices: settled day update (bot)"
+            git pull --rebase
+            git push
+          else
+            echo "data/auction/latest.json is unchanged; nothing to commit."
+          fi

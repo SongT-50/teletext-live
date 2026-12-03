@@ -510,7 +510,7 @@ test('REQ-145: prefers-contrast: more removes the overlay and the glow', () => {
 test('REQ-147: kiosk list in page 100, normalised and cycled', async () => {
   const { normaliseKioskPages, nextKioskPage, DEFAULT_KIOSK_PAGES } = await import('../engine/kiosk.js');
   assert.deepEqual(DEFAULT_KIOSK_PAGES, [100, 110, 200, 300, 400, 500]);
-  assert.deepEqual(page(100).kiosk, [100, 110, 200, 300, 400, 500, 600, 610]);
+  assert.deepEqual(page(100).kiosk, [100, 110, 200, 300, 400, 500, 600, 610, 620, 621]);
   assert.deepEqual(normaliseKioskPages([200, 777, 778, 200, 'x', 50, 1000, 300.5, 400]), [200, 400]);
   assert.deepEqual(normaliseKioskPages(undefined), DEFAULT_KIOSK_PAGES);
   assert.deepEqual(normaliseKioskPages([777]), DEFAULT_KIOSK_PAGES);
@@ -638,5 +638,5 @@ test('REQ-152: the authentic-display count line matches the requirements it defi
   assert.match(text.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${ids.length} requirements`));
   assert.deepEqual([Math.min(...ids), Math.max(...ids)], [130, 228]);
   const readme = read('README.md').split('\n').slice(0, 12).join('\n');
-  assert.match(readme, /204 in total/);
+  assert.match(readme, /218 in total/);
 });

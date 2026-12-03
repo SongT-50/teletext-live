@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 41 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165; REQ-130 to REQ-152 and REQ-166 to REQ-228 belong to `authentic-display`). The other three specs define 157 (44 in `teletext-live`, 33 in `lost-broadcast`, 80 in `authentic-display`), so 204 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 55 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-242; REQ-130 to REQ-152 and REQ-166 to REQ-228 belong to `authentic-display`). The other three specs define 163 (44 in `teletext-live`, 33 in `lost-broadcast`, 86 in `authentic-display`), so 218 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent reads the rendered 40 × 24 grid as text through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -357,3 +357,105 @@ As a visitor, I want a page that fits the grid, names its sources and takes part
 
 - The page SHALL be 24 rows of 40 characters, with no sub-pages, no fragment and no concealed text, and the rows SHALL show the host and path of both endpoints with their status words, and `Fetched: {{fetchTime}}`.
 - Page 610 SHALL be listed in the first empty slot of `pages/100.json` as `610 Daejeon today` and appended to the end of its `kiosk` array.
+## Rules round 3 (2026-12-03): a source that needs a key
+
+A person at the trial screen asked: "Put the auction prices of my market on it." The screen stands in an office at the Daejeon Noeun wholesale produce market in South Korea, and the person reads these numbers every morning. The prices come from the aT wholesale market settlement API on the Korean public data portal. That API needs a secret key and cannot be called from a browser, which conflicts with REQ-117 (no key, browser-side calls only).
+
+Decision: the key stays out of the browser and out of the repository. A GitHub Actions job calls the API with the key from a repository secret, aggregates the rows to market totals per item, and commits one small static file, `data/auction/latest.json`. The site reads that file like any other same-origin file. The site stays static and keyless; the aggregation and the key live in `tools/fetch-auction.mjs`, which the site never loads. Product facts that follow from the request: the data is settled prices of an earlier day, never "today's auction"; only market totals per item are published; the grid shows English names only.
+
+Assumptions made because the request left them open (non-interactive session): the walk back covers today and the 12 days before it (13 dates at most); an item row carries one extra field, `prevKg` (the item's volume on the comparison date), so the movers threshold of 1,000 kg on both dates is exact and not derived from a rounded percentage; an API page that holds fewer rows than its own total count is treated as an API error, because a partial day would give wrong totals; `generatedAt` is the time the file's content was produced and does not change while the content stays the same.
+
+**REQ-229** - A source that needs a key is pre-fetched  
+As a maintainer, I want a keyed source to reach the site without a key in the browser.
+
+- A source that needs a key SHALL be fetched by a dev tool in `tools/` with the key read from an environment variable, aggregated to data that is safe to publish, and committed as a static file under `data/<name>/`. The site's adapter reads only that file, same-origin.
+- No key, token or secret SHALL appear in `index.html`, `engine/`, `sources/`, `pages/`, `data/`, test fixtures, logs or documentation. `sources/*.js` SHALL contain no `serviceKey`, no `apis.data.go.kr` request and no environment access.
+- The `page-maker` agent SHALL refuse to put a key into the browser, a page file, an adapter, a fixture or a log. It builds a page for a keyed source only when that static-file route exists and a person has set it up.
+
+**REQ-230** - The fetch tool  
+As a maintainer, I want one command that turns the portal's rows into the published file.
+
+- `tools/fetch-auction.mjs` (Node built-ins only, never loaded by the site) SHALL read the key only from the environment variable `DATA_GO_KR_API_KEY`. It never reads the key from a file, never prints it, never writes it, and replaces it with `[REDACTED]` (also in its percent-encoded form) in every error text.
+- It SHALL call `GET https://apis.data.go.kr/B552845/katSale/trades` with `serviceKey`, `returnType=json`, `pageNo=1`, `numOfRows=50000`, `cond[trd_clcln_ymd::EQ]=YYYY-MM-DD` and `cond[whsl_mrkt_cd::EQ]=250003`, one date per request, each with a timeout.
+- Options: `--date YYYY-MM-DD` aggregates exactly that date and prints a table to stdout (it writes no file); `--out <file>` (default `data/auction/latest.json`); `--days 12` (how far to walk back).
+- Exit codes: 0 when the file was written or is unchanged, 2 when no settled date was found in range (the previous file is kept), 3 on an API error. A missing key is an error with a clear message (exit 3) and writes nothing.
+- The tool SHALL find the array of row objects wherever it sits in the JSON envelope. An error body (an error result code, a non-JSON body such as the portal's XML error, or an unrecognised shape) SHALL be an API error (exit 3), not an empty day. An empty day (a recognised success answer with no rows or a total count of 0) SHALL be skipped. A page with fewer rows than its total count SHALL be an API error.
+- It SHALL write the file only when its content, ignoring `generatedAt`, differs from the existing file, and write through a temporary file and a rename so a failed run never leaves half a file.
+
+**REQ-231** - Settled date and comparison date  
+As the market worker, I want the newest day whose prices are complete, and what it is compared with.
+
+- Settlement is late: today and yesterday are normally empty, one house reports about two days later and the other can take longer. The tool SHALL walk back from today in Korean time, up to `--days` days, and use as the settled date the most recent date on which at least two different produce houses (distinct `corp_cd` among the kept rows) have rows. The comparison date is the next older date that also has two houses.
+- WHEN no date qualifies, THEN the tool SHALL exit 2 and keep the previous file. WHEN there is a settled date but no comparison date, THEN `compareDate` SHALL be `null` and every change SHALL be `null`.
+- The pages SHALL name the settled date and SHALL never describe the data as today's auction.
+
+**REQ-232** - Produce filter and per-item numbers  
+As the market worker, I want the same numbers the market's data team would calculate.
+
+- Rows whose class `gds_lclsf_nm` contains 수산 (seafood, fisheries) or 축산 (livestock) SHALL be dropped, and so SHALL rows with `totprc <= 0` or `unit_tot_qty <= 0`, rows whose price per kg (`totprc / unit_tot_qty`) is above 100,000 KRW, and rows without an item name (`gds_mclsf_nm`).
+- Per item (rows grouped by `gds_mclsf_nm`, all varieties and grades together): the average SHALL be `sum(totprc) / sum(unit_tot_qty)` in KRW/kg, volume-weighted and never an average of row prices; the high SHALL be the maximum of `hgprc / unit_qty`; the low the minimum of `lwprc / unit_qty`; the volume the sum of `unit_tot_qty` in kg; the amount the sum of `totprc`. A row with no usable `unit_qty` counts toward average, volume and amount but not toward high and low.
+- The change SHALL be the average against the comparison date, in percent, and the volume change likewise; `null` where the item is missing on the comparison date or there is no comparison date.
+- Check values for 2026-11-27 (both houses, as collected on 2 December 2026; later corrections may shift them slightly): 배추 26 rows, 132,838 kg, 126,448,550 KRW, 952 KRW/kg; 무 26 rows, 113,040 kg, 24,563,000 KRW, 217; 양파 10 rows, 39,175 kg, 49,605,000 KRW, 1,266. `--date 2026-11-27` prints these for a person with the key to compare. Tests use a synthetic fixture only.
+
+**REQ-233** - Aggregates only  
+As the market, I want nothing published that identifies a trader.
+
+- `data/auction/latest.json` SHALL contain: `schema`, `market` ("Daejeon Noeun"), `settledDate`, `compareDate`, `generatedAt` (UTC), `source`, `counts` (`rows` kept on the settled date, `items`) and `items` sorted by amount, each `{ ko, en, romanised, avgKrwPerKg, highKrwPerKg, lowKrwPerKg, kg, prevKg, amountKrw, changePct, kgChangePct }`.
+- The file SHALL contain no auction house name or code, no origin, no raw row and no field whose name contains `corp`, `plor`, `whsl` or `house`. Hangul SHALL appear only in the `ko` values. A test enforces this on the tool's output and on any committed file.
+
+**REQ-234** - English names, never Hangul on the grid  
+As a visitor, I want to read the item names although the teletext font has no Hangul.
+
+- `data/auction/names.json` SHALL map item names (Korean) to English produce names for the items that occur, with a `reviewed` map and a note that every other name is romanised. The tool uses the reviewed English name when there is one and sets `romanised` to `false`. For any other item it uses `romanise()`, a small pure function for the Revised Romanization of Hangul, Title Case, and sets `romanised` to `true`.
+- `romanise()` SHALL turn Hangul syllables into ASCII letters, pass ASCII through unchanged, never throw, and drop any other character; a name that is empty after that becomes `Unnamed`. The English name of every item is therefore ASCII.
+- The pages SHALL mark a romanised name with a trailing `*` and say `*=romanised` on the page. The grid SHALL never show a Hangul character.
+
+**REQ-235** - Adapter, empty state and credit  
+As a visitor, I want the page to work from the static file and to say so when there is none yet.
+
+- `sources/auction.js` SHALL export one async `fetch()` that requests the same-origin file `data/auction/latest.json` with an 8 second timeout and no key, and resolve `{ bindings, fetchTime, sourceUrl }` with `fetchTime` equal to the file's `generatedAt` and `sourceUrl` equal to the portal endpoint the data comes from. It imports nothing, never throws and builds every binding for pages 620 and 621.
+- WHEN the file is absent (HTTP 404), empty, or has no settled date or no items, THEN `fetch()` SHALL resolve a normal result whose bindings show `NO SETTLED DATA YET` in the headline and a few plain explanatory rows, with `fetchTime` set to the time of the check. WHEN the request fails (network error, timeout, HTTP error other than 404) or the body is not valid JSON, THEN it SHALL resolve the error form, so the engine's cache and DATA ERROR page apply.
+- Both pages declare `credit` for the Korea Public Data Portal and the aT settlement data with the portal link. A licence is written only where the terms were read; the README says "not verified" otherwise.
+
+**REQ-236** - Page 620 DAEJEON AUCTION  
+As the market worker, I want each item's average price, change and volume for the settled day.
+
+- Row 1 (double height, yellow on blue) SHALL read `SETTLED <Weekday dd Mon>` and `vs <Weekday dd Mon>` of the comparison date. WHEN there is no comparison date, THEN it says `no earlier day`. Row 3 holds the column heads with the title `DAEJEON AUCTION`.
+- Each item row SHALL show the English name (15 columns), the average KRW/kg right-aligned with thousands separators, the change as `▲ 3.2%` (rise, green), `▼ 3.2%` (fall, red) or `= 0.0%` (flat, white), and the volume in tonnes. The arrows U+25B2 and U+25BC exist in the shipped Bedstead font (checked in `fonts/bedstead.otf` and `bedstead.woff2`). A change that is `null` shows `n/a`. The arrow and the percent carry the meaning, so colour is never the only signal.
+- The page SHALL rotate through all items, 16 per sub-page, with the `n/m` indicator and HOLD, as page 300 does. One row SHALL say `Settled prices/market totals/public data`. The page SHALL show `Source: apis.data.go.kr` and `Fetched: <time>`.
+- WHEN there is no data, THEN the page SHALL show `NO SETTLED DATA YET` in the headline row and an explanation, still 24 rows of 40 characters.
+
+**REQ-237** - Page 621 AUCTION MOVERS  
+As the market worker, I want to see what moved most.
+
+- The page SHALL list the five largest rises and the five largest falls in average price, only for items with at least 1,000 kg on both dates (the page states the threshold), each row with the name, the average KRW/kg, the arrow and percent, and a bar built with `engine/mosaic.js` whose length is proportional to the size of the change among the ten shown.
+- WHEN fewer than five items rose or fell, THEN the remaining rows say `-- none --`. The same settled-date line, the `Settled prices/market totals/public data` row, the source row and the fetch row as page 620 are shown. WHEN there is no data, THEN it says `NO SETTLED DATA YET`.
+
+**REQ-238** - Index, kiosk rotation and kiosk log  
+As a passer-by, I want the pages to turn up on the kiosk screen.
+
+- Pages 620 and 621 SHALL be listed in the first empty index slots of `pages/100.json` (`620 Auction prices`, `621 Auction movers`) and appended to the `kiosk` array (620 right after 610, then 621). `auction` SHALL have a slot in `SOURCE_ORDER` of `engine/kiosk-log-view.js`.
+- `data/auction/latest.json` SHALL be listed with the recorded files that are allowed in the repository (it is re-recorded by the workflow of REQ-239).
+
+**REQ-239** - The scheduled workflow  
+As a maintainer, I want the file kept up to date without any computer of mine.
+
+- `.github/workflows/auction.yml` SHALL run on a schedule three times a day at about 07:00, 12:00 and 18:00 Korea time (cron in UTC: `0 22 * * *`, `0 3 * * *`, `0 9 * * *`) and on `workflow_dispatch`, with `permissions: contents: write`, on Node 22, using only `actions/checkout@v4` and `actions/setup-node@v4`.
+- It SHALL run `node tools/fetch-auction.mjs` with the secret `DATA_GO_KR_API_KEY` as an environment variable. WHEN the secret is missing or empty, THEN the job SHALL fail with a clear message before the tool runs and not touch the file. Exit code 2 of the tool is a notice, not a failure; exit code 3 fails the job.
+- WHEN `data/auction/latest.json` changed, THEN the job SHALL commit only that file with a bot identity and push (after `git pull --rebase`). The workflow never echoes a URL or the key.
+
+**REQ-240** - Docs, steering and agent match  
+As a future agent, I want every place that states the rules to say the same thing.
+
+- `README.md` (pages table, "Data sources and licences", a short "Sources that need a key" paragraph), `.kiro/steering/structure.md` and `tech.md`, the `page-maker` prompt, the skill `add-teletext-page`, the Power copies of the skill and the steering files, and `docs/kiro-sessions/LOG.md` SHALL state this round. The Facts table equals `node tools/count-facts.mjs`.
+- A test fails when the prompt or the skill drops the rule that a key never goes into the browser.
+
+**REQ-241** - No user folder in the docs  
+As a person who publishes the repository, I want no local account name in it.
+
+- No text file under `docs/` SHALL contain a drive-letter path into a user folder (`C:\Users\...`, also with `/`). The Power entry of `docs/kiro-sessions/LOG.md` uses the relative form `kiro-cli powers install powers/teletext-page-author`. A test scans `docs/`.
+
+**REQ-242** - Tests need neither the network nor the key  
+As a contributor, I want the suite to run anywhere.
+
+- No test or fixture SHALL need the network or `DATA_GO_KR_API_KEY`. Tests of the tool use a synthetic fixture (houses `HOUSE-A` and `HOUSE-B`, invented items and numbers) and an injected `fetch`; the one process test of the command line runs without the variable and expects the "no key" exit. A test fails when sources/, pages/, engine/, a test file or a fixture mentions the key parameter `serviceKey`, apart from the tool and its own test.

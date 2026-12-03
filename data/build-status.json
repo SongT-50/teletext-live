@@ -1,8 +1,8 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-03T08:43:14.826Z",
+  "updatedAt": "2026-12-03T09:16:36.237Z",
   "last": {
-    "at": "2026-12-03T08:43:14.826Z",
+    "at": "2026-12-03T09:16:36.237Z",
     "hook": "turn-summary",
     "event": "Stop",
     "tool": null,
@@ -11,41 +11,41 @@
     "skipReason": null,
     "validator": {
       "ok": true,
-      "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T08:43:14.826Z"
+      "summary": "All 16 page file(s) are valid.",
+      "at": "2026-12-03T09:16:36.237Z"
     },
     "tests": {
       "ok": true,
-      "total": 622,
-      "pass": 622,
+      "total": 719,
+      "pass": 719,
       "fail": 0,
-      "at": "2026-12-03T08:43:14.826Z"
+      "at": "2026-12-03T09:16:36.237Z"
     },
     "ok": true
   },
   "standing": {
     "validator": {
       "ok": true,
-      "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T08:43:14.826Z"
+      "summary": "All 16 page file(s) are valid.",
+      "at": "2026-12-03T09:16:36.237Z"
     },
     "tests": {
       "ok": true,
-      "total": 622,
-      "pass": 622,
+      "total": 719,
+      "pass": 719,
       "fail": 0,
-      "at": "2026-12-03T08:43:14.826Z"
+      "at": "2026-12-03T09:16:36.237Z"
     }
   },
   "session": {
-    "id": "sess_90b41da4-b641-4706-8774-3eb05b4427e9",
-    "since": "2026-12-03T08:30:04.531Z",
-    "checks": 3,
-    "failing": 1
+    "id": "sess_fde6b12c-aaa7-493a-abac-bd0f73b4d3d9",
+    "since": "2026-12-03T08:46:09.168Z",
+    "checks": 15,
+    "failing": 13
   },
   "recent": [
     {
-      "at": "2026-12-03T08:43:14.826Z",
+      "at": "2026-12-03T09:16:36.237Z",
       "hook": "turn-summary",
       "event": "Stop",
       "tool": null,
@@ -54,50 +54,50 @@
       "ok": true
     },
     {
-      "at": "2026-12-03T08:35:28.350Z",
+      "at": "2026-12-03T09:06:33.247Z",
       "hook": "check-after-write",
       "event": "PostToolUse",
       "tool": "fs_write",
-      "file": "test/power-audit.test.js",
+      "file": "test/auction-workflow.test.js",
       "what": "tests",
       "ok": false
     },
     {
-      "at": "2026-12-03T08:22:02.335Z",
-      "hook": "turn-summary",
-      "event": "Stop",
-      "tool": null,
-      "file": null,
-      "what": "validator+tests",
-      "ok": true
-    },
-    {
-      "at": "2026-12-03T07:40:53.568Z",
-      "hook": "turn-summary",
-      "event": "Stop",
-      "tool": null,
-      "file": null,
-      "what": "validator+tests",
-      "ok": true
-    },
-    {
-      "at": "2026-12-03T07:38:22.237Z",
+      "at": "2026-12-03T09:06:16.828Z",
       "hook": "check-after-write",
       "event": "PostToolUse",
       "tool": "str_replace",
-      "file": "test/reveal-rerender.test.js",
+      "file": "test/auction-pages.test.js",
       "what": "tests",
       "ok": false
     },
     {
-      "at": "2026-12-03T07:36:24.394Z",
+      "at": "2026-12-03T09:05:32.591Z",
       "hook": "check-after-write",
       "event": "PostToolUse",
       "tool": "str_replace",
-      "file": "test/records-round.test.js",
+      "file": "test/auction-pages.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T09:05:32.296Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "str_replace",
+      "file": "test/auction-pages.test.js",
+      "what": "tests",
+      "ok": false
+    },
+    {
+      "at": "2026-12-03T09:05:30.581Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "fs_write",
+      "file": "test/fixtures/auction.json",
       "what": "tests",
       "ok": false
     }
   ],
-  "strip": "GRGGRRRRRRGRRRRRRGGRRRGR"
+  "strip": "GRRRRRRRRRRRRRGRGGRRRRRR"
 }

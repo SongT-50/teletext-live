@@ -207,3 +207,66 @@ The contract checker fails each endpoint in turn (with and without a stored copy
 Entry = space + 3-digit number + space + title (at most 15), padded to 20. Only rows 6 to 15 changed, so `lostLine` and everything below stay where the engine, `indexLostRow()` and the tests expect them. `validateIndex()` enforces the format, one listing per page, and in-order filling. Alternatives: a single column with row 17 dashes removed (frees 1 row, not 6); dropping the help lines (loses user-facing text); a second index page (breaks "100 lists everything"). The two-column list gives 8 free slots without moving the P777 row.
 
 Entries are written in the order pages were added, not sorted: sorting would move existing entries, which the rule forbids.
+
+## Rules round 3 (2026-12-03): a source that needs a key
+
+### Data flow
+
+```
+GitHub Actions (3 x a day, secret DATA_GO_KR_API_KEY)
+  tools/fetch-auction.mjs
+     for date = today (Korea time) back 12 days:  GET apis.data.go.kr/.../katSale/trades  (one date per request)
+        rows -> produce filter -> per-date aggregate (items + set of house codes, then the rows are dropped)
+     settled date  = newest date with >= 2 houses
+     compare date  = next older date with >= 2 houses
+     -> data/auction/latest.json   (market totals per item, no houses, no origins)
+  git commit + push when the content changed
+browser: sources/auction.js  --GET data/auction/latest.json (same origin, no key)-->  pages 620, 621
+```
+
+### Why a static file
+
+The API needs a secret key and a browser cannot hold a secret. Alternatives: (1) a proxy or serverless function that adds the key (a backend, forbidden by the product rules and a cost to run); (2) shipping the key in the page (a leak, and the portal ties the key to a person); (3) a scheduled job that writes a static file. Chosen: (3). Cost: the data is as old as the last run (up to about 6 hours behind the portal) and the repository gets a commit when the numbers change. The settlement itself is days late, so the job's delay does not matter to the reader. The key never enters a log: the tool never prints a URL, and the workflow echoes none.
+
+### The tool
+
+Pure functions, exported and tested: `findRows(body)` (depth-first search for the array of row objects, those with `totprc` or `corp_cd`), `classifyBody(body)` (`rows`, `empty` or `error`), `keepRow(row)`, `aggregateDay(rows)`, `pickDates(days)`, `buildOutput(...)`, `romanise(text)`, `redact(text, key)`. The command line sits behind a main guard like `tools/count-facts.mjs`. `fetch` and the clock are injected, so tests run without network.
+
+- Body classes: a JSON object with a `resultCode` (or `returnReasonCode`) other than `00` and `0`, a `code` below zero, a non-JSON body (the portal answers a wrong key with XML even for `returnType=json`) and any shape without a row array and without a success marker are `error`. A row array of length 0, or a success marker with `totalCount` 0, is `empty`. The tool refuses to guess: an unknown shape stops the run with exit 3, so a silent API change shows up as a failed job and not as "no data".
+- Row numbers arrive as numbers or strings (with or without commas); `toNumber()` handles both and returns `NaN` for junk, and a row with a `NaN` money or weight field is dropped.
+- Per item the tool keeps sums, the maximum `hgprc / unit_qty` and the minimum `lwprc / unit_qty`. Percent changes use the unrounded sums; stored numbers are rounded after (KRW/kg, kg and KRW to integers, percent to one decimal).
+- `prevKg` is stored next to `kg`. The alternative, deriving it from `kgChangePct`, would flip an item near the 1,000 kg line because the percent is rounded.
+- Unchanged check: the new file text is compared with the old after removing `generatedAt`; equal means no write and exit 0. A write goes to `<file>.tmp` and is renamed.
+
+### Names and romanisation
+
+`names.json`: `{ "note", "reviewed": { "배추": "Napa cabbage", ... } }`. The reviewed list holds names that are standard English produce names. Everything else is romanised by syllable: a Hangul syllable splits into initial, vowel and final (arithmetic on the code point), each part maps through the Revised Romanization tables, a final consonant before a syllable that starts with ㅇ moves to that syllable (liaison, for example 먹을 into meogeul). No other sound change is applied (RR transcription would also change 합니다 to hamnida; this function does the plain transliteration of the written letters, so it is deterministic and small). The result is Title Case, and the page marks it `*`, so a reader knows it is a Korean name and not a translation. The alternative of guessing English names was rejected because a wrong translation would look like a fact.
+
+### Pages
+
+Page 620 (`__rows__` sub-pages, 16 per sub-page):
+
+```
+0      header, n/m indicator patched in cols 20-23
+1-2    {{headline}}  SETTLED Fri 27 Nov  vs Thu 26 Nov   (double height, yellow on blue)
+3      DAEJEON AUCTION  KRW/kg  chg  tonnes
+4-19   16 item rows   " Napa cabbage      1,266 ▲ 3.2%   132.8"   (green / red / white by direction)
+20     Settled prices/market totals/public data
+21     Source: apis.data.go.kr  *=romanised
+22     Fetched: {{fetchTime}}
+23     Fastext
+```
+
+Item row: space, name (15), space, price (7), space, change (6), space, tonnes (7), 39 characters, padded to 40. Page 621 has two blocks of five rows (rises green, falls red), each `name(15) price(7) change(6) bar(6)`, a threshold row, and the same note, source and fetch rows. The bar is `bitmapToSextants()` of a 12 x 3 bitmap, one sextant row, so it is part of the 40 characters.
+
+### Adapter
+
+`sources/auction.js` fetches `data/auction/latest.json` (relative URL, so it works under a GitHub Pages sub-path), builds the bindings for both pages and nothing else; the engine's page cache keeps the last good result. HTTP 404, an empty body, or a file with no settled date and no items gives the NO SETTLED DATA YET result (a normal result, so the grid shows the state, not the DATA ERROR page). Any other failure gives the error form. The file is never deleted by the workflow (exit 2 keeps the previous file), so the no-data state is only seen before the first successful run.
+
+### Workflow
+
+`.github/workflows/auction.yml`: checkout, Node 22, a shell step that checks the secret (`[ -z "$DATA_GO_KR_API_KEY" ]` fails with an `::error::` message before anything runs), runs the tool, treats exit 2 as a notice, and commits `data/auction/latest.json` only when `git status --porcelain` lists it. Scheduled workflows run only from the default branch and are disabled by GitHub after 60 days without repository activity; the commits of the job itself count as activity only when the data changes. This is stated in the README.
+
+### Licence wording
+
+On 2026-12-03 the public pages `https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do` and a dataset page were requested from this session. They answered HTTP 200 but the returned HTML held no readable licence text (the terms are filled in by script and are set per dataset), and the dataset page for the settlement API could not be identified without the key. So no licence is written in the credit, and the README says "not verified". A person who holds the key should read the "??????" (permitted use) field on the dataset page and add the wording.

@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/lost-broadcast/tasks.md` (last used: T-78). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 28 tasks** (T-79 to T-94, T-114 to T-120 and T-121 to T-125; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
+**Count: this file defines 40 tasks** (T-79 to T-94, T-114 to T-120, T-121 to T-125 and T-197 to T-208; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
 
 ---
 
@@ -93,3 +93,31 @@ Added 2026-12-03 from https://api.open-meteo.com/v1/forecast?latitude=36.35&long
   Result 2026-12-03 (spec-sync check, consistency round): `pages/100.json` lists `610 Daejeon today` in slot 9 (row 12, left) and `kiosk` ends with 610; the README page table and `.kiro/steering/structure.md` list page 610 and `sources/daejeon.js`. The counts were updated then and are recounted in T-141.
 - [x] **T-125** Run the validator and the full test command. _(REQ-161 to REQ-165)_
   Result 2026-12-03 (spec-sync check, consistency round): From the page-610 run (`docs/kiro-sessions/LOG.md`): validator OK; `node --test`: 287 tests, 287 pass, 0 fail. Run again for the whole consistency round in T-148.
+## Rules round 3 (2026-12-03): a source that needs a key
+
+Spec first: REQ-229 to REQ-242 are written before any code. Tests come before the code they check. Request: "Put the auction prices of my market on it." (Daejeon Noeun wholesale produce market, South Korea.)
+
+- [x] **T-197** Write REQ-229 to REQ-242 in `requirements.md` and the design section in `design.md`; record the assumptions; update the count lines of all four specs, the README sentence and the Facts table. _(REQ-229 to REQ-242)_
+  Result 2026-12-03: REQ-229 to REQ-242 (14) written in `requirements.md`, design section in `design.md`, assumptions recorded. Count lines: 55 requirements and 40 tasks in this spec, 218 requirements and 208 tasks in all four.
+- [x] **T-198** Housekeeping, test first: a test that no text file under `docs/` contains a drive-letter user path (it fails on the old entry); then replace the absolute path in the Power entry of `docs/kiro-sessions/LOG.md` with `kiro-cli powers install powers/teletext-page-author`. _(REQ-241)_
+  Result 2026-12-03: `test/consistency.test.js`, REQ-241 (3 tests): the scan failed on the old Power entry (the only hit in all text files under `docs/`), then passed after the entry became `kiro-cli powers install powers/teletext-page-author`.
+- [x] **T-199** Tests first for the tool, from a synthetic fixture (`HOUSE-A`, `HOUSE-B`): envelope reading and error bodies, produce filter, weighted average, high and low per kg, the two-house rule, settled and comparison dates, change percent, movers threshold, aggregates-only output, romanisation, key handling and exit codes. _(REQ-230 to REQ-233, REQ-234, REQ-242)_
+  Result 2026-12-03: `test/auction-tool.test.js`: 42 tests, written before the tool (failed on the missing module), all pass: envelope reading, error bodies, filter, weighted average (775 where the mean of row prices is 850), high and low per kg, two-house rule, dates in Korean time, changes, aggregates-only output, romanisation of every Hangul syllable, key handling, exit codes 0, 2 and 3, a real child process without the key.
+- [x] **T-200** Write `tools/fetch-auction.mjs` (pure functions exported, the command line behind a main guard), `data/auction/names.json` and `romanise()`. _(REQ-230 to REQ-234)_
+  Result 2026-12-03: `tools/fetch-auction.mjs` (Node built-ins only), `data/auction/names.json` (65 reviewed names), `romanise()`. Not run against the real API: no key is available in this session, so the check values of 2026-11-27 (배추 952, 무 217, 양파 1,266 KRW/kg) are not confirmed. `--date 2026-11-27` is the command for a person with the key.
+- [x] **T-201** Tests first for `sources/auction.js` and pages 620 and 621 (24 x 40 with long names, with no data, arrow glyphs in the font, sub-pages of 16, the bar); then the adapter, `test/fixtures/auction.json` and both pages; register both in `API_PAGES`. _(REQ-235 to REQ-237)_
+  Result 2026-12-03: `test/auction-pages.test.js`: 29 tests, then `sources/auction.js`, `test/fixtures/auction.json`, `pages/620.json`, `pages/621.json`; both pages registered in `API_PAGES` (the contract checker runs them) and in the REVEAL test. The arrows U+25B2 and U+25BC are in `fonts/bedstead.otf` and `bedstead.woff2` (checked with fontTools; the test reads the cmap of the otf). No snapshot for `auction` on purpose (it reads a committed file), so `tools/refresh-snapshots.mjs` skips it.
+- [x] **T-202** Add both pages to `pages/100.json` (index and kiosk), `SOURCE_ORDER` of the kiosk log, the allowed-files rule in the steering. _(REQ-238)_
+  Result 2026-12-03: `pages/100.json`: `620 Auction prices` and `621 Auction movers` in slots 13 and 14 (2 of 16 slots left), `kiosk` ends 610, 620, 621; `auction` is the seventh entry of `SOURCE_ORDER`, so page 910 now shows five sources and `+2 more sources` (its six slots are full). Pinned tests of the old lists were updated, none weakened.
+- [x] **T-203** Tests first for the workflow (cron, secret name, permissions, no URL echo, missing-secret failure), then `.github/workflows/auction.yml`. _(REQ-239)_
+  Result 2026-12-03: `test/auction-workflow.test.js` (15 tests, 7 about the workflow), then `.github/workflows/auction.yml`: crons `0 22`, `0 3`, `0 9` UTC (07:00, 12:00, 18:00 Korea), `workflow_dispatch`, `contents: write`, Node 22, a missing secret fails before the tool, exit 2 is a notice, only `data/auction/latest.json` is committed. The workflow has not run on GitHub: it needs the repository secret `DATA_GO_KR_API_KEY` and the default branch.
+- [x] **T-204** Docs: README (pages table, data sources and licences, "Sources that need a key"), steering (`structure.md`, `tech.md`) and the Power copies, the `page-maker` prompt and its test, the skill, `docs/kiro-sessions/README.md`, `docs/kiro-sessions/LOG.md`. _(REQ-240)_
+  Result 2026-12-03: README (pages table, data sources and licences, "Sources that need a key", layout), `product.md`, `structure.md`, `tech.md` and their Power copies, the skill and its Power copy, the `page-maker` prompt, `docs/kiro-sessions/README.md`, `docs/kiro-sessions/LOG.md`.
+- [x] **T-205** Check the portal's licence wording and record what was and was not verified. _(REQ-235)_
+  Result 2026-12-03: The portal pages `https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do` and a dataset page answered HTTP 200 but held no readable licence text (set per dataset, filled in by script); the dataset page of the settlement API could not be identified without the key. No licence is claimed: README says "not verified".
+- [x] **T-206** Count lines and pinned totals (all counts equal `node tools/count-facts.mjs`). _(REQ-240)_
+  Result 2026-12-03: Count lines and pinned totals (218 requirements, 208 tasks, 16 pages, 14 of 16 index slots), README Facts table equal to `node tools/count-facts.mjs`.
+- [x] **T-207** Run the validator, the full test command and a fresh-clone run. _(REQ-229 to REQ-242)_
+  Result 2026-12-03: `node tools/validate-pages.mjs`: all 16 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 719 tests, 719 pass, 0 fail. Fresh clone with core.autocrlf=true (HEAD plus the changed and new files): same result.
+- [x] **T-208** Record the real results in the log and in this file. _(REQ-229 to REQ-242)_
+  Result 2026-12-03: This list, the `LOG.md` entry and the README Facts table carry the real numbers of that run.

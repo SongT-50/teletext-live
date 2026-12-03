@@ -4,7 +4,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 86 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-228): 204 in total. The REQ numbering has gaps, so the highest number (REQ-228) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 55 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-242) and 86 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-228): 218 in total. The REQ numbering has gaps, so the highest number (REQ-242) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Try it in 60 seconds
 
@@ -23,12 +23,12 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 204 |
-| Tasks defined | 196 |
-| Tasks ticked | 196 |
-| Tests (full `node --test` run) | 622 |
-| Pages | 14 |
-| Index slots used | 12 |
+| Requirements defined | 218 |
+| Tasks defined | 208 |
+| Tasks ticked | 208 |
+| Tests (full `node --test` run) | 719 |
+| Pages | 16 |
+| Index slots used | 14 |
 | Index slots in total | 16 |
 | Kiro IDE hooks (registered, enabled) | 3 |
 | Kiro CLI agent hooks | 3 |
@@ -60,7 +60,7 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 ## Kiosk mode
 
-For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 110, 200, 300, 400, 500, 600, 610; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 110, 200, 300, 400, 500, 600, 610, 620, 621; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
 
 **The screen explains itself.** A passer-by should not need someone to explain it, so kiosk mode adds three things (`engine/caption.js`, page 110):
 
@@ -106,9 +106,9 @@ Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
 - A free page number from 600 to 799 except 777 and 778, grouped by topic in steps of 10 (610 next to 600). Existing pages are never renumbered.
 - An adapter may import only `engine/mosaic.js`. A test scans `sources/*.js`.
 - Add "and add it to the kiosk rotation" to the request to have the page number appended to the `kiosk` array of `pages/100.json`.
-- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 12 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
+- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 14 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
 
-It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. Pages 600 (AIR QUALITY) and 610 (DAEJEON TODAY, two endpoints) were added with it; the five-line record of each run, and of the one refusal, is in `docs/kiro-sessions/LOG.md`. The machinery is built and tested without calling a model (spec: `.kiro/specs/page-from-api/`).
+It refuses an API that needs a key or lacks CORS (a keyed source is only built through a pre-fetched static file, see "Sources that need a key"; the agent never puts a key into the browser), and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. Pages 600 (AIR QUALITY) and 610 (DAEJEON TODAY, two endpoints) were added with it; the five-line record of each run, and of the one refusal, is in `docs/kiro-sessions/LOG.md`. The machinery is built and tested without calling a model (spec: `.kiro/specs/page-from-api/`).
 
 MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only. The agent reads the rendered 40 x 24 grid as text, plus a colour map. It cannot see anything that exists only in the browser: the CRT overlay, the bezel, font rendering, or anything clipped outside the grid. Row 0 of the tool's output carries a fixed placeholder clock `01Dec 00:00:00` so that every call returns the same 960 characters; the browser draws the real date and time there from the first frame. `node tools/mcp/try.mjs <page>` makes the same `render_page` call from a terminal.
 
@@ -144,6 +144,8 @@ Start Kiro in that clone: the power's MCP server runs `tools/mcp/teletext-screen
 | 500 | ISS current position on an 80 × 36 pixel mosaic world map | [Where The ISS At](https://wheretheiss.at/) |
 | 600 | Air quality in 10 cities (European AQI, PM2.5, PM10) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 610 | Daejeon today: weather now, high/low, rain chance, sunrise/sunset, air quality band and a 24-hour temperature mosaic chart | [Open-Meteo Forecast](https://open-meteo.com/en/docs) + [Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
+| 620 | DAEJEON AUCTION: settled auction prices of the Daejeon Noeun wholesale produce market, one row per item (average KRW/kg, change against the previous settled day, volume in tonnes), all items in sub-pages of 16 | [Korea Public Data Portal](https://www.data.go.kr/) (aT settlement data), fetched by CI into `data/auction/latest.json` |
+| 621 | AUCTION MOVERS: the five largest rises and falls in average price (items with 1,000 kg or more on both days), with a mosaic bar | same file |
 | 900 | Meta — JSON source of last page | Engine |
 | 910 | KIOSK LOG: run counters of the kiosk (visible time, page turns, fetches and failures, bytes, reloads, pauses) | Engine, `localStorage` |
 | 920 | BUILD STATUS: the agent's own checks (validator, tests, last hook and file, session counters, last 6 results). Reads `data/build-status.json`, re-read every 3 s. On the public site that file is the state at the last commit; it changes live only when the site is served from a working tree where the hooks run | Engine, `data/build-status.json` |
@@ -165,8 +167,13 @@ Every page fetches from the browser, with no key and no proxy. The terms below w
 | [USGS Earthquake Hazards Program](https://earthquake.usgs.gov/) | 300 | `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson` | **Not verified.** The USGS copyright and credit pages did not answer on 2026-12-03 (time-outs), and the feed documentation that did answer states no licence | not read |
 | [Frankfurter](https://frankfurter.dev/) | 400 | `https://api.frankfurter.dev/v1/latest` | No key. The FAQ says the API is free, including for commercial use, and that caching is encouraged. The same site says v1 "is deprecated in favor of v2, but will continue to work". Its v1 page does not name the data source, so that the rates are ECB reference rates is **not verified**. If they are, the ECB allows free use of its published information if it is reproduced accurately and the ECB is cited as the source (<https://www.ecb.europa.eu/services/disclaimer/html/index.en.html>) | <https://frankfurter.dev/>, <https://frankfurter.dev/v1> |
 | [Where The ISS At](https://wheretheiss.at/) | 500 | `https://api.wheretheiss.at/v1/satellites/25544` | No key. The developer page asks for no more than about one request a second. It states no licence or attribution term, so those are **not verified** | <https://wheretheiss.at/w/developer> |
+| [Korea Public Data Portal](https://www.data.go.kr/) (aT wholesale market settlement API) | 620, 621 | `https://apis.data.go.kr/B552845/katSale/trades` (called by the `auction` workflow with a secret key, never by the browser; the site reads `data/auction/latest.json`) | **Not verified.** The portal pages that could be fetched on 2026-12-03 held no readable licence text (terms are set per dataset and filled in by script), so no licence is claimed. Read the "이용허락범위" field of the dataset page and add it here | <https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do> (no terms text found) |
 
-Credit line: a footer under the picture, outside the 40 x 24 grid, names the provider of the page on screen with a real link and, where the terms were read, the licence (`Data: Open-Meteo (CC BY 4.0)`). It is driven by the `credit` field of the page JSON (REQ-195, REQ-196), which the validator requires on every live page. That meets Open-Meteo's request for a link next to the data. USGS, Frankfurter and Where The ISS At show a link without a licence, because their terms are "not verified" above. Page 777 (the restored bulletin) reuses the same four sources, shows all four credits once the signal is restored, and carries the same terms.
+Credit line: a footer under the picture, outside the 40 x 24 grid, names the provider of the page on screen with a real link and, where the terms were read, the licence (`Data: Open-Meteo (CC BY 4.0)`). It is driven by the `credit` field of the page JSON (REQ-195, REQ-196), which the validator requires on every live page. That meets Open-Meteo's request for a link next to the data. USGS, Frankfurter and Where The ISS At show a link without a licence, because their terms are "not verified" above. Page 777 (the restored bulletin) reuses the same four sources, shows all four credits once the signal is restored, and carries the same terms. Pages 620 and 621 credit the Korea Public Data Portal and aT with a link and no licence ("not verified" above).
+
+## Sources that need a key
+
+The auction prices on pages 620 and 621 come from an API that needs a secret key and cannot be called from a browser. The key never reaches the browser or the repository. The workflow `.github/workflows/auction.yml` runs `node tools/fetch-auction.mjs` three times a day (about 07:00, 12:00 and 18:00 Korea time) with the repository secret `DATA_GO_KR_API_KEY`, adds the rows up to market totals per item (no auction house, no origin, no raw row) and commits `data/auction/latest.json` when it changed. The site only reads that static file, so it stays static and keyless in the browser. Until the first run there is no file and the pages say `NO SETTLED DATA YET`. The numbers are settled prices of an earlier day (the newest day on which two auction houses have reported), never today's auction; the page names the day. English names come from `data/auction/names.json` (reviewed) or a plain romanisation, marked `*`, because the teletext font has no Hangul. Scheduled workflows run only from the default branch, and GitHub pauses them after 60 days without repository activity. To check the numbers by hand: `DATA_GO_KR_API_KEY=... node tools/fetch-auction.mjs --date 2026-11-27`.
 
 ## For judges: The Lost Broadcast
 
@@ -204,12 +211,13 @@ style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, anim
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
 engine/             Core engine (renderer, navigator, clock, header-time, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, build-status-view, snapshot)
 data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
+data/auction/       latest.json (market totals per item, written by the auction workflow) and names.json (reviewed English names)
 data/build-status.json  The agent hooks' latest check results; page 920 reads it
 powers/             teletext-page-author: the Kiro Power (plugin.json, mcp.json, dev.kiro/, copies of the skill and steering)
 pages/              One JSON file per page (a live page also needs its adapter in sources/)
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples
-tools/              mcp/teletext-screen.mjs (MCP server), mcp/try.mjs (runs its render_page call from a terminal), validate-pages.mjs (schema + 40×24 checker), count-facts.mjs (the facts of this repo as JSON), refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts and status.mjs, which writes data/build-status.json
+tools/              mcp/teletext-screen.mjs (MCP server), mcp/try.mjs (runs its render_page call from a terminal), validate-pages.mjs (schema + 40×24 checker), count-facts.mjs (the facts of this repo as JSON), refresh-snapshots.mjs (re-record data/snapshots), fetch-auction.mjs (CI tool: portal rows to data/auction/latest.json, needs a key); hooks/ has the Kiro CLI hook scripts and status.mjs, which writes data/build-status.json
 .gitattributes      LF line endings for text files on every platform; fonts and images are binary
 ```
 

@@ -8,6 +8,7 @@ teletext-live/
 ├── README.md               # Usage, judges' notes, page table, requirement counts
 ├── LICENSE
 ├── .github/
+│   ├── workflows/auction.yml # Scheduled (3 x a day) and manual: runs tools/fetch-auction.mjs with the secret DATA_GO_KR_API_KEY and commits data/auction/latest.json when it changed
 │   └── workflows/test.yml  # CI: validator + the one test command on push and pull_request (ubuntu, windows, Node 22); only checkout and setup-node at v4
 ├── .gitattributes          # Forces LF for text files on every platform, marks fonts and images binary (tests compare bytes)
 ├── fonts/
@@ -45,6 +46,8 @@ teletext-live/
 │   ├── 500.json            # ISS
 │   ├── 600.json            # Air quality (Open-Meteo)
 │   ├── 610.json            # Daejeon today: forecast + air quality + mosaic chart (two endpoints)
+│   ├── 620.json            # DAEJEON AUCTION: settled prices per item, sub-pages of 16 (source: auction)
+│   ├── 621.json            # AUCTION MOVERS: five rises and five falls with a mosaic bar (source: auction)
 │   ├── 777.json            # The Lost Broadcast (view: "lost")
 │   ├── 778.json            # Lost Broadcast reset (view: "lost")
 │   ├── 910.json            # KIOSK LOG: static layout drawn by the engine from kiosk-log-view.js (view: "kiosklog"), not in the kiosk rotation
@@ -57,6 +60,7 @@ teletext-live/
 │   ├── iss.js              # Where The ISS At adapter
 │   └── airquality.js       # Open-Meteo air quality adapter (page 600)
 │   └── daejeon.js          # Open-Meteo forecast + air quality adapter for Daejeon (page 610, two endpoints)
+│   └── auction.js          # Reads data/auction/latest.json (same origin, no key) for pages 620 and 621; NO SETTLED DATA YET state
 ├── test/
 │   ├── grid-invariant.js   # Property-based: every rendered page is 40 × 24
 │   ├── renderer.test.js    # Unit: padding, truncation, colour codes
@@ -78,9 +82,13 @@ teletext-live/
 │   ├── try.test.js           # Round 4: tools/mcp/try.mjs over a real subprocess
 │   ├── wording.test.js       # Round 4: wording sweep kept (no only/first claims, no unqualified timings, no savings claims, one limits sentence)
 │   ├── header-clock.test.js # REQ-222: every page, sub-page and system page shows the current time in row 0 from the first frame; the MCP tool keeps a fixed placeholder clock
+│   ├── auction-tool.test.js # Rules round 3: the fetch tool from a synthetic fixture (filter, weighted average, dates, aggregates only, romanisation, key handling, exit codes)
+│   ├── auction-pages.test.js # Rules round 3: sources/auction.js, pages 620 and 621, font glyphs, index and kiosk
+│   ├── auction-workflow.test.js # Rules round 3: the workflow file and the docs that state the round
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── data/
+│   ├── auction/            # latest.json (market totals per item, written by the auction workflow from tools/fetch-auction.mjs) and names.json (reviewed English names)
 │   ├── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
 │   └── build-status.json  # Latest hook results (written by tools/hooks/status.mjs), read by page 920; on the public site the state at the last commit
 ├── docs/
@@ -89,6 +97,7 @@ teletext-live/
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
 │   ├── count-facts.mjs         # Dev tool: prints the repo facts as JSON (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log, commits); the README Facts table must equal it
+│   ├── fetch-auction.mjs   # CI tool (Node built-ins, key from DATA_GO_KR_API_KEY only): portal rows to data/auction/latest.json; --date prints one day; never loaded by the site
 │   ├── refresh-snapshots.mjs # Dev tool: re-record data/snapshots/<source>.json with the real adapters (--fixtures for recorded samples)
 │   ├── serve.cjs           # Minimal static file server for smoke testing
 │   ├── mcp/
@@ -130,13 +139,14 @@ ode tools/count-facts.mjs prints the facts (specs, requirements, tasks, tests, p
 - **What the hooks see.** The CLI PostToolUse hook (matcher write) fires only for files written with the agent's write tools. A file created or changed through a shell command (echo >, 
 ode -e, a script) is not seen and has no line in .kiro/hooks/FIRINGS.log. The Stop hook runs the validator and the full tests at the end of every turn and is the safety net for those files.
 - **Build status.** `tools/hooks/status.mjs` writes `data/build-status.json` after every hook run. A failed write never fails a hook. `TTL_BUILD_STATUS` redirects the file in tests. Page 920 (`view: "buildstatus"`) re-reads it every 3 s through `engine/timers.js` and says on the page that the public site shows the state at the last commit.
+- **Keyed sources.** A source that needs a key never reaches the browser. `tools/fetch-auction.mjs` (dev/CI only) reads the key from the environment variable `DATA_GO_KR_API_KEY`, never prints or writes it, and writes `data/auction/latest.json` with market totals per item and nothing else (no auction house, no origin, no raw row, Hangul only in item names). `.github/workflows/auction.yml` runs it three times a day with the repository secret and commits the file when it changed. `sources/auction.js` reads that file. No file under `engine/`, `sources/`, `pages/`, `data/` or `test/fixtures/` mentions the key parameter.
 - **Caption strip.** `index.html` has `<div id="tt-caption">` between the frame and the credit footer, shown only under `body.tt-kiosk`, in the system UI font, outside the grid. `engine/main.js` writes it with `textContent` only. Its height is `--tt-caption-h` in `style.css`, subtracted in the picture budget like `--tt-credit-h`.
 - **Credit line.** `index.html` has `<footer id="tt-credit">` after the frame, outside the grid. Pages with a live source (and 777) declare `credit` in their JSON; `engine/credit.js` validates and renders it; the validator fails a live page without one. The height is reserved in `style.css` (`--tt-credit-h`), so it never overlaps the picture.
 - **Multi-endpoint pages.** A page may combine up to three endpoints, always through one adapter module (one `source`). Each endpoint has its own timeout and fallback (see `.kiro/specs/page-from-api/`, REQ-154).
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.
 - **Index capacity.** `pages/100.json` lists pages in two columns in rows 8-15 (`listRows`), 16 slots, filled in order. The P777 line (`lostLine`, row 16) is never part of the list.
 - `index.html` has no inline scripts. All JS enters via `<script type="module" src="engine/main.js">`.
-- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `powers/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records, and `data/build-status.json`, the latest hook results that the three CLI hook scripts re-record after every run (page 920 reads it). The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
+- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `powers/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records, and `data/build-status.json`, the latest hook results that the three CLI hook scripts re-record after every run (page 920 reads it), and `data/auction/latest.json`, the market totals that `.github/workflows/auction.yml` re-records (pages 620 and 621 read it). The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
 
 ## Naming conventions
 

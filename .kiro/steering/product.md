@@ -19,6 +19,8 @@ The user sees a 40-column × 24-row character grid styled with the eight-colour 
 | 500  | ISS current position on a block-graphics world map |
 | 600  | Air quality in ten cities (Open-Meteo air quality), made with the `page-maker` agent |
 | 610  | Daejeon today: forecast + air quality + 24-hour mosaic chart (two endpoints), made with `page-maker` |
+| 620  | DAEJEON AUCTION: settled auction prices of the Daejeon Noeun wholesale produce market (one row per item: average KRW/kg, change, tonnes; all items in sub-pages of 16). Fetched by CI with a secret key into `data/auction/latest.json`, which the page reads; the day is named and is never today |
+| 621  | AUCTION MOVERS: the five largest rises and falls in average price (items with 1,000 kg or more on both days) with a mosaic bar |
 | 900  | Meta — the page's own source definition rendered on-screen |
 | 910  | Kiosk log — run counters of `?kiosk=1` (visible time, page turns, fetches and failures, bytes, reloads, pauses), never in the kiosk rotation |
 | 920  | Build status: the agent's own checks (validator, tests, last hook and file, session counters, last 6 results), read from `data/build-status.json` and re-read every 3 s; never in the kiosk rotation. On the public site it is the state at the last commit; it changes live only when served from a working tree where the hooks run |
@@ -39,6 +41,7 @@ A hidden second mode that fits the Resurrection theme: the visitor personally re
 - **Snapshots:** the fallback order is live, then the cached copy, then a bundled snapshot (always with a `SNAPSHOT` marker row), then the DATA ERROR page.
 - **New pages:** anyone can add a page from one to three keyless public APIs with the `page-maker` agent or by hand (the `add-teletext-page` skill). Page numbers 600-799 except 777 and 778, grouped by topic in steps of 10.
 - **Data attribution:** the README section "Data sources and licences" names each provider, its URL and its licence or attribution terms. A new data page adds its provider there.
+- **Keyed sources:** a source that needs a key is fetched by a scheduled GitHub Actions job (`tools/fetch-auction.mjs`, secret `DATA_GO_KR_API_KEY`) into a static file under `data/<name>/`, aggregates only. The browser never holds a key (pages 620 and 621).
 - **Counts** (pages, tests, requirements, tasks, hooks, agents) come from `node tools/count-facts.mjs`; the README "Facts" table must equal its output.
 
 ## Non-negotiable rules

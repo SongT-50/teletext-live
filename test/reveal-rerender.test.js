@@ -78,6 +78,8 @@ const LIVE = [
   { page: 500, source: 'iss',        fetch: async () => respond({ latitude: 18.49, longitude: 112.32, altitude: 415.3, velocity: 27598.4, visibility: 'daylight' }) },
   { page: 600, source: 'airquality', fixture: 'airquality.json' },
   { page: 610, source: 'daejeon',    fixture: 'daejeon.json' },
+  { page: 620, source: 'auction',    fixture: 'auction.json' },
+  { page: 621, source: 'auction',    fixture: 'auction.json' },
 ];
 
 async function liveBindings(entry) {

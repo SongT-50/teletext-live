@@ -89,7 +89,8 @@ async function record(source, { fromFixtures }) {
 export async function main(argv) {
   const fromFixtures = argv.includes('--fixtures');
   const named = argv.filter(a => !a.startsWith('--'));
-  const all = (await readdir(join(ROOT, 'sources'))).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
+  // 'auction' reads data/auction/latest.json, a committed file written by CI; a snapshot of it would be invented data (REQ-235).
+  const all = (await readdir(join(ROOT, 'sources'))).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(n => n !== 'auction').sort();
   for (const n of named) if (!all.includes(n)) { console.error(`unknown source "${n}" (have: ${all.join(', ')})`); return 1; }
   const targets = named.length ? named : all;
 

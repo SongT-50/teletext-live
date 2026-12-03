@@ -65,7 +65,7 @@ describe('REQ-183: task boxes match the repo', () => {
 
   test('every task of page-from-api is ticked, and T-121 to T-125 each carry a dated result', () => {
     const boxes = [...tasks.matchAll(/^- \[([ x])\] \*\*T-(\d+)\*\*/gm)];
-    assert.equal(boxes.length, 28);
+    assert.equal(boxes.length, 40);
     assert.deepEqual(boxes.filter(m => m[1] !== 'x').map(m => m[2]), []);
     for (const id of [121, 122, 123, 124, 125]) {
       const block = tasks.split(`**T-${id}**`)[1].split(/\n- \[/)[0];
@@ -374,5 +374,33 @@ describe('REQ-191: data sources and licences', () => {
     }
     assert.ok(hosts.size >= 5, [...hosts].join(','));
     for (const h of hosts) assert.ok(section.includes(h), `README names ${h}`);
+  });
+});
+
+// ---- REQ-241: no user folder in the docs -----------------------------------
+
+describe('REQ-241: docs carry no drive-letter user path', () => {
+  const textFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    const p = join(dir, d.name);
+    if (d.isDirectory()) return textFiles(p);
+    return /\.(md|log|jsonl|json|txt)$/i.test(d.name) ? [p] : [];
+  });
+  const USER_PATH = /[A-Za-z]:[\\/]+(?:Users|Documents and Settings)[\\/]/i;
+
+  test('the scanner finds a user path in both slash styles and ignores relative paths', () => {
+    assert.ok(USER_PATH.test('install C:\\Users\\someone\\x'));
+    assert.ok(USER_PATH.test('install d:/users/someone/x'));
+    assert.ok(!USER_PATH.test('kiro-cli powers install powers/teletext-page-author'));
+  });
+
+  test('no text file under docs/ contains one', () => {
+    const files = textFiles(join(ROOT, 'docs'));
+    assert.ok(files.length > 10, 'the scan covers the docs tree');
+    const hits = files.filter((f) => USER_PATH.test(readFileSync(f, 'utf8')));
+    assert.deepEqual(hits.map((f) => f.slice(ROOT.length + 1)), []);
+  });
+
+  test('the Power entry of LOG.md uses the relative install command', () => {
+    assert.match(read('docs', 'kiro-sessions', 'LOG.md'), /kiro-cli powers install powers\/teletext-page-author/);
   });
 });

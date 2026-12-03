@@ -497,13 +497,13 @@ describe('REQ-173: page 910', () => {
   });
 
   test('every source of the site has a slot; extra sources follow', () => {
-    assert.deepEqual(SOURCE_ORDER, ['weather', 'earthquakes', 'currency', 'iss', 'airquality', 'daejeon']);
+    assert.deepEqual(SOURCE_ORDER, ['weather', 'earthquakes', 'currency', 'iss', 'airquality', 'daejeon', 'auction']);
     const sources = readdirSync(join(ROOT, 'sources')).map(f => f.replace(/\.js$/, '')).sort();
     assert.deepEqual([...SOURCE_ORDER].sort(), sources, 'a new adapter needs a slot in SOURCE_ORDER');
     const b = kioskLogBindings({ ...state, fetches: { zeta: { attempts: 1, failures: 0 } } }, 0);
-    assert.match(b.s2, /\+2 more sources/, 'a seventh and eighth source are announced, not dropped');
+    assert.match(b.s2, /\+3 more sources/, 'a seventh, eighth and ninth source are announced, not dropped');
     const one = kioskLogBindings({ ...state, fetches: { zeta: { attempts: 1, failures: 0 } } }, 0);
-    assert.match(one.s2, /\+2 more/);
+    assert.match(one.s2, /\+3 more/);
   });
 
   test('shortStamp', () => {
@@ -693,7 +693,8 @@ describe('REQ-177: the marker row', () => {
 describe('REQ-175: the bundled snapshot files', () => {
   test('one file per adapter, and no file without an adapter', () => {
     const files = readdirSync(join(ROOT, 'data', 'snapshots')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort();
-    const adapters = readdirSync(join(ROOT, 'sources')).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
+    // 'auction' reads a committed file written by CI (data/auction/latest.json); it has no snapshot on purpose (REQ-235)
+    const adapters = readdirSync(join(ROOT, 'sources')).filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).filter(n => n !== 'auction').sort();
     assert.deepEqual(files, adapters);
     assert.deepEqual(files, [...SNAP_SOURCES].sort());
   });
@@ -842,7 +843,7 @@ describe('REQ-181: steering, README and counts', () => {
     assert.match(r, /## When an API is down: bundled snapshots/);
     assert.match(r, /`x`, twice within 5 s, on page 910 only/);
     assert.match(r, /refresh-snapshots\.mjs/);
-    assert.match(r, /204 in total/);
+    assert.match(r, /218 in total/);
     assert.match(r, /REQ-166 to REQ-228/);
   });
 
@@ -863,9 +864,10 @@ describe('REQ-181: steering, README and counts', () => {
     }
     for (let n = 166; n <= 181; n++) assert.ok(cited.has(n), `REQ-${n} is cited by a task`);
     // new ids come after the highest id in all specs at the time (REQ-165 / T-125)
-    const other = ['teletext-live', 'lost-broadcast', 'page-from-api'].flatMap(d => ids(read('.kiro', 'specs', d, 'requirements.md')));
+    // (page-from-api later gained REQ-229 and up in Rules round 3, so only ids up to 165 are compared)
+    const other = ['teletext-live', 'lost-broadcast', 'page-from-api'].flatMap(d => ids(read('.kiro', 'specs', d, 'requirements.md'))).filter(n => n <= 165);
     assert.equal(Math.max(...other), 165);
-    const otherT = ['teletext-live', 'lost-broadcast', 'page-from-api'].flatMap(d => [...read('.kiro', 'specs', d, 'tasks.md').matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(x => Number(x[1])));
+    const otherT = ['teletext-live', 'lost-broadcast', 'page-from-api'].flatMap(d => [...read('.kiro', 'specs', d, 'tasks.md').matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(x => Number(x[1]))).filter(n => n <= 125);
     assert.equal(Math.max(...otherT), 125);
   });
 
