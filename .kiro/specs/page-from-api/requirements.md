@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 36 requirements** (REQ-102 to REQ-129 and REQ-153 to REQ-160; REQ-130 to REQ-152 belong to `authentic-display`). The other three specs define 100 (44 in `teletext-live`, 33 in `lost-broadcast`, 23 in `authentic-display`), so 136 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 41 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165; REQ-130 to REQ-152 belong to `authentic-display`). The other three specs define 100 (44 in `teletext-live`, 33 in `lost-broadcast`, 23 in `authentic-display`), so 141 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent can see the 40 × 24 screen through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -321,3 +321,39 @@ As a future agent, I want one set of rules in every place that states them.
 - `.kiro/agents/page-maker.json` keeps the ten step names. Its prompt states REQ-153 to REQ-159: up to three endpoints, the adapter fallbacks, the number rule, the helper list, the kiosk append, the two-column index and the refusals.
 - `docs/kiro-sessions/README.md`, `README.md`, `.kiro/steering/structure.md` and `.kiro/steering/tech.md` state the same rules. `README.md` and the older page-from-api requirements carry the real counts (REQ-102 to REQ-129 and REQ-153 to REQ-160: 36 in this spec, 136 in all specs).
 - A test fails when the prompt or the docs drop any of these rules.
+
+## Page 610 - DAEJEON TODAY
+Added 2026-12-03 from two endpoints, one adapter (`sources/daejeon.js`), in the kiosk rotation:
+- https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=Asia%2FSeoul
+- https://air-quality-api.open-meteo.com/v1/air-quality?latitude=36.35&longitude=127.38&current=european_aqi,pm2_5,pm10&timezone=Asia%2FSeoul
+
+**REQ-161** - Today's weather in Daejeon  
+As an office worker, I want the weather in Daejeon on a spare screen, readable from across the room.
+
+- WHEN page 610 is opened, THEN the system SHALL call sources/daejeon.js, which requests both endpoints above concurrently, each with its own 8 second timeout, and show the temperature, the feels-like temperature, a condition word, the humidity and the wind speed now (the temperature in a double-height row).
+- The page SHALL show today's high and low, the highest chance of rain today, and sunrise and sunset as local Daejeon times (the endpoints are requested with `timezone=Asia/Seoul`, so the times need no conversion).
+- WHEN a value is missing, THEN its field SHALL show `--` and the page keeps its layout.
+
+**REQ-162** - Air quality band  
+As an office worker, I want the air quality with a colour and a word, the same bands as page 600.
+
+- WHEN the air-quality endpoint answers, THEN the page SHALL show the European AQI, PM2.5 and PM10 in rows that take the band colour and word of page 600: 0-19 GOOD green, 20-39 FAIR and 40-59 MODERATE yellow, 60-79 POOR, 80-99 V.POOR and 100 and above EXTREME red.
+- WHEN the AQI is missing, THEN the rows SHALL be white with `--` and the word `NO DATA`. The band word is always present, so colour is never the only signal.
+
+**REQ-163** - Temperature chart  
+As an office worker, I want to see the day's temperature curve at a glance.
+
+- The page SHALL draw the 24 hourly temperatures of today as a bar chart of four rows of sextant cells, built with `bitmapToSextants()` from `engine/mosaic.js` (the only helper import the adapter has), one bar per hour, scaled between the lowest and highest hourly value, with the maximum and minimum printed beside it and an hour axis below.
+- WHEN the hourly data is missing, THEN the chart rows SHALL be blank with the text `no hourly data`, and every row stays 40 characters.
+
+**REQ-164** - Each endpoint has its own fallback  
+As an office worker, I want the board to keep working when one service is down.
+
+- WHEN an endpoint fails (network error, HTTP error, or a body without the expected data), THEN the adapter SHALL use its last good copy of that endpoint from `localStorage` (`ttl.ep.daejeon.forecast` or `ttl.ep.daejeon.airquality`, value `{ "t", "data" }`, every access in `try/catch`) and show the status word `CACHED`; if there is none, THEN the fields SHALL show `--` and the status word SHALL be `NO DATA`. A live endpoint shows `LIVE`.
+- WHEN at least one endpoint gave live data, THEN `fetch()` SHALL resolve `{ bindings, fetchTime, sourceUrl, sourceUrls }`. WHEN both failed, THEN it SHALL resolve `{ bindings: {}, fetchTime: null, sourceUrl, error }` so the engine's page cache and its DATA ERROR page apply. `fetch()` never throws.
+
+**REQ-165** - Layout, sources and rotation  
+As a visitor, I want a page that fits the grid, names its sources and takes part in the kiosk rotation.
+
+- The page SHALL be 24 rows of 40 characters, with no sub-pages, no fragment and no concealed text, and the rows SHALL show the host and path of both endpoints with their status words, and `Fetched: {{fetchTime}}`.
+- Page 610 SHALL be listed in the first empty slot of `pages/100.json` as `610 Daejeon today` and appended to the end of its `kiosk` array.

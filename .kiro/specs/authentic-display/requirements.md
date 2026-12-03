@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 23 requirements** (REQ-130 to REQ-152, no gaps). The other three specs define 113 (44 in `teletext-live`, 33 in `lost-broadcast`, 36 in `page-from-api`), so 136 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 23 requirements** (REQ-130 to REQ-152, no gaps). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 141 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 

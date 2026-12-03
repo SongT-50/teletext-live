@@ -1,0 +1,38 @@
+{
+  "page": 610,
+  "title": "DAEJEON TODAY",
+  "source": "daejeon",
+  "refreshSeconds": 600,
+  "fastext": {
+    "red": 100,
+    "green": 200,
+    "yellow": 600,
+    "cyan": 400
+  },
+  "rows": [
+    { "fg": "white",  "bg": "black", "cells": "P610  TELETEXT LIVE  610  01Dec 00:00:00" },
+    { "fg": "cyan",   "bg": "black", "cells": "  DAEJEON TODAY                         " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "yellow", "bg": "black", "doubleHeight": true, "cells": "  NOW {{temp}}  {{cond}}" },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "  Feels like {{feels}} Humidity    {{hum}}" },
+    { "fg": "white",  "bg": "black", "cells": "  Wind       {{wind}} Rain chance {{rain}}" },
+    { "fg": "white",  "bg": "black", "cells": "  High       {{hi}} Low         {{lo}}" },
+    { "fg": "white",  "bg": "black", "cells": "  Sunrise    {{rise}} Sunset      {{set}}" },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "__rows__" },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "white",  "bg": "black", "cells": "                                        " },
+    { "fg": "cyan",   "bg": "black", "cells": "  TEMPERATURE BY HOUR, TODAY            " },
+    { "fg": "green",  "bg": "black", "cells": "{{chart1}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{chart2}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{chart3}}" },
+    { "fg": "green",  "bg": "black", "cells": "{{chart4}}" },
+    { "fg": "white",  "bg": "black", "cells": "{{chart5}}" },
+    { "fg": "green",  "bg": "black", "cells": "  api.open-meteo.com/v1/forecast {{forecastStatus}}" },
+    { "fg": "green",  "bg": "black", "cells": "  air-quality-api.open-meteo.com {{airStatus}}" },
+    { "fg": "green",  "bg": "black", "cells": "  /v1/air-quality                       " },
+    { "fg": "white",  "bg": "black", "cells": "  Fetched: {{fetchTime}}" },
+    { "fg": "black",  "bg": "black", "cells": "                                        " }
+  ]
+}

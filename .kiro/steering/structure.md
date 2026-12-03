@@ -32,6 +32,7 @@ teletext-live/
 │   ├── 400.json            # Currency
 │   ├── 500.json            # ISS
 │   ├── 600.json            # Air quality (Open-Meteo)
+│   ├── 610.json            # Daejeon today: forecast + air quality + mosaic chart (two endpoints)
 │   ├── 777.json            # The Lost Broadcast (view: "lost")
 │   ├── 778.json            # Lost Broadcast reset (view: "lost")
 │   └── 900.json            # Meta / source viewer
@@ -41,6 +42,7 @@ teletext-live/
 │   ├── currency.js         # Frankfurter API adapter
 │   ├── iss.js              # Where The ISS At adapter
 │   └── airquality.js       # Open-Meteo air quality adapter (page 600)
+│   └── daejeon.js          # Open-Meteo forecast + air quality adapter for Daejeon (page 610, two endpoints)
 ├── test/
 │   ├── grid-invariant.js   # Property-based: every rendered page is 40 × 24
 │   ├── renderer.test.js    # Unit: padding, truncation, colour codes

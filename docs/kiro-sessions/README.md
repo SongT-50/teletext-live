@@ -2,7 +2,7 @@
 
 Teletext Live can grow a new page from public, keyless, CORS-enabled JSON APIs: one endpoint, or up to three combined on one page. You name the API or APIs. The `page-maker` agent probes it, writes the adapter, the page, the tests and the docs, and checks the 40 × 24 picture before it stops. This folder explains the run and holds its record.
 
-Spec: `.kiro/specs/page-from-api/` (REQ-102 to REQ-129 and REQ-153 to REQ-160, tasks T-79 to T-94 and T-114 to T-120). The rules of "Rules round 2" (2026-12-03) came from the agent's first refusal, a request for a "DAEJEON TODAY" page (see `LOG.md`).
+Spec: `.kiro/specs/page-from-api/` (REQ-102 to REQ-129 and REQ-153 to REQ-160 and REQ-161 to REQ-165, tasks T-79 to T-94, T-114 to T-120 and T-121 to T-125). The rules of "Rules round 2" (2026-12-03) came from the agent's first refusal, a request for a "DAEJEON TODAY" page (see `LOG.md`).
 
 ## One command
 
@@ -75,4 +75,4 @@ Nothing is committed for you. The Lost Broadcast files must show no change (`git
 
 ## Status
 
-The machinery (server, registration, agent, tests) is built and tested without calling a model. Page 600 was made with it (see `LOG.md`). The first refusal, a Daejeon page that needed two endpoints, a mosaic chart, a kiosk entry, page 610 and a seventh index row, led to the round-2 rules above. No page 610 has been built yet.
+The machinery (server, registration, agent, tests) is built and tested without calling a model. Page 600 was made with it (see `LOG.md`). The first refusal, a Daejeon page that needed two endpoints, a mosaic chart, a kiosk entry, page 610 and a seventh index row, led to the round-2 rules above. Page 610 (DAEJEON TODAY, two endpoints, a mosaic chart and a kiosk entry) was then built with them (see `LOG.md`).

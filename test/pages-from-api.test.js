@@ -30,6 +30,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
  */
 export const API_PAGES = [
   { page: 600, source: 'airquality', fixture: 'airquality.json' },
+  { page: 610, source: 'daejeon', fixture: 'daejeon.json', endpoints: ['/v1/forecast', '/v1/air-quality'] },
 ];
 
 // -- Rules round 2 (REQ-155, REQ-156): page numbers and adapter imports ------
@@ -482,6 +483,192 @@ describe('page 600 air quality adapter', () => {
   });
 });
 
+// -- Page 610 (daejeon): forecast + air quality for one place, two endpoints ----
+
+describe('page 610 daejeon adapter', () => {
+  const load = async () => JSON.parse(await readFile(join(ROOT, 'test', 'fixtures', 'daejeon.json'), 'utf8'));
+  const responses = (fx) => Object.fromEntries(fx.__responses.map(r => [r.match, r.body]));
+  const run = async (fixture, mode = 'ok', failMatch = null, withStorage = true) => {
+    const f = installFetch(fixture, mode, failMatch);
+    const s = withStorage ? installStorage() : null;
+    try {
+      const mod = await import(pathToFileURL(join(ROOT, 'sources', 'daejeon.js')).href);
+      return { res: await mod.fetch(), calls: f.calls, store: s };
+    } finally { f.restore(); s?.restore(); }
+  };
+  const rowsOf = (res) => JSON.parse(res.bindings.__rows__);
+  const withAqi = (fx, aqi) => {
+    const copy = structuredClone(fx);
+    const air = copy.__responses.find(r => r.match === '/v1/air-quality').body;
+    air.current.european_aqi = aqi;
+    return copy;
+  };
+
+  test('both endpoints are requested with a timeout and the page shows both hosts and status words', async () => {
+    const fx = await load();
+    const { res, calls } = await run(fx);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every(c => c.init.signal instanceof AbortSignal));
+    assert.ok(calls.some(c => /^https:\/\/api\.open-meteo\.com\/v1\/forecast\?/.test(c.url) && /timezone=Asia%2FSeoul/.test(c.url)));
+    assert.ok(calls.some(c => /^https:\/\/air-quality-api\.open-meteo\.com\/v1\/air-quality\?/.test(c.url)));
+    assert.equal(res.sourceUrls.length, 2);
+    assert.equal(res.sourceUrls[0], res.sourceUrl);
+    assert.equal(res.bindings.forecastStatus, 'LIVE   ');
+    assert.equal(res.bindings.airStatus, 'LIVE   ');
+    const pageDef = JSON.parse(await readFile(join(ROOT, 'pages', '610.json'), 'utf8'));
+    assert.equal(pageDef.title, 'DAEJEON TODAY');
+    assert.ok(pageDef.rows.some(r => r.cells.includes('api.open-meteo.com/v1/forecast')));
+    assert.ok(pageDef.rows.some(r => r.cells.includes('air-quality-api.open-meteo.com')));
+    assert.ok(pageDef.rows.some(r => r.cells.includes('/v1/air-quality')));
+    assert.equal(pageDef.rows.filter(r => r.doubleHeight).length, 1, 'the second double-height row is the injected AQI row');
+  });
+
+  test('binding values come from the fixture and have the widths of their columns', async () => {
+    const fx = await load();
+    const b = (await run(fx)).res.bindings;
+    const cur = responses(fx)['/v1/forecast'].current;
+    const day = responses(fx)['/v1/forecast'].daily;
+    assert.equal(b.temp.trim(), `${Math.round(cur.temperature_2m)}C`);
+    assert.equal(b.feels.trim(), `${Math.round(cur.apparent_temperature)}C`);
+    assert.equal(b.hum.trim(), `${cur.relative_humidity_2m}%`);
+    assert.equal(b.wind.trim(), `${Math.round(cur.wind_speed_10m)} km/h`);
+    assert.equal(b.cond.trim(), 'Partly cloudy');
+    assert.equal(b.hi.trim(), `${Math.round(day.temperature_2m_max[0])}C`);
+    assert.equal(b.lo.trim(), `${Math.round(day.temperature_2m_min[0])}C`);
+    assert.equal(b.rain.trim(), `${day.precipitation_probability_max[0]}%`);
+    assert.equal(b.rise.trim(), day.sunrise[0].slice(11, 16));
+    assert.equal(b.set.trim(), day.sunset[0].slice(11, 16));
+    const widths = { temp: 4, cond: 28, feels: 8, hum: 6, wind: 8, rain: 6, hi: 8, lo: 6, rise: 8, set: 6, forecastStatus: 7, airStatus: 7 };
+    for (const [k, w] of Object.entries(widths)) assert.equal([...b[k]].length, w, k);
+    for (const k of ['chart1', 'chart2', 'chart3', 'chart4', 'chart5']) assert.equal([...b[k]].length, 40, k);
+  });
+
+  test('air rows use the page 600 bands, colour and word, three rows of 40 characters', async () => {
+    const fx = await load();
+    const cases = [[10, 'green', 'GOOD'], [20, 'yellow', 'FAIR'], [40, 'yellow', 'MODERATE'], [60, 'red', 'POOR'], [80, 'red', 'V.POOR'], [100, 'red', 'EXTREME']];
+    for (const [aqi, fg, word] of cases) {
+      const rows = rowsOf((await run(withAqi(fx, aqi))).res);
+      assert.equal(rows.length, 3);
+      rows.forEach(r => { assert.equal([...r.cells].length, 40); assert.equal(r.fg, fg, `AQI ${aqi}`); });
+      assert.equal(rows[0].doubleHeight, true);
+      assert.ok(rows[0].cells.includes(word), `AQI ${aqi}: ${rows[0].cells}`);
+    }
+    const rows = rowsOf((await run(fx)).res);
+    assert.match(rows[2].cells, /PM2\.5\s+9\.3\s+PM10\s+11\.0\s+ug\/m3/);
+    const dead = rowsOf((await run(withAqi(fx, null))).res);
+    assert.equal(dead[0].fg, 'white');
+    assert.ok(dead[0].cells.includes('NO DATA'));
+  });
+
+  test('the chart is four rows of sextant cells (24 bars) built from the 24 hourly values', async () => {
+    const fx = await load();
+    const b = (await run(fx)).res.bindings;
+    const { sextantPattern } = await import('../engine/mosaic.js');
+    const cells = [b.chart1, b.chart2, b.chart3, b.chart4].map(r => [...r].slice(2, 26));
+    cells.forEach(r => { assert.equal(r.length, 24); assert.ok(r.every(ch => sextantPattern(ch) >= 0)); });
+    const temps = responses(fx)['/v1/forecast'].hourly.temperature_2m;
+    assert.equal(temps.length, 24);
+    // The bar of each hour is its left pixel: count lit pixels per column and compare the ordering of the values.
+    const height = (h) => cells.reduce((n, row) => {
+      const p = sextantPattern(row[h]);
+      return n + [0, 2, 4].filter(bit => (p >> bit) & 1).length;
+    }, 0);
+    const hi = temps.indexOf(Math.max(...temps));
+    const lo = temps.indexOf(Math.min(...temps));
+    assert.equal(height(hi), 12);
+    assert.equal(height(lo), 1);
+    assert.match(b.chart1, /max 14C/);
+    assert.match(b.chart4, /min 3C/);
+    assert.match(b.chart5, /^ {2}00 {4}06 {4}12 {4}18 {3}23 /);
+  });
+
+  test('a flat day draws a mid-height bar for every hour', async () => {
+    const fx = await load();
+    const flat = structuredClone(fx);
+    flat.__responses[0].body.hourly.temperature_2m = Array(24).fill(5);
+    const b = (await run(flat)).res.bindings;
+    assert.match(b.chart1, /max 5C/);
+    assert.match(b.chart4, /min 5C/);
+  });
+
+  test('missing fields show -- and the chart shows no hourly data, widths hold', async () => {
+    const fx = await load();
+    const bare = structuredClone(fx);
+    bare.__responses[0].body = { current: { temperature_2m: null } };
+    const b = (await run(bare)).res.bindings;
+    for (const k of ['feels', 'hum', 'wind', 'rain', 'hi', 'lo', 'rise', 'set', 'cond']) assert.ok(b[k].startsWith('--'), k);
+    assert.equal(b.temp, '  --');
+    assert.match(b.chart2, /no hourly data/);
+    for (const k of ['chart1', 'chart2', 'chart3', 'chart4', 'chart5']) assert.equal([...b[k]].length, 40);
+  });
+
+  test('a dead endpoint keeps the page: CACHED from its last good copy, NO DATA without one', async () => {
+    const fx = await load();
+    const f1 = installFetch(fx, 'ok');
+    const s = installStorage();
+    try {
+      const mod = await import(pathToFileURL(join(ROOT, 'sources', 'daejeon.js')).href);
+      const live = await mod.fetch();
+      assert.equal(live.bindings.airStatus.trim(), 'LIVE');
+      assert.ok(s.map.has('ttl.ep.daejeon.forecast') && s.map.has('ttl.ep.daejeon.airquality'));
+      assert.deepEqual(Object.keys(JSON.parse(s.map.get('ttl.ep.daejeon.airquality'))).sort(), ['data', 't']);
+      f1.restore();
+      const f2 = installFetch(fx, 'ok', '/v1/air-quality');
+      const cached = await mod.fetch();
+      f2.restore();
+      assert.equal(cached.bindings.airStatus.trim(), 'CACHED');
+      assert.equal(cached.bindings.forecastStatus.trim(), 'LIVE');
+      assert.equal(rowsOf(cached)[0].cells, rowsOf(live)[0].cells);
+      s.map.clear();
+      const f3 = installFetch(fx, 'ok', '/v1/forecast');
+      const none = await mod.fetch();
+      f3.restore();
+      assert.equal(none.bindings.forecastStatus.trim(), 'NO DATA');
+      assert.equal(none.bindings.temp, '  --');
+      assert.match(none.bindings.chart2, /no hourly data/);
+      assert.equal(none.bindings.airStatus.trim(), 'LIVE');
+    } finally { s.restore(); }
+  });
+
+  test('works without localStorage', async () => {
+    const fx = await load();
+    const { res } = await run(fx, 'ok', null, false);
+    assert.equal(res.error, undefined);
+    assert.equal(res.bindings.forecastStatus.trim(), 'LIVE');
+  });
+
+  for (const [mode, label] of [['reject', 'network failure'], ['http500', 'HTTP 500']]) {
+    test(`error path: ${label} on both endpoints gives an error line and no bindings`, async () => {
+      const { res } = await run({}, mode);
+      assert.equal(res.fetchTime, null);
+      assert.deepEqual(res.bindings, {});
+      assert.equal(typeof res.error, 'string');
+      assert.ok(res.error.length > 0 && !res.error.includes('\n'));
+      assert.match(res.sourceUrl, /^https:\/\/api\.open-meteo\.com\/v1\/forecast/);
+    });
+  }
+
+  test('error path: bodies without current data count as failed endpoints', async () => {
+    const { res } = await run({ error: true, reason: 'bad' });
+    assert.equal(typeof res.error, 'string');
+    assert.deepEqual(res.bindings, {});
+  });
+
+  test('fetchTime format and the page is 40 x 24 with bindings resolved', async () => {
+    const fx = await load();
+    const { res } = await run(fx);
+    assert.match(res.fetchTime, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    const pageDef = JSON.parse(await readFile(join(ROOT, 'pages', '610.json'), 'utf8'));
+    const { __rows__, ...plain } = res.bindings;
+    const resolved = resolveBindings(pageDef, { ...plain, fetchTime: res.fetchTime });
+    assert.equal(resolved.rows.length, 24);
+    resolved.rows.forEach(r => assert.equal(r.cells.length, 40));
+    assert.equal(pageDef.fragment, undefined);
+    assert.ok(!JSON.stringify(pageDef).includes('conceal'));
+    assert.equal(pageDef.subPages, undefined);
+  });
+});
+
 // -- Rules round 2 (2026-12-03): multi-endpoint pages, adapter imports, page numbers --
 
 describe('REQ-156: adapters import only the allowed helper modules', () => {
@@ -764,7 +951,7 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
 
   test('six more pages fit and the page stays 40 x 24, with colours from the palette', async () => {
     const pages = await loadPages();
-    const more = withEntries(pages, [[610, 'Daejeon today'], [620, 'Test page A'], [630, 'Test page B'], [640, 'Test page C'], [700, 'Test page D'], [710, 'Test page E']]);
+    const more = withEntries(pages, [[620, 'Test page Z'], [630, 'Test page A'], [640, 'Test page B'], [650, 'Test page C'], [700, 'Test page D'], [710, 'Test page E']]);
     assert.deepEqual(validateIndex(more), []);
     const def = more.get(100);
     assert.equal(def.rows.length, 24);
@@ -778,7 +965,7 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
   test('sixteen entries fill the list; a seventeenth page is reported as unlisted', async () => {
     const pages = await loadPages();
     const used = entries(pages.get(100)).filter(s => s.trim()).length;
-    const extra = Array.from({ length: 16 - used }, (_, i) => [610 + i * 10, `Page ${610 + i * 10}`]);
+    const extra = Array.from({ length: 16 - used }, (_, i) => [620 + i * 10, `Page ${620 + i * 10}`]);
     const full = withEntries(pages, extra);
     assert.deepEqual(validateIndex(full), []);
     assert.equal(entries(full.get(100)).filter(s => !s.trim()).length, 0);
@@ -824,10 +1011,10 @@ describe('REQ-158/159: index capacity and the P777 line', () => {
     const pages = await loadPages();
     const kiosk = pages.get(100).kiosk;
     assert.ok(Array.isArray(kiosk) && kiosk.length >= 6);
-    const grown = new Map([...pages, [610, { page: 610 }], [100, { ...pages.get(100), kiosk: [...kiosk, 610] }]]);
+    const grown = new Map([...pages, [620, { page: 620 }], [100, { ...pages.get(100), kiosk: [...kiosk, 620] }]]);
     assert.deepEqual(validateKiosk(grown), []);
-    const missing = new Map([...pages, [100, { ...pages.get(100), kiosk: [...kiosk, 610] }]]);
-    assert.match(validateKiosk(missing).join('\n'), /610 has no page file/);
+    const missing = new Map([...pages, [100, { ...pages.get(100), kiosk: [...kiosk, 620] }]]);
+    assert.match(validateKiosk(missing).join('\n'), /620 has no page file/);
   });
 });
 
@@ -840,13 +1027,13 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     const reqIds = ids(req);
     assert.equal(new Set(reqIds).size, reqIds.length, 'no duplicate REQ ids');
     assert.match(req.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${reqIds.length} requirements`));
-    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(8)].map((_, i) => 153 + i));
+    const expected = [...Array(28)].map((_, i) => 102 + i).concat([...Array(13)].map((_, i) => 153 + i));
     assert.deepEqual(reqIds, expected);
     const tasks = (await read('.kiro', 'specs', 'page-from-api', 'tasks.md')).replace(/```[\s\S]*?```/g, '');
     const tIds = [...tasks.matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(m => Number(m[1]));
     assert.equal(new Set(tIds).size, tIds.length);
     assert.match(tasks.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${tIds.length} tasks`));
-    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 120]);
+    assert.deepEqual([tIds[0], tIds.at(-1)], [79, 125]);
   });
 
   test('requirement totals across all specs equal the sum of the requirement ids defined', async () => {
@@ -854,7 +1041,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 136);
+    assert.equal(total, 141);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));

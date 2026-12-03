@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/lost-broadcast/tasks.md` (last used: T-78). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 23 tasks** (T-79 to T-94 and T-114 to T-120; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
+**Count: this file defines 28 tasks** (T-79 to T-94, T-114 to T-120 and T-121 to T-125; T-95 to T-113 belong to `authentic-display`). The `page-maker` agent appends its own tasks per page below the machinery tasks, using the next free T number.
 
 ---
 
@@ -78,3 +78,12 @@ Spec first: the requirements REQ-153 to REQ-160 are written before any code. Tes
 - [x] **T-119** Append the refusal entry to `docs/kiro-sessions/LOG.md` (date, request, five conflicts, what changed). _(REQ-153)_
 - [x] **T-120** Run the validator and the full test command; record the result below. _(REQ-153 to REQ-160)_
   Result 2026-12-03: `node tools/validate-pages.mjs`: all 10 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 274 tests, 274 pass, 0 fail.
+
+## Page 610 - DAEJEON TODAY
+Added 2026-12-03 from https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=Asia%2FSeoul and https://air-quality-api.open-meteo.com/v1/air-quality?latitude=36.35&longitude=127.38&current=european_aqi,pm2_5,pm10&timezone=Asia%2FSeoul
+
+- [ ] **T-121** Probe both endpoints (HTTP 200, `Access-Control-Allow-Origin: *`, 1.7 kB and 0.4 kB, no key) and write `sources/daejeon.js`: concurrent requests, per-endpoint localStorage copy, LIVE/CACHED/NO DATA status, mosaic chart through `engine/mosaic.js`. _(REQ-161, REQ-162, REQ-163, REQ-164)_
+- [ ] **T-122** Write `pages/610.json` (double-height now row, `__rows__` slot for the band-coloured air rows, chart rows, both source rows with status words, Fetched row) and check it with `render_page`, also with a dead endpoint. _(REQ-161, REQ-162, REQ-163, REQ-165)_
+- [ ] **T-123** Save `test/fixtures/daejeon.json`, register page 610 with both endpoints in `API_PAGES` and add adapter tests (bands, chart, widths, fallbacks, error paths). _(REQ-162, REQ-163, REQ-164)_
+- [ ] **T-124** Add page 610 to `pages/100.json` (first empty slot and kiosk array), the README page table and `.kiro/steering/structure.md`; update the counts. _(REQ-165)_
+- [ ] **T-125** Run the validator and the full test command. _(REQ-161 to REQ-165)_

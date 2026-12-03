@@ -2,7 +2,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 36 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129 and REQ-153 to REQ-160) and 23 in `.kiro/specs/authentic-display`: 136 in total. The REQ numbering has gaps, so the highest number (REQ-160) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 23 in `.kiro/specs/authentic-display`: 141 in total. The REQ numbering has gaps, so the highest number (REQ-165) is not the count.
 
 ## Running locally
 
@@ -76,6 +76,7 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | 400 | Currency rates vs USD & EUR | [Frankfurter / ECB](https://www.frankfurter.dev/) |
 | 500 | ISS current position on an 80 × 36 pixel mosaic world map | [Where The ISS At](https://wheretheiss.at/) |
 | 600 | Air quality in 10 cities (European AQI, PM2.5, PM10) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
+| 610 | Daejeon today: weather now, high/low, rain chance, sunrise/sunset, air quality band and a 24-hour temperature mosaic chart | [Open-Meteo Forecast](https://open-meteo.com/en/docs) + [Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 900 | Meta — JSON source of last page | Engine |
 | 777 | The Lost Broadcast — a dead channel. Find the four fragments with REVEAL to bring it back | All four sources, once restored |
 | 778 | Reset signal — clears Lost Broadcast progress so you can replay it | Static |

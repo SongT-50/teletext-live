@@ -13,3 +13,9 @@ One entry per `page-maker` run, five lines each, newest last. The hook record is
 - API: none probed (refused before step 1; the request named a local forecast and a local air-quality endpoint)
 - Files: .kiro/specs/page-from-api/requirements.md, .kiro/specs/page-from-api/design.md, .kiro/specs/page-from-api/tasks.md, .kiro/specs/authentic-display/requirements.md, .kiro/agents/page-maker.json, pages/100.json, tools/validate-pages.mjs, test/pages-from-api.test.js, test/mcp.test.js, test/authentic-display.test.js, docs/kiro-sessions/README.md, docs/kiro-sessions/LOG.md, README.md, .kiro/steering/structure.md, .kiro/steering/tech.md
 - Tests: validator OK; node --test: 274 tests, 274 pass, 0 fail
+
+- Date: 2026-12-03
+- Prompt: Add page 610 DAEJEON TODAY for one office in Daejeon: weather now, high/low, rain chance, sunrise/sunset, AQI band for PM2.5/PM10 and a 24-hour mosaic temperature chart, added to the index and the kiosk rotation
+- API: https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=Asia%2FSeoul https://air-quality-api.open-meteo.com/v1/air-quality?latitude=36.35&longitude=127.38&current=european_aqi,pm2_5,pm10&timezone=Asia%2FSeoul
+- Files: sources/daejeon.js, pages/610.json, pages/100.json, test/fixtures/daejeon.json, test/pages-from-api.test.js, test/authentic-display.test.js, README.md, docs/kiro-sessions/README.md, .kiro/steering/structure.md, .kiro/specs/page-from-api/requirements.md, .kiro/specs/page-from-api/tasks.md, .kiro/specs/authentic-display/requirements.md, docs/kiro-sessions/LOG.md
+- Tests: validator OK; node --test: 287 tests, 287 pass, 0 fail

@@ -3,7 +3,7 @@
   "title": "INDEX",
   "lostLine": 16,
   "listRows": [8, 15],
-  "kiosk": [100, 200, 300, 400, 500, 600],
+  "kiosk": [100, 200, 300, 400, 500, 600, 610],
   "fastext": {
     "red":    null,
     "green":  101,
@@ -23,7 +23,7 @@
     { "fg": "cyan", "bg": "black", "cells": " 200 World weather   300 Earthquakes    " },
     { "fg": "green", "bg": "black", "cells": " 400 Currency        500 ISS & map      " },
     { "fg": "cyan", "bg": "black", "cells": " 600 Air quality     900 Meta / source  " },
-    { "fg": "green", "bg": "black", "cells": "                                        " },
+    { "fg": "green", "bg": "black", "cells": " 610 Daejeon today                      " },
     { "fg": "cyan", "bg": "black", "cells": "                                        " },
     { "fg": "green", "bg": "black", "cells": "                                        " },
     { "fg": "cyan", "bg": "black", "cells": "                                        " },
