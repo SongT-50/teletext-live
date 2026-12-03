@@ -106,3 +106,120 @@ README line 3, `product.md` line 3 and a code comment in `clock.js` name two bro
 - No browser is driven by the tests. CSS and scaler are checked by Node tests on text and pure functions, and once visually with a headless browser screenshot.
 - The 4:3 scale stretches pixels by 1.33 horizontally. This is how a tube shows the grid, and the cell ratio of 0.8 is tested.
 - `ResizeObserver` and `color-mix` need evergreen browsers. Older ones lose the glow, not the page.
+
+---
+
+# Round 2 (2026-12-03): the first real screen
+
+Covers REQ-166 to REQ-181.
+
+## Verified starting point
+
+| Finding | What the code showed |
+|---|---|
+| F5 is HOLD | `navigator.js` `onKeyDown`: `case 'F5'` and `case 'F6'` call `e.preventDefault()`. Confirmed. Ctrl, Alt and Meta already return before the switch, so Ctrl+R was never captured. |
+| No run log | `main.js` has no counters. `navigateTo()` is the only place that sees every page turn; `resolveAndRender()`, `issQuickRefresh()` and the Lost Broadcast `loadSources` closure are the three callers of an adapter `fetch()`. |
+| Empty-handed judge | `resolveAndRender()` falls to `buildErrorPage()` when the result has an error and `readCache()` is null. No other fallback exists. |
+| Timers | `cancelAll()` runs first in `navigateTo()`, so the heartbeat and the page 910 refresh must be re-armed, the way `kiosk.arm()` already is. |
+| Generator | `test/grid-invariant.js` makes random pages from a fixed generator. It does not take a seed from outside and does not print one. |
+
+## Keys
+
+`onKeyDown` loses the two `case` labels `'F5'` and `'F6'`. Nothing else changes: the early `return` for Ctrl, Alt and Meta stays, so the rule "the browser's own shortcuts are never taken" is one line. The tests call `onKeyDown` through a fake `window` (it is not exported today, so the test drives `initNavigator()` with a stub `window` and `document` and dispatches the stored listener).
+
+## Kiosk log core (`engine/kiosk-log.js`)
+
+```
+createKioskLog({ storage, now, key = 'ttl.kiosklog.v1', beatMs = 5000 })
+  start()                  -> state   (new run, or continue + reloads++)
+  beat(visible)            -> adds (now - lastBeat) to visibleMs if lastVisible and gap <= 3 * beatMs
+  turn(page)               -> turns++ when page != lastPage (lastPage is in memory, per document)
+  fetchResult(src, ok, why)
+  paused()                 -> pauses++
+  addResource(entry, ownOrigin)
+  read()                   -> state or null (re-reads storage)
+  reset()                  -> removes the key, starts a new run
+```
+
+Every mutator loads the state, changes it and saves it, so two tabs of the same origin add up instead of overwriting each other's counts (the last writer wins only inside one tick). `lastBeat`, `lastVisible` and `lastPage` are in memory only: a reload loses at most one beat, and nothing in storage can make the next run count a gap.
+
+Formatters `formatDuration(ms)` (below a minute `45s`, below an hour `12m 05s`, below 48 hours `47h 12m`, then `2d 03h`) and `formatBytes(n)` (`812 B`, `18.4 kB`, `2.31 MB`) are pure and live in the same module.
+
+Resource classes by file extension then origin, in the order font, script, api (other origin), page. The withheld-size rule is `foreign && transferSize === 0 && encodedBodySize === 0 && decodedBodySize === 0`. A cross-origin cache hit with `Timing-Allow-Origin` has a non-zero body size, so it is counted as 0 transferred bytes and not as unmeasured.
+
+## Runtime and page 910 (`engine/kiosk-log-view.js`)
+
+```
+createKioskLogRuntime({ log, doc, registerTimer, releaseTimer, setTimer, clearTimer,
+                        observe, perf, ownOrigin, beatMs })
+  start()    log.start(); count the navigation entry; observe resource entries;
+             listen to visibilitychange; arm()
+  arm()      one heartbeat timer through registerTimer (replaces any pending one)
+  stop()
+kioskLogBindings(state, nowMs)  -> { key: string }   for pages/910.json
+```
+
+`observe(cb)` wraps `new PerformanceObserver(...).observe({ type: 'resource', buffered: true })`; the test passes a function that calls `cb` itself. `ownOrigin` is `location.origin`. The runtime holds no global, so Node tests cover it with a fake document and manual timers.
+
+`pages/910.json` layout (rows 1 and the double-height rows each take two grid rows):
+
+| Rows | Content |
+|---|---|
+| 0 | header |
+| 1-2 | `KIOSK LOG` (double height, cyan) |
+| 3 | `Run since 03Dec 09:14` (yellow) |
+| 4-5, 6-7, 8-9, 10-11 | double height: `SHOWN 2d 03h`, `TURNS 8412`, `FETCH 1203 FAIL 7`, `DATA 18.4 MB` (green) |
+| 12 | `Unmeasured requests 37` (yellow) |
+| 13 | `Reloads 3   Pauses by key/tap 12` |
+| 14-15 | last failure time and source; reason |
+| 16-18 | per-source `attempts/failures`, two sources per row |
+| 19-21 | what is measured and what is not (static text) |
+| 22 | reset key line, replaced by the confirmation prompt after the first `x` |
+| 23 | Fastext bar (red 100) |
+
+Every dynamic value has a fixed width in the bindings, so a long number cannot push a row past 40 cells; the renderer truncates in any case.
+
+`main.js` draws the page with `renderKioskLogPage()` (a sibling of `renderMetaPage()`): it reads the log, resolves bindings, paints, and registers a 5 s timer that draws again. A `keydown` listener handles `x` only when the current page is 910: the first press sets a 5 s `confirmUntil` and redraws the prompt, the second clears the log.
+
+## Wiring in `main.js`
+
+- `fetchSource(name)`: `import('../sources/<name>.js')`, call `fetch()`, call `log.fetchResult(name, !result.error, result.error)`; on an exception record the message and rethrow. Used by `resolveAndRender()`, `issQuickRefresh()` and the bulletin loader.
+- `navigateTo()`: after `cancelAllTimers()` and `_kiosk.arm()` it calls `_logRuntime.arm()` and `log.turn(pageNum)`.
+- `initKiosk()`: creates the runtime, calls `start()`, passes `onPause: () => log.paused()` to `createKiosk()`.
+- `normaliseKioskPages()` also drops 910 (`NOT_ROTATED`), the validator rejects it, and the test pins both.
+
+## Snapshots
+
+```
+resolveSource({ source, fetchLive, readCache, writeCache, loadSnapshot })
+  live ok       -> writeCache; { origin: 'live',     result }
+  live failed   -> cache hit: { origin: 'cache',    result: {...payload, fetchTime: timestamp, _cached: true} }
+                -> snapshot:  { origin: 'snapshot', result: {...snap.result, fetchTime: snap.recordedAt, _snapshot: true} }
+                -> none:      { origin: 'none',     error }
+```
+
+`parseSnapshot(json, source)` returns the snapshot object or null (wrong source, no `result.bindings`, an `error`, no ISO `recordedAt`). `snapshotMarkerCells(recordedAt)` returns the 40 cells of the marker row. `loadSnapshot(name)` in `main.js` is `fetch('data/snapshots/<name>.json')` with `parseSnapshot`; `name` must match `[a-z0-9]+`.
+
+`resolveAndRender()` keeps its early cached draw (the page is not empty while the network answers). After the live attempt it calls `resolveSource()` with a `readCache` that is the one already used. `main.js` keeps `_snapshotMark` (the `recordedAt` string or null). `paint()` writes the marker row over row 23 of every painted page while it is set; `navigateTo()` clears it; a live or cached render clears it before painting. Order matters in one spot: the cached early draw happens before the live attempt, so a stale mark from the previous navigation is already cleared by `navigateTo()`.
+
+Why row 23: rows 1 to 22 differ per page (double-height titles, sub-page data, map rows), so no single one of them is always free, and a page-specific row would need a new field in every page file. Row 23 is the Fastext bar, present on every page, and the on-screen colour keys and F1 to F4 do not read the bar, so navigation is unaffected. The cost is that the bar's labels are hidden while a snapshot shows.
+
+Why the date is `DDMon`: `SNAPSHOT ` (9) + date + ` - LIVE SOURCE UNAVAILABLE` (26) is 40 with a five-character date. A full ISO date does not fit; the `Fetched:` line carries the full snapshot time.
+
+Snapshot basis. `airquality` and `daejeon` have recorded fixtures, so they are produced by running the real adapter on the fixture (`--fixtures`), with `recordedAt` taken from `current.time` and `utc_offset_seconds` in the sample (`2026-12-03T00:00` GMT, and `2026-12-03T12:00` at +09:00, which is `03:00Z`). The other four have no fixture and are recorded live. The marker therefore never claims a date later than the data's own.
+
+## Property tests
+
+`test/properties.test.js` has `mulberry32(seed)` and helpers `int`, `pick`, `chance`. Pages are drawn with random content from a pool that includes non-BMP characters (sextants, an emoji), over-long strings (up to 120 characters) and `{{key}}` placeholders, some bound and some not. A fake DOM (a few lines: `document.createElement` returning objects with `dataset`, `children`, `appendChild`) captures the rendered tree; the test asserts 24 `tt-row` children of 40 `tt-cell` children each and palette membership of `dataset.fg` and `dataset.bg`. The seed is `PROPS_SEED` or `Date.now() % 2**31`; each failing assertion message starts with `seed=<n>`, and the seed is also printed once at the start so a pass run records it.
+
+## Skill
+
+Agent Skills are a folder with `SKILL.md`: YAML frontmatter with `name` and `description`, then Markdown instructions. This repo places it at `.kiro/skills/add-teletext-page/SKILL.md` (workspace scope). The facts it carries are copied from `tech.md`, `structure.md` and `.kiro/specs/page-from-api/`; the body links to those files for anything longer than a rule.
+
+## Risks
+
+- The log's byte counts depend on what the browser exposes. Cross-origin API entries without `Timing-Allow-Origin` show as unmeasured. The log says so on screen; the real share is learnt from the first run.
+- `visibleMs` is a count of 5 s beats, accurate to about one beat per sleep or reload. A browser that throttles timers in a background tab does not matter, since background time is not counted.
+- Two tabs on the same origin both run a heartbeat and would both add visible time. The kiosk is one tab; the page says "kiosk tab" and the README states one tab per profile.
+- A snapshot is only as new as its last recording. The `Fetched:` line and the marker show its date, so an old one is visibly old.
+- The Agent Skills frontmatter fields were written from the format's published rules. No Kiro build was available in this session to load the skill, so loading it is checked by the person who opens the next session.

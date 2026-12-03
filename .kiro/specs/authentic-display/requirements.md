@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 23 requirements** (REQ-130 to REQ-152, no gaps). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 141 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 39 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-181; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 157 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -197,3 +197,163 @@ As a maintainer, I want the rules to match the repo.
 - `tech.md` states that a self-hosted font file is allowed (the site loads no third-party font), and gives the font, version and licence.
 - `structure.md` lists `fonts/`, `engine/mosaic.js`, `engine/display.js`, `engine/seek.js`, `engine/kiosk.js` and the new test file.
 - The README requirement count and the page table are updated.
+
+---
+
+# Round 2 (2026-12-03): the first real screen
+
+The board now runs in kiosk mode on one office monitor in Daejeon. The first hour produced two findings, and the owner added two more requests for the judging period and for test depth. IDs continue after the highest id in all specs (REQ-165, in `page-from-api`): this section defines REQ-166 to REQ-181 (16 requirements, no gaps).
+
+Findings, each checked in the code before this section was written:
+
+- `engine/navigator.js` maps `F5` to HOLD and calls `preventDefault()`, so a person at the screen who pressed F5 to reload got HOLD instead. `F6` is mapped to REVEAL the same way. Keys with Ctrl, Alt or Meta already return early, so Ctrl+R already reaches the browser; a test now pins it.
+- There is no record of how a kiosk run behaves over days. `engine/main.js` keeps no counters, and nothing measures visible time, fetch failures or bytes.
+- When a live source fails and `localStorage` holds no copy (a first visit, a cleared profile, a judge's browser), `resolveAndRender()` shows the DATA ERROR page. A judge who opens the site while an API is down sees no data at all.
+- The 40 x 24 invariant is tested with a generator in `test/grid-invariant.js`. There is no seeded generator that varies the page definition itself (cell arrays against strings, bindings, concealed cells) and prints a seed to reproduce a failure.
+
+All steering rules still apply: no backend, no build step, no runtime dependency, every page exactly 40 x 24, eight-colour palette. This section does not change any Lost Broadcast digit, fragment or code (`engine/lost.js` is not edited).
+
+## Keys
+
+**REQ-166** - Browser keys belong to the browser  
+As a person at a kiosk screen, I want F5 and Ctrl+R to reload the page so that I can recover the board the way I do any web page.
+
+- `engine/navigator.js` does not handle `F5` or `F6` and never calls `preventDefault()` for them. Both reach the browser.
+- HOLD toggles on `h` or `H` and on the on-screen HOLD button only. REVEAL toggles on `r` or `R` and on the on-screen REVEAL button only.
+- A key event with Ctrl, Alt or Meta set is ignored by the navigator, so Ctrl+R, Ctrl+Shift+R and Cmd+R reach the browser.
+- `F1` to `F4` (Fastext) and the digits are unchanged.
+
+**REQ-167** - Help text names the keys that work  
+As a visitor, I want every help line to match the keys.
+
+- Page 101 reads "HOLD (key: h)" and "REVEAL (key: r)". The hint on page 777 (`engine/lost-view.js`, a text line, no code or fragment) reads "press REVEAL (r)". The header comment of `engine/navigator.js` and the README key table list only `h` and `r`.
+- No page, README text or engine file names `F5` or `F6` as a key of this product. A test scans for it. The spec and task records of earlier rounds are history and are not edited.
+- Page 100 keeps "h=HOLD  r=REVEAL  F1-F4=Fastext".
+
+## Kiosk run log
+
+**REQ-168** - Log core  
+As the owner of an unattended display, I want counters I can quote, so that a trial is reported with measured numbers.
+
+- `engine/kiosk-log.js` is pure: no imports, no DOM, no global timer. The clock (`now`) and the storage (`getItem`, `setItem`, `removeItem`) are injected.
+- The whole log is one JSON object under the one `localStorage` key `ttl.kiosklog.v1`. It holds: `startedAt` (ISO time of the first start of this run), `visibleMs`, `turns`, `fetches` (per source: `attempts`, `failures`), `lastFailure` (`at`, `source`, `reason`), `bytes` (`page`, `script`, `font`, `api`), `unmeasured`, `reloads`, `pauses`, `gapsIgnored`.
+- IF storage is missing, throws, holds invalid JSON or holds an object of another shape, THEN the log starts empty and the engine keeps running. A storage write that throws is ignored.
+- WHEN `start()` finds no stored log, THEN it creates one with `startedAt` set to now. WHEN it finds a stored log, THEN the run continues, `startedAt` is kept and `reloads` goes up by 1.
+- Every counter only goes up, except through `reset()`.
+
+**REQ-169** - Visible running time  
+As the owner, I want the time the board was really on screen, not the time since it was started.
+
+- A heartbeat calls `beat(visible)` about every 5 s, and the Page Visibility API calls it at once on `visibilitychange`.
+- `beat(visible)` adds the time since the previous beat to `visibleMs` only when the previous beat saw the tab visible and the gap is at most 15 s (three heartbeats). A longer gap means the machine slept, the lid was closed or the tab was frozen, so the gap is not counted and `gapsIgnored` goes up by 1.
+- A hidden tab adds nothing. The first beat after `start()` adds nothing.
+
+**REQ-170** - Counters  
+As the owner, I want the counts a trial report needs.
+
+- `turn(page)` counts a page turn when `page` differs from the previous page seen in this document. The first page of a document is not a turn.
+- `fetchResult(source, ok, reason)` adds 1 to `attempts` of that source, and, when `ok` is false, 1 to `failures`, and sets `lastFailure` to the time, the source and the reason cut to 60 characters. One attempt is one call of the adapter's `fetch()`; an adapter that has several endpoints is one attempt.
+- `paused()` counts every call. The kiosk calls it through `onPause`, which `createKiosk()` invokes only when a key or tap starts a pause, so a further key or tap during a pause does not count again.
+
+**REQ-171** - Bytes transferred, and the requests that cannot be measured  
+As the owner, I want the data volume counted honestly.
+
+- `addResource(entry, ownOrigin)` takes a `PerformanceResourceTiming`-shaped object (`name`, `initiatorType`, `transferSize`, `encodedBodySize`, `decodedBodySize`) and a navigation entry (`entryType: 'navigation'`) the same way.
+- Class `font` for `.woff2`, `.woff`, `.otf` and `.ttf`; class `script` for `.js` and `.mjs`; class `api` for any request to another origin; class `page` for everything else (the document, the CSS, `pages/NNN.json`, the snapshot files).
+- WHEN the entry is from another origin and `transferSize`, `encodedBodySize` and `decodedBodySize` are all 0, THEN the browser withheld the sizes (no `Timing-Allow-Origin` header). The entry adds nothing to the bytes and `unmeasured` goes up by 1. A same-origin entry with `transferSize` 0 is a cache hit and adds 0 bytes.
+- The log never shows an unmeasured request as 0 bytes.
+
+**REQ-172** - Runtime wiring  
+As a maintainer, I want the browser glue kept apart from the logic.
+
+- `engine/kiosk-log-view.js` holds the runtime and the page 910 bindings. It reads no global: the document, the performance observer and the timer functions are injected.
+- The log runs only when the URL has `kiosk=1`. Outside kiosk mode `main.js` creates the log only to read or reset it.
+- The heartbeat timer is registered through `engine/timers.js`. `navigateTo()` calls `cancelAll()`, so the runtime re-arms the heartbeat next to the kiosk re-arm.
+- A `PerformanceObserver` for `resource` entries with `buffered: true` feeds `addResource()`, so the 250-entry resource timing buffer filling up on a long run loses nothing. The document's own navigation entry is added once per load.
+- `main.js` makes one `fetchSource(name)` function that calls the adapter and records the result with `fetchResult()`. The page loader, the ISS quick refresh and the Lost Broadcast bulletin loader all use it. The result, and any exception, reach the caller unchanged.
+- `createKiosk()` takes an optional `onPause` callback, called when a key or tap starts a pause (not when it extends one).
+
+## Page 910
+
+**REQ-173** - Kiosk log page  
+As a person in the room, I want to read the numbers from a few metres away.
+
+- `pages/910.json` has title `KIOSK LOG`, `"view": "kiosklog"`, red Fastext to 100, exactly 24 rows of 40 cells, and no `source`. The engine draws it with `{{bindings}}` from `engine/kiosk-log-view.js`, the way it draws 900.
+- The figures use double-height rows (run length shown, turns, fetches and failures, data transferred); every double-height row is followed by a blank row. Colours are green, yellow and white on black.
+- The page shows: first start, visible running time, page turns, fetch attempts and failures in total and per source, last failure time and reason, bytes by class, unmeasured requests, reloads, rotation pauses.
+- One static line states what is measured and what is not: measured are the time the tab was visible and running (a 5 s heartbeat; sleep is not counted), page turns, adapter fetches, bytes the browser reports and rotation pauses; not measured are requests with withheld sizes (counted separately), traffic the browser does not report to the page, power use and anything while the page was not loaded.
+- The page re-reads the log every 5 s through a timer from `engine/timers.js`.
+- IF no log exists, THEN the page says so in words and shows no zeros as data.
+- Page 910 is listed on page 100 (first empty slot of `listRows`). It is not in the `kiosk` array: `normaliseKioskPages()` drops it and the validator fails if `kiosk` lists it.
+
+**REQ-174** - Reset  
+As the owner, I want to start a new trial from zero.
+
+- The page prints the reset key: `x`, pressed twice within 5 s. The first press shows "PRESS x AGAIN TO RESET LOG" on the page; the second clears the log and starts a new run with `startedAt` set to now.
+- The `x` key does nothing on any other page.
+- The reset removes only the key `ttl.kiosklog.v1`. It never touches the page caches, the Lost Broadcast progress or the stored CRT choice.
+- Page 101, the README and page 910 itself state the key.
+
+## Judging-period resilience
+
+**REQ-175** - Bundled snapshots  
+As a judge opening the site weeks from now, I want to see data even when an API is down.
+
+- `data/snapshots/<source>.json` exists for each of the six adapters: `weather`, `earthquakes`, `currency`, `iss`, `airquality`, `daejeon`.
+- A file is `{ "source", "recordedAt", "basis", "result" }`. `result` is the adapter's return value (`bindings`, `fetchTime`, `sourceUrl`, and `sourceUrls` where the adapter has them) and has no `error`. `recordedAt` is an ISO UTC time with seconds and `Z`. `basis` is `live` (recorded with the real adapter) or `fixture` (the adapter ran on a recorded sample from `test/fixtures/`).
+- `result.fetchTime` equals `recordedAt`. For a `fixture` snapshot `recordedAt` is the observation time stored inside the sample (`current.time` with the sample's UTC offset), never the day the file was made.
+- The files contain no key, token or personal data and are small: under 30 kB each (the ISS file carries the 12 map rows as cell objects and is the largest).
+
+**REQ-176** - Order of fallbacks  
+As a visitor, I want the freshest honest data first.
+
+- The engine takes, in this order: the live result, the page cache (`tt_cache_<source>`), the bundled snapshot, then the DATA ERROR page.
+- A snapshot is never written to the page cache and never shown when a live result or a cached copy exists.
+- IF the snapshot file is missing or invalid, THEN the DATA ERROR page appears as before.
+- The Lost Broadcast fragment stays collectable on a snapshot page, as it is on the DATA ERROR page.
+- `engine/snapshot.js` holds the rule as one function with injected `fetchLive`, `readCache`, `writeCache` and `loadSnapshot`, so Node tests cover all three orders. It has no DOM access.
+
+**REQ-177** - A snapshot is never passed off as live  
+As a visitor, I want to know at a glance that the data is old.
+
+- A snapshot page shows `SNAPSHOT <DDMon> - LIVE SOURCE UNAVAILABLE` (for example `SNAPSHOT 03Dec - LIVE SOURCE UNAVAILABLE`, exactly 40 characters), black on yellow, on row 23, where the Fastext bar normally is. The on-screen colour keys and F1 to F4 still work.
+- The page's `Fetched:` line shows the snapshot's `recordedAt`, not the time of the visit.
+- Any later live or cached render of the page removes the row. The ISS page retries its live source every 5 s and drops the row on its first success. Pages with `refreshSeconds` retry at that interval.
+- The row is part of the 24 x 40 grid and uses two palette colours.
+
+**REQ-178** - Re-recording tool  
+As a maintainer, I want one command that refreshes the snapshots.
+
+- `tools/refresh-snapshots.mjs` (Node built-ins and `sources/*.js` only) runs each real adapter, or the named ones, and writes `data/snapshots/<source>.json` only when the adapter returns no `error`. An adapter that fails leaves its old file in place and the tool exits with 1.
+- `--fixtures` runs the adapters on `test/fixtures/<source>.json` through a stubbed `fetch` and sets `recordedAt` from the observation time inside the sample. IF the sample has none, THEN the tool refuses to write it.
+- Files are written with a two-space indent and a final newline, so a re-recording shows only the data that changed.
+- Run as `node tools/refresh-snapshots.mjs [--fixtures] [source ...]`. Snapshots for `airquality` and `daejeon` were recorded with `--fixtures`; the other four live on 2026-12-03.
+
+## Property-style tests
+
+**REQ-179** - Seeded generative tests without packages  
+As a maintainer, I want broad randomised checks that I can repeat.
+
+- `test/properties.test.js` contains a small seeded pseudo-random generator (mulberry32). The seed comes from the environment variable `PROPS_SEED`, or from the clock when it is not set, and every failure message begins with `seed=<n>`. No package is imported.
+- 500 random page definitions (random row counts from 0 to 40, colours from the palette and also invalid names, `cells` as strings of random length with bindings and non-BMP characters, as arrays of random length with partial cell objects, concealed and flashing cells, missing `cells`) pass through `resolveBindings()` and `renderPage()` on a fake DOM. Every result has exactly 24 rows of exactly 40 cells, and every `data-fg` and `data-bg` is one of the eight colours.
+- Random bitmaps (random width and height, with ragged rows) pass through `bitmapToSextants()`: the number of rows and the length of each row are as the bitmap size requires, and every character is U+0020, U+258C, U+2590, U+2588 or in U+1FB00 to U+1FB3B. `sextantsToBitmap()` returns the same pixels.
+- 500 random latitudes and longitudes, including values outside the valid range, give `latLonToCell()` a row in 0 to 11 and a column in 0 to 39.
+
+## Agent Skill
+
+**REQ-180** - Skill for adding a page by hand  
+As a developer in any Kiro session in this repo, I want the knowledge `page-maker` uses without starting that agent.
+
+- `.kiro/skills/add-teletext-page/SKILL.md` has YAML frontmatter with `name` (equal to the folder name) and `description`, as the Agent Skills format requires, and a Markdown body.
+- The body states the 40 x 24 rule, the page JSON skeleton, the adapter contract (the one exported async `fetch()`, its return shape, the per-endpoint timeout and fallback, the allowed import), the index and kiosk steps, the page number rules and the validation commands.
+- It points to the repo's own files for detail and does not copy the specs.
+- A test checks the frontmatter, the folder name and that the validation commands are the ones in `tech.md`.
+
+## Records
+
+**REQ-181** - Steering, README, counts  
+As a maintainer, I want the records to match the repo.
+
+- `structure.md` lists `engine/kiosk-log.js`, `engine/kiosk-log-view.js`, `engine/snapshot.js`, `pages/910.json`, `data/snapshots/`, `tools/refresh-snapshots.mjs`, `test/properties.test.js` and `.kiro/skills/`. It records `data/snapshots/` as a second recorded-data exception to "no generated artefacts", next to `fonts/bedstead.woff2`.
+- `tech.md` states the fallback order live, cache, snapshot, error, and that snapshot data is shown only with its marker.
+- The README has the page 910 row, the key table without F5 and F6, the snapshot behaviour, and the new requirement total. The count lines of all four `requirements.md` files, of the two `tasks.md` files that state counts, and the README agree: 16 new requirements, 12 new tasks, 157 requirements defined in total.

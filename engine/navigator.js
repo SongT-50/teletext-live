@@ -14,8 +14,8 @@
  *   F2 / green btn   → fastext green
  *   F3 / yellow btn  → fastext yellow
  *   F4 / cyan btn    → fastext cyan
- *   F5 / h           → HOLD toggle
- *   F6 / r           → REVEAL toggle
+ *   h                HOLD toggle (browser keys such as reload are never captured)
+ *   r                REVEAL toggle
  *
  * Emits CustomEvents on `window`:
  *   navigate     { detail: { page: number } }
@@ -102,13 +102,11 @@ function onKeyDown(e) {
     case 'F2': e.preventDefault(); fireFastext('green');  break;
     case 'F3': e.preventDefault(); fireFastext('yellow'); break;
     case 'F4': e.preventDefault(); fireFastext('cyan');   break;
-    case 'F5':
     case 'h':
     case 'H':
       e.preventDefault();
       toggleHold();
       break;
-    case 'F6':
     case 'r':
     case 'R':
       e.preventDefault();

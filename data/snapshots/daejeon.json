@@ -1,0 +1,33 @@
+{
+  "source": "daejeon",
+  "recordedAt": "2026-12-03T03:00:00Z",
+  "basis": "fixture",
+  "result": {
+    "bindings": {
+      "temp": " 11C",
+      "cond": "Partly cloudy               ",
+      "feels": "9C      ",
+      "hum": "93%   ",
+      "wind": "19 km/h ",
+      "rain": "100%  ",
+      "hi": "14C     ",
+      "lo": "3C    ",
+      "rise": "07:24   ",
+      "set": "17:15 ",
+      "forecastStatus": "LIVE   ",
+      "airStatus": "LIVE   ",
+      "chart1": "           🬏🬓▌🬏🬏🬏🬏🬏         max 14C     ",
+      "chart2": "  🬓🬓🬓🬓🬏🬓🬓🬓🬓▌▌▌▌▌▌▌▌🬓                    ",
+      "chart3": "  ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌🬏                  ",
+      "chart4": "  ▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌▌🬏  min 3C      ",
+      "chart5": "  00    06    12    18   23  local hour ",
+      "__rows__": "[{\"fg\":\"yellow\",\"bg\":\"black\",\"doubleHeight\":true,\"cells\":\"  AIR  AQI  44  MODERATE                \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"doubleHeight\":false,\"cells\":\"                                        \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"doubleHeight\":false,\"cells\":\"  PM2.5   9.3  PM10  11.0  ug/m3        \"}]"
+    },
+    "fetchTime": "2026-12-03T03:00:00Z",
+    "sourceUrl": "https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=Asia%2FSeoul",
+    "sourceUrls": [
+      "https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=Asia%2FSeoul",
+      "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=36.35&longitude=127.38&current=european_aqi,pm2_5,pm10&timezone=Asia%2FSeoul"
+    ]
+  }
+}

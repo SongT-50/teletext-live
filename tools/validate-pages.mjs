@@ -173,7 +173,7 @@ export function validateLost(pages) {
 
 /**
  * Check the kiosk rotation list in pages/100.json (REQ-147): an array of page
- * numbers that exist, never the hidden channel (777, 778).
+ * numbers that exist, never the hidden channel (777, 778) or the kiosk log (910).
  * @param {Map<number, Object>} pages  parsed page JSON keyed by page number
  * @returns {string[]} error messages
  */
@@ -190,6 +190,7 @@ export function validateKiosk(pages) {
   for (const n of list) {
     if (!Number.isInteger(n)) { errors.push(`100.json: kiosk entry ${JSON.stringify(n)} is not a page number`); continue; }
     if (n === 777 || n === 778) errors.push(`100.json: kiosk must not include hidden page ${n}`);
+    else if (n === 910) errors.push('100.json: kiosk must not include page 910 (the kiosk log never rotates)');
     else if (!pages.has(n)) errors.push(`100.json: kiosk page ${n} has no page file`);
     if (seen.has(n)) errors.push(`100.json: kiosk page ${n} is listed twice`);
     seen.add(n);

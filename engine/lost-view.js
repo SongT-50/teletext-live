@@ -152,7 +152,7 @@ export function lockedLines(progress) {
     { row: 12, text: ` FRAGMENTS ${progress.count}/${progress.total}`, fg: 'yellow' },
     ...fragmentStatusLines(progress),
     { row: 15, text: '', fg: 'white' },
-    { row: 16, text: ' HINT: press REVEAL (r or F6) on the', fg: 'cyan' },
+    { row: 16, text: ' HINT: press REVEAL (r) on the', fg: 'cyan' },
     { row: 17, text: ' live pages. Fragments hide there.', fg: 'cyan' },
     { row: 18, text: '', fg: 'white' },
   ];

@@ -1,0 +1,13 @@
+{
+  "source": "earthquakes",
+  "recordedAt": "2026-12-03T03:36:05Z",
+  "basis": "live",
+  "result": {
+    "bindings": {
+      "__rows__": "[{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.6  10km southeast of Easter Island   \"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.9  10km 48 km NNE of Eimeo Australia \"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.5 106km south of the Kermadec Islands\"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.9   9km 237 km WSW of Adak Alaska    \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.4  10km 192 km NW of Tobelo Indonesia\"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.1  35km 166 km SSW of ‘Ohonua Tonga  \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.1  10km southern Mid-Atlantic Ridge  \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.0  10km 30 km S of Mulatupo Panama   \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.1  10km West Chile Rise              \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.2  35km 171 km NW of Tobelo Indonesia\"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.6  52km 64 km N of Chickaloon Alaska \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.0 111km 21 km W of Pariaman Indonesia\"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.2  72km 40 km SSE of Severo-Kuril’sk…\"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.5  92km 82 km NW of Ternate Indonesia\"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.1  35km 225 km E of Kuril’sk Russia  \"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.6 157km 51 km NW of Isangel Vanuatu  \"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.5  10km 264 km WSW of Adak Alaska    \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.1  10km 264 km WSW of Adak Alaska    \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"M5.3 243km 71 km N of Isangel Vanuatu   \"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.8  38km 9 km NW of Point MacKenzie A…\"},{\"fg\":\"cyan\",\"bg\":\"black\",\"cells\":\"M4.8  40km 156 km S of Severo-Kuril’sk …\"}]",
+      "count": "21"
+    },
+    "fetchTime": "2026-12-03T03:36:05Z",
+    "sourceUrl": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson"
+  }
+}

@@ -2,7 +2,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 23 in `.kiro/specs/authentic-display`: 141 in total. The REQ numbering has gaps, so the highest number (REQ-165) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 39 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-181): 157 in total. The REQ numbering has gaps, so the highest number (REQ-181) is not the count.
 
 ## Running locally
 
@@ -26,7 +26,9 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 ## Kiosk mode
 
-For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen.
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
+
+While kiosk mode runs, the engine keeps a run log in `localStorage` under `ttl.kiosklog.v1`: first start, time the tab was visible and running (a 5 s heartbeat and the Page Visibility API, so sleep or a closed lid is not counted), page turns, fetch attempts and failures per source, last failure and reason, bytes transferred by class, requests whose size the browser withholds (counted as "unmeasured", not as 0 bytes), reloads and rotation pauses. Page 910 (KIOSK LOG, not in the rotation) shows it in large type and says what is and is not measured. Press `x` twice within 5 s on page 910 to reset the log. Use one kiosk tab per browser profile. Pure logic: `engine/kiosk-log.js`; view glue: `engine/kiosk-log-view.js`.
 
 ## Navigating
 
@@ -34,8 +36,10 @@ For an unattended public display, open `index.html?kiosk=1` (for example `http:/
 |--------|----------|-----------|
 | Go to page | Type three digits (e.g. `2`, `0`, `0`) | Tap the keypad |
 | Fastext links | `F1`–`F4` | Coloured buttons below the grid |
-| Hold sub-pages | `h` or `F5` | HOLD button |
-| Reveal concealed text | `r` or `F6` | REVEAL button |
+| Hold sub-pages | `h` | HOLD button |
+| Reveal concealed text | `r` | REVEAL button |
+| Reload | `F5`, `Ctrl+R` (the browser keeps them) | Browser reload |
+| Reset the kiosk log | `x`, twice within 5 s, on page 910 only | — |
 | Bookmark / share | — | The URL hash (`#NNN`) reflects the current page |
 
 ## Add a page with Kiro
@@ -52,7 +56,7 @@ Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
 - A free page number from 600 to 799 except 777 and 778, grouped by topic in steps of 10 (610 next to 600). Existing pages are never renumbered.
 - An adapter may import only `engine/mosaic.js`. A test scans `sources/*.js`.
 - Add "and add it to the kiosk rotation" to the request to have the page number appended to the `kiosk` array of `pages/100.json`.
-- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 8 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
+- The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 10 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
 
 It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. No page has been added with it yet; the machinery is built and tested (spec: `.kiro/specs/page-from-api/`).
 
@@ -78,8 +82,13 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | 600 | Air quality in 10 cities (European AQI, PM2.5, PM10) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 610 | Daejeon today: weather now, high/low, rain chance, sunrise/sunset, air quality band and a 24-hour temperature mosaic chart | [Open-Meteo Forecast](https://open-meteo.com/en/docs) + [Air Quality](https://open-meteo.com/en/docs/air-quality-api) |
 | 900 | Meta — JSON source of last page | Engine |
+| 910 | KIOSK LOG: run counters of the kiosk (visible time, page turns, fetches and failures, bytes, reloads, pauses) | Engine, `localStorage` |
 | 777 | The Lost Broadcast — a dead channel. Find the four fragments with REVEAL to bring it back | All four sources, once restored |
 | 778 | Reset signal — clears Lost Broadcast progress so you can replay it | Static |
+
+## When an API is down: bundled snapshots
+
+Each page prefers live data, then the copy in `localStorage` from the last good visit, then a bundled snapshot in `data/snapshots/<source>.json`, then the DATA ERROR page. A snapshot appears only when the live source fails and no cached copy exists (a first visit, a cleared profile). It is never shown as live: row 23 turns into a yellow `SNAPSHOT <DDMon> - LIVE SOURCE UNAVAILABLE` row, and the `Fetched:` line shows the date of the recording. Pages retry the live source at their normal refresh interval and drop the marker on the first success. Re-record with `node tools/refresh-snapshots.mjs` (live, all six adapters) or `node tools/refresh-snapshots.mjs --fixtures airquality daejeon` (from `test/fixtures/`, dated by the data inside the sample). The snapshots in this repo: weather, earthquakes, currency and iss recorded live on 2026-12-03; airquality and daejeon recorded from the fixtures (observation times 2026-12-03 00:00Z and 03:00Z).
 
 ## For judges: The Lost Broadcast
 
@@ -113,11 +122,12 @@ Fastest route: type `200`, press `r` (REVEAL stays on), then type `300`, `400`, 
 index.html          Entry point
 style.css           Teletext palette, @font-face, bezel, CRT overlay, grid, animations
 fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
-engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk)
+engine/             Core engine (renderer, navigator, clock, cache, main, lost, lost-view, mosaic, seek, display, kiosk, kiosk-log, kiosk-log-view, snapshot)
+data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
 pages/              One JSON file per page
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples
-tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs — schema + 40×24 checker; hooks/ has the Kiro CLI hook scripts
+tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs — schema + 40×24 checker, refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts
 ```
 
 ## Tests
@@ -130,6 +140,10 @@ node tools/validate-pages.mjs
 The glob needs Node 21 or newer and picks up new test files without edits. `test/mcp.test.js` starts the MCP server and a local HTTP server; it needs no internet.
 
 No external test framework is required — uses Node's built-in `node:test`.
+
+## Agent Skill: add a page by hand
+
+`.kiro/skills/add-teletext-page/SKILL.md` carries the rules `page-maker` uses (the 40 × 24 rule, the page JSON skeleton, the adapter contract, the validation commands) for any Kiro session in this repo.
 
 ## Kiro hooks
 

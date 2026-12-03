@@ -1,0 +1,12 @@
+{
+  "source": "airquality",
+  "recordedAt": "2026-12-03T00:00:00Z",
+  "basis": "fixture",
+  "result": {
+    "bindings": {
+      "__rows__": "[{\"fg\":\"red\",\"bg\":\"black\",\"cells\":\"   Seoul        60  26.7  30.2 POOR     \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"   London       24   4.6   9.1 FAIR     \"},{\"fg\":\"red\",\"bg\":\"black\",\"cells\":\"   New York     64  46.9  48.5 POOR     \"},{\"fg\":\"red\",\"bg\":\"black\",\"cells\":\"   Tokyo        67  64.3  66.8 POOR     \"},{\"fg\":\"red\",\"bg\":\"black\",\"cells\":\"   Delhi       115 176.5 179.3 EXTREME  \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"   Sydney       57   7.3   9.3 MODERATE \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"   Lagos        43  19.5  32.2 MODERATE \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"   Sao Paulo    37  11.4  11.8 FAIR     \"},{\"fg\":\"yellow\",\"bg\":\"black\",\"cells\":\"   Cairo        42  13.9  27.4 MODERATE \"},{\"fg\":\"red\",\"bg\":\"black\",\"cells\":\"   Mexico City  80  35.9  36.1 V.POOR   \"}]"
+    },
+    "fetchTime": "2026-12-03T00:00:00Z",
+    "sourceUrl": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.57,51.51,40.71,35.68,28.61,-33.87,6.52,-23.55,30.04,19.43&longitude=126.98,-0.13,-74.01,139.69,77.21,151.21,3.38,-46.63,31.24,-99.13&current=european_aqi,pm2_5,pm10"
+  }
+}

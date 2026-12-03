@@ -15,6 +15,9 @@ teletext-live/
 │   ├── display.js          # URL/display options: ?crt=, ?kiosk=1, stored CRT choice (pure, no DOM)
 │   ├── seek.js             # Header page-number roll while a page loads (timers injected, no DOM)
 │   ├── kiosk.js            # Kiosk rotation and pause logic (timers and clock injected, no DOM)
+│   ├── kiosk-log.js        # Kiosk run log: counters in one localStorage key, visible-time heartbeat, byte classes (pure, clock and storage injected)
+│   ├── kiosk-log-view.js   # Kiosk log runtime (heartbeat, visibility, resource observer) and page 910 bindings; nothing global
+│   ├── snapshot.js         # Fallback order live > cache > bundled snapshot; marker row cells (pure, no DOM)
 │   ├── main.js             # Boot: reads URL hash / keypress, dispatches page loads
 │   ├── renderer.js         # Turns a resolved page object into DOM grid cells
 │   ├── navigator.js        # Three-digit input FSM, rolling-counter animation, HOLD/REVEAL state
@@ -35,6 +38,7 @@ teletext-live/
 │   ├── 610.json            # Daejeon today: forecast + air quality + mosaic chart (two endpoints)
 │   ├── 777.json            # The Lost Broadcast (view: "lost")
 │   ├── 778.json            # Lost Broadcast reset (view: "lost")
+│   ├── 910.json            # KIOSK LOG: static layout drawn by the engine from kiosk-log-view.js (view: "kiosklog"), not in the kiosk rotation
 │   └── 900.json            # Meta / source viewer
 ├── sources/
 │   ├── weather.js          # Open-Meteo adapter
@@ -54,12 +58,17 @@ teletext-live/
 │   ├── pages-from-api.test.js # Page contract checker + API_PAGES registry for pages made by page-maker
 │   ├── mosaic.test.js      # Unit: all 64 sextant patterns, bitmap round trip, noise rows
 │   ├── authentic-display.test.js # Font, masthead, map, frame, scaler, header roll, flash, CRT, kiosk, wording
+│   ├── round2.test.js      # Round 2: keys, kiosk log, page 910, snapshots, skill, records
+│   ├── properties.test.js  # Seeded property tests (no packages): renderer 24 x 40, mosaic, latLonToCell; prints the seed on failure
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
+├── data/
+│   └── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
 ├── docs/
 │   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run)
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
+│   ├── refresh-snapshots.mjs # Dev tool: re-record data/snapshots/<source>.json with the real adapters (--fixtures for recorded samples)
 │   ├── serve.cjs           # Minimal static file server for smoke testing
 │   ├── mcp/
 │   │   └── teletext-screen.mjs # MCP server (stdio, Node built-ins only): list_pages, render_page, validate_page, probe_api
@@ -72,6 +81,8 @@ teletext-live/
     ├── agents/
     │   ├── teletext-dev.json # Kiro CLI agent that wires the tools/hooks scripts
     │   └── page-maker.json   # Kiro CLI agent: one live page from one public API (uses the MCP server)
+    ├── skills/
+    │   └── add-teletext-page/SKILL.md # Agent Skill: add a page by hand (40 x 24, JSON skeleton, adapter contract, validation)
     ├── settings/
     │   └── mcp.json        # .kiro/settings/mcp.json: workspace MCP registration of teletext-screen
     ├── hooks/              # Kiro IDE hooks (*.json, v1 format, not yet fired) and FIRINGS.log, the CLI hook firing record
@@ -94,7 +105,7 @@ teletext-live/
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.
 - **Index capacity.** `pages/100.json` lists pages in two columns in rows 8-15 (`listRows`), 16 slots, filled in order. The P777 line (`lostLine`, row 16) is never part of the list.
 - `index.html` has no inline scripts. All JS enters via `<script type="module" src="engine/main.js">`.
-- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `docs/`, `tools/` and this `.kiro/` directory. The one exception to "no generated artefacts" is `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf.
+- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, and `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records. The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
 
 ## Naming conventions
 

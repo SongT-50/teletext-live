@@ -1,0 +1,31 @@
+{
+  "source": "weather",
+  "recordedAt": "2026-12-03T03:36:05Z",
+  "basis": "live",
+  "result": {
+    "bindings": {
+      "Seoul_temp": "  9°C",
+      "Seoul_condition": "Mainly clear      ",
+      "London_temp": "  9°C",
+      "London_condition": "Light drizzle     ",
+      "New York_temp": "  4°C",
+      "New York_condition": "Clear sky         ",
+      "Tokyo_temp": " 17°C",
+      "Tokyo_condition": "Mainly clear      ",
+      "Sydney_temp": " 37°C",
+      "Sydney_condition": "Mainly clear      ",
+      "Lagos_temp": " 28°C",
+      "Lagos_condition": "Mainly clear      ",
+      "Sao Paulo_temp": " 21°C",
+      "Sao Paulo_condition": "Light drizzle     ",
+      "Mumbai_temp": " 25°C",
+      "Mumbai_condition": "Clear sky         ",
+      "Cairo_temp": " 13°C",
+      "Cairo_condition": "Mainly clear      ",
+      "Toronto_temp": "  4°C",
+      "Toronto_condition": "Partly cloudy     "
+    },
+    "fetchTime": "2026-12-03T03:36:05Z",
+    "sourceUrl": "https://api.open-meteo.com/v1/forecast"
+  }
+}

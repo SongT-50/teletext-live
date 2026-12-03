@@ -25,6 +25,8 @@
 - Pages are declared in `/pages/<number>.json`. The engine reads the JSON, resolves data bindings, and renders.
 - `localStorage` caches the last successful API payload per source key with a timestamp.
 - Fetch errors surface as an in-grid error row; cached data is used if available.
+- **Fallback order: live result, then the page cache, then the bundled snapshot, then the DATA ERROR page.** A snapshot (`data/snapshots/<source>.json`, recorded by `tools/refresh-snapshots.mjs`) is shown only when the live source fails and no cached copy exists. It always carries the marker row `SNAPSHOT <DDMon> - LIVE SOURCE UNAVAILABLE` on row 23, its `Fetched:` line shows the snapshot date, and it is never written to the page cache.
+- **Kiosk run log.** While `?kiosk=1` runs, the engine keeps counters in one `localStorage` key, `ttl.kiosklog.v1` (`engine/kiosk-log.js`), shown on page 910. Page 910 is never in the kiosk rotation.
 
 ## APIs used (all keyless, CORS-enabled)
 

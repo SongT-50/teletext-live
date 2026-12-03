@@ -16,6 +16,9 @@ import { createLostView, indexLostRow } from './lost-view.js';
 import { createSeeker } from './seek.js';
 import { parseDisplayOptions, resolveCrt, CRT_KEY } from './display.js';
 import { createKiosk, DEFAULT_KIOSK_PAGES } from './kiosk.js';
+import { createKioskLog } from './kiosk-log.js';
+import { resolveSource, snapshotUrl, snapshotMarkerCells } from './snapshot.js';
+import { createKioskLogRuntime, createResetGate, kioskLogBindings, LOG_REFRESH_MS } from './kiosk-log-view.js';
 
 const COLS = 40;
 const ROWS = 24;
@@ -140,10 +143,55 @@ let _gridEl = null;
 let _seeker = null;
 /** Kiosk rotation (REQ-146..REQ-149); null unless ?kiosk=1. */
 let _kiosk = null;
+/** Kiosk run log (REQ-168 to REQ-174). The log object always exists so page 910 can read and reset it. */
+let _log = null;
+/** Heartbeat and resource observer; null unless ?kiosk=1. */
+let _logRuntime = null;
+let _resetGate = null;
+/** recordedAt of the snapshot on screen, or null when the page shows live or cached data (REQ-177). */
+let _snapshotMark = null;
+
+function safeStorage() {
+  try { return window.localStorage; } catch (_) { return null; }
+}
+
+/**
+ * The one way main.js calls an adapter. It records the attempt in the kiosk log
+ * (one attempt per call, failed when the result carries an error or the call
+ * throws) and returns the result, or rethrows, unchanged.
+ */
+async function fetchSource(name) {
+  try {
+    const result = await (await import(`../sources/${name}.js`)).fetch();
+    if (_logRuntime) _log.fetchResult(name, !(result && result.error), result?.error);
+    return result;
+  } catch (err) {
+    if (_logRuntime) _log.fetchResult(name, false, err?.message ?? String(err));
+    throw err;
+  }
+}
 
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Row 23 (the Fastext bar) becomes the snapshot marker while a snapshot is shown.
+ * On-screen colour keys and F1-F4 do not read the bar, so navigation still works.
+ */
+function withSnapshotMarker(pageObj, recordedAt) {
+  const rows = (pageObj.rows ?? []).slice();
+  while (rows.length < ROWS) rows.push({ fg: 'white', bg: 'black', doubleHeight: false, cells: enforceRowCells('', 'white', 'black') });
+  rows[ROWS - 1] = { fg: 'black', bg: 'yellow', doubleHeight: false, cells: snapshotMarkerCells(recordedAt) };
+  return { ...pageObj, rows };
+}
+
+async function loadSnapshot(name) {
+  const url = snapshotUrl(name);
+  if (!url) return null;
+  const res = await fetch(url);
+  return res.ok ? res.json() : null;
 }
 
 /**
@@ -152,7 +200,7 @@ function prefersReducedMotion() {
  */
 function paint(pageObj, gridEl = _gridEl) {
   if (!pageObj._loading && _seeker) _seeker.stop();
-  renderPage(pageObj, gridEl);
+  renderPage(_snapshotMark && !pageObj._loading ? withSnapshotMarker(pageObj, _snapshotMark) : pageObj, gridEl);
 }
 
 /**
@@ -209,7 +257,7 @@ function initLostBroadcast() {
     registerTimer,
     releaseTimer,
     loadSources: ({ onSource } = {}) => loadBulletinSources({
-      fetchSource: async name => (await import(`../sources/${name}.js`)).fetch(),
+      fetchSource: name => fetchSource(name),
       readCache,
       writeCache,
       onSource,
@@ -243,6 +291,8 @@ function boot() {
     return;
   }
 
+  _log = createKioskLog({ storage: safeStorage(), now: () => Date.now() });
+  _resetGate = createResetGate({ now: () => Date.now() });
   initDisplayOptions();
 
   _seeker = createSeeker({
@@ -274,6 +324,17 @@ function boot() {
     // stored definition belongs to the page being left (REQ-092).
     const target = revealRerenderTarget(_currentPageDef, _loadedToken, _navToken);
     if (target) renderCurrentPage(target);
+  });
+
+  // Page 910: x twice within 5 s resets the kiosk log (REQ-174). Other pages ignore x.
+  window.addEventListener('keydown', e => {
+    if (_currentPageNum !== 910 || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key !== 'x' && e.key !== 'X') return;
+    if (_resetGate.press() === 'reset') {
+      _log.reset();
+      if (_logRuntime) _logRuntime.arm();
+    }
+    if (_currentPageDef && _currentPageDef.view === 'kiosklog') renderKioskLogPage(_currentPageDef);
   });
 
   // Listen for hold-change to update header indicator
@@ -332,7 +393,20 @@ function initKiosk() {
     current: () => _currentPageNum,
     registerTimer,
     releaseTimer,
+    onPause: () => _log.paused(),
   });
+  _logRuntime = createKioskLogRuntime({
+    log: _log,
+    doc: document,
+    registerTimer,
+    releaseTimer,
+    observe: typeof PerformanceObserver === 'function'
+      ? cb => new PerformanceObserver(list => cb(list.getEntries())).observe({ type: 'resource', buffered: true })
+      : null,
+    perf: typeof performance !== 'undefined' ? performance : null,
+    ownOrigin: window.location.origin,
+  });
+  _logRuntime.start();
   // The rotation list lives in pages/100.json ("kiosk").
   fetch('pages/100.json')
     .then(res => (res.ok ? res.json() : null))
@@ -358,8 +432,10 @@ function initKiosk() {
 async function navigateTo(pageNum) {
   cancelAllTimers();
   if (_kiosk) _kiosk.arm();
+  if (_logRuntime) { _logRuntime.arm(); _log.turn(pageNum); }
   if (_lostView) _lostView.leave(); // reset partial code input, release digit capture
   _subPageIndex = 0;
+  _snapshotMark = null;
 
   // Stamp this navigation so any in-flight async continuations from a previous
   // navigateTo() can detect they are stale and must not render.
@@ -425,6 +501,13 @@ async function navigateTo(pageNum) {
     updateFastextLinks({});
   }
 
+  // Page 910: the kiosk log, drawn from the stored counters (REQ-173).
+  if (pageDef.view === 'kiosklog') {
+    _resetGate.disarm();
+    renderKioskLogPage(pageDef, myToken);
+    return;
+  }
+
   // Resolve source
   await resolveAndRender(pageDef, myToken);
 
@@ -442,6 +525,20 @@ async function navigateTo(pageNum) {
     } else {
       registerTimer(setTimeout(() => navigateTo(pageNum), pageDef.refreshSeconds * 1000));
     }
+  }
+}
+
+/**
+ * Draw page 910 from the stored log and, when a navigation token is given,
+ * schedule the next redraw (timers.js, so leaving the page cancels it).
+ */
+function renderKioskLogPage(pageDef, navToken) {
+  const bindings = kioskLogBindings(_log.read(), Date.now(), { confirm: _resetGate.armed() });
+  paint(resolveBindings(pageDef, bindings), _gridEl);
+  if (navToken !== undefined) {
+    registerTimer(setTimeout(() => {
+      if (navToken === _navToken) renderKioskLogPage(pageDef, navToken);
+    }, LOG_REFRESH_MS));
   }
 }
 
@@ -501,38 +598,31 @@ async function resolveAndRender(pageDef, navToken) {
     }
   }
 
-  try {
-    const mod = await import(`../sources/${pageDef.source}.js`);
-    if (navToken !== _navToken) return; // user navigated away while loading module
-    sourceResult = await mod.fetch();
-    if (navToken !== _navToken) return; // user navigated away while fetching data
-  } catch (importErr) {
-    console.warn(`[main] Source "${pageDef.source}" failed:`, importErr);
-  }
+  // Live, then the page cache, then the bundled snapshot (REQ-176). A snapshot is
+  // never written to the cache and always draws its marker row (REQ-177).
+  const outcome = await resolveSource({
+    source: pageDef.source,
+    fetchLive: () => fetchSource(pageDef.source),
+    readCache,
+    writeCache,
+    loadSnapshot,
+  });
+  if (navToken !== _navToken) return; // user navigated away while fetching data
 
-  if (navToken !== _navToken) return; // final guard before any render
-
-  if (!sourceResult || sourceResult.error) {
-    // Try cache (may already be rendered above, but re-render to be safe)
-    const cached = readCache(pageDef.source);
-    if (cached) {
-      sourceResult = { ...cached.payload, fetchTime: cached.timestamp, _cached: true };
-      usedCache = true;
-    } else {
-      const errMsg = sourceResult?.error ?? 'Network error';
-      const errPage = buildErrorPage(_currentPageNum, errMsg);
-      if (pageDef.fragment) {
-        // Keep the Lost Broadcast fragment collectable even when offline.
-        applyFragment(errPage.rows, pageDef.fragment);
-        errPage.fragment = pageDef.fragment;
-      }
-      paint(errPage, _gridEl);
-      return;
+  if (outcome.origin === 'none') {
+    const errPage = buildErrorPage(_currentPageNum, outcome.error ?? 'Network error');
+    if (pageDef.fragment) {
+      // Keep the Lost Broadcast fragment collectable even when offline.
+      applyFragment(errPage.rows, pageDef.fragment);
+      errPage.fragment = pageDef.fragment;
     }
-  } else {
-    // Write to cache
-    writeCache(pageDef.source, sourceResult);
+    paint(errPage, _gridEl);
+    return;
   }
+  sourceResult = outcome.result;
+  usedCache = outcome.origin === 'cache';
+  _snapshotMark = outcome.origin === 'snapshot' ? outcome.recordedAt : null;
+  if (outcome.origin !== 'live') console.warn(`[main] Source "${pageDef.source}" failed (${outcome.error}); showing ${outcome.origin}`);
 
   // Inject CACHED indicator if using cached data
   let bindings = sourceResult.bindings ?? {};
@@ -849,9 +939,7 @@ async function issQuickRefresh(pageDef) {
 
   let sourceResult = null;
   try {
-    const mod = await import('../sources/iss.js');
-    if (token !== _navToken) return; // navigated away while loading module
-    sourceResult = await mod.fetch();
+    sourceResult = await fetchSource('iss');
     if (token !== _navToken) return; // navigated away while fetching data
   } catch (_) {}
 
@@ -859,6 +947,7 @@ async function issQuickRefresh(pageDef) {
 
   if (sourceResult && !sourceResult.error) {
     writeCache('iss', sourceResult);
+    _snapshotMark = null; // a live result replaces any snapshot on screen
     // Re-render the whole page (ISS changes all map cells anyway)
     const bindings = sourceResult.bindings ?? {};
     if (bindings.__mapRows__) {

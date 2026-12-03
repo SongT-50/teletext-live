@@ -13,7 +13,8 @@
 export const KIOSK_ROTATE_MS = 20 * 1000;
 export const KIOSK_PAUSE_MS = 60 * 1000;
 export const DEFAULT_KIOSK_PAGES = Object.freeze([100, 200, 300, 400, 500]);
-const HIDDEN = new Set([777, 778]);
+/** Pages that never rotate: the hidden channel (777, 778) and the kiosk log (910, REQ-173). */
+const HIDDEN = new Set([777, 778, 910]);
 
 /**
  * Keep integer page numbers 100..999, drop the hidden channel and duplicates.
@@ -49,12 +50,14 @@ export function nextKioskPage(pages, current) {
  * @param {(id:*) => void} [deps.releaseTimer]
  * @param {(fn:Function, ms:number) => *} [deps.setTimer]
  * @param {(id:*) => void} [deps.clearTimer]
+ * @param {() => void} [deps.onPause]  called when a key or tap starts a pause (not when it extends one)
  */
 export function createKiosk({
   pages = DEFAULT_KIOSK_PAGES, rotateMs = KIOSK_ROTATE_MS, pauseMs = KIOSK_PAUSE_MS,
   now, navigate, current, registerTimer, releaseTimer = () => {},
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = id => clearTimeout(id),
+  onPause = () => {},
 }) {
   let list = normaliseKioskPages(pages);
   let dueAt = null;       // absolute time of the next rotation
@@ -95,9 +98,11 @@ export function createKiosk({
     arm,
     /** A key press or tap: pause rotation for pauseMs from now. */
     interact() {
+      const starting = now() >= pausedUntil;
       pausedUntil = now() + pauseMs;
       dueAt = pausedUntil;
       arm();
+      if (starting) onPause();
     },
     stop() {
       stopped = true;

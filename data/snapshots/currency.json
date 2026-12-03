@@ -1,0 +1,32 @@
+{
+  "source": "currency",
+  "recordedAt": "2026-12-03T03:36:29Z",
+  "basis": "live",
+  "result": {
+    "bindings": {
+      "GBP_USD": "  0.7681",
+      "JPY_USD": "   161.4",
+      "KRW_USD": "  1327.4",
+      "CNY_USD": "  6.6605",
+      "CAD_USD": "  1.4257",
+      "AUD_USD": "  1.5094",
+      "CHF_USD": "  0.8496",
+      "INR_USD": "   92.99",
+      "BRL_USD": "  5.5928",
+      "EUR_USD": "  0.9212",
+      "GBP_EUR": "  0.8338",
+      "JPY_EUR": "   175.2",
+      "KRW_EUR": "  1441.0",
+      "CNY_EUR": "  7.2306",
+      "CAD_EUR": "  1.5477",
+      "AUD_EUR": "  1.6386",
+      "CHF_EUR": "  0.9223",
+      "INR_EUR": "   100.9",
+      "BRL_EUR": "  6.0715",
+      "USD_EUR": "  1.0856",
+      "rateDate": "2026-12-02"
+    },
+    "fetchTime": "2026-12-03T03:36:29Z",
+    "sourceUrl": "https://api.frankfurter.dev/v1/latest"
+  }
+}
