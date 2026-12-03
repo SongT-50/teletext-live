@@ -63,7 +63,7 @@ function buildNotFoundPage(pageNum) {
     '        Enter a new page number:        ',
     '          100 Index                     ',
     '          200 Weather                   ',
-    '          300 Earthquakes               ',
+    '          300 World quakes              ',
     '          400 Currency rates            ',
     '          500 ISS position              ',
     '          900 Meta / source viewer      ',

@@ -89,7 +89,7 @@ The `page-maker` agent refuses an API that needs a key: it never puts a key into
 
 ## What a person at the screen found
 
-Two problems were reported by people who stood in front of the board, not found by a test. Each one got a spec entry and tests before the fix.
+Two problems were reported by people who stood in front of the board, not found by a test. Each one got a spec entry and tests before the fix. The full list of what people at the screen found, with what was changed and the requirement ids, is in [docs/TRIAL.md](../TRIAL.md); it says what the trial was and was not.
 
 1. **F5 (Round 2, 2026-12-03, REQ-166 to REQ-181).** A visitor pressed F5 to reload and got HOLD instead, because the page mapped F5 to HOLD and cancelled the browser's default. HOLD and REVEAL moved to `h` and `r`, the browser keeps F5 and Ctrl+R, and tests pin it.
 2. **Time format (Rules round 3, amendment 1, 2026-12-04, REQ-247).** The line above the red key read `Fetched: 2026-12-03T08:26:38Z`. The person read the date, the letter T and the time as one run of characters, and the time was in UTC, not where the screen stands. Every page that shows a fetch or settlement time (200, 300, 400, 500, 600, 610, 620, 621, the restored 777 and the snapshot marker) now draws it in the viewer's local time in the style of the header clock, for example `Fetched: 03Dec 17:26 +09:00`. The stored value stays ISO, and page 900 shows the ISO value of the last fetch. The MCP tool `render_page` keeps drawing the value it is given.

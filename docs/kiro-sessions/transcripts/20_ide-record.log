@@ -1,0 +1,74 @@
+Warning: Kiro CLI is running as Administrator. Tools and commands have elevated access to files and system settings. Restart in a terminal without administrator privileges unless elevated access is intentional.
+Hide this warning: kiro-cli settings app.warnOnElevatedPrivileges false
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+I added `docs/kiro-sessions/IDE.md` and fixed the stale IDE claims in the docs. The validator and the full suite pass (601/601). I ran the same checks in a clone of HEAD with the working-tree changes copied over, because a plain clone would not contain the uncommitted files. Nothing is committed.
+
+- **IDE.md:** It lists the steps in the order you gave, with a short "what is established" section. It embeds the chat excerpt and both screenshots, which I copied to `docs/kiro-sessions/img/`. The excerpt text and the two images contain no personal name or email.
+- **Stale claims corrected:** I changed the README "Kiro hooks" section, the three `.kiro/hooks/*.json` descriptions, `tech.md`, `structure.md` and `docs/kiro-sessions/README.md`. They now say `validate-pages` fired once in the IDE on 2026-12-03. The other two hooks are enabled but have not been fired there.
+- **README:** I added the "CLI vs IDE: what I used each for" paragraph.
+- **Facts table:** The only change is tests 598 → 601, to match `count-facts.mjs`. I did not add an "IDE hook firings observed" row.
+- **New test:** A new test in `test/consistency.test.js` checks that IDE.md embeds both PNGs, that the hook descriptions match, and that no stale claim remains.
+- **`.gitattributes`:** It already marks `*.png` as binary, so I left it alone.
+
+- **Matcher fix:** I wrote "fixed in CLI session 19" as you gave it. I did not check that session in the repo.
+- **FIRINGS.log and build-status.json:** They also show as modified, because the hooks write them during my own edits.
+EXIT 0

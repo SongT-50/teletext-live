@@ -2,9 +2,9 @@
 
 [![test](https://github.com/SongT-50/teletext-live/actions/workflows/test.yml/badge.svg)](https://github.com/SongT-50/teletext-live/actions/workflows/test.yml)
 
-Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
+Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, world earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 61 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248) and 86 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-228): 224 in total. The REQ numbering has gaps, so the highest number (REQ-248) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 61 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248) and 89 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152, REQ-166 to REQ-228 and REQ-249 to REQ-251): 227 in total. The REQ numbering has gaps, so the highest number (REQ-251) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Try it in 60 seconds
 
@@ -23,10 +23,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 224 |
-| Tasks defined | 216 |
-| Tasks ticked | 216 |
-| Tests (full `node --test` run) | 747 |
+| Requirements defined | 227 |
+| Tasks defined | 222 |
+| Tasks ticked | 222 |
+| Tests (full `node --test` run) | 765 |
 | Pages | 16 |
 | Index slots used | 14 |
 | Index slots in total | 16 |
@@ -60,13 +60,13 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 ## Kiosk mode
 
-For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 110, 200, 300, 400, 500, 600, 610, 620, 621; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 110, 200, 300, 400, 500, 600, 610, 620, 621; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen, but for a display that runs for days use the browser's own fullscreen instead: `F11` on Windows and Linux, `Ctrl+Cmd+F` on macOS. Browsers allow a page to enter fullscreen only after a user gesture (a key press or a click), so the `f` key works once per page load and the page is no longer fullscreen after a reload. The browser's own fullscreen is a window state, not a request from the page, and it survives reloads. Pages 101 and 110 say so. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them. What people at the one real screen found, and what was changed because of it, is in [docs/TRIAL.md](docs/TRIAL.md).
 
 **The screen explains itself.** A passer-by should not need someone to explain it, so kiosk mode adds three things (`engine/caption.js`, page 110):
 
 - **Caption strip** under the picture and above the credit line, outside the 40 × 24 grid, in the system UI font (28 px, white on black) so it can be in any language, Korean included, which the teletext typeface cannot draw. The picture scales to the height that remains. The default text is `Live public data, 1980s teletext style - pages turn by themselves - no login, no ads, no tracking`. Replace it with `?caption=<text>` (only together with `?kiosk=1`): the value is URL-decoded, shown as plain text only (set with `textContent`, so markup is not interpreted), control characters and bidirectional override characters are removed, whitespace runs become one space, and it is cut at 120 characters (code points, so a Korean character counts as one). An empty or missing value gives the default text.
 - **Page 110, WHAT IS THIS SCREEN?** A static page, listed in the index and first after 100 in the rotation: what the screen shows, where the data comes from, no login, ads or tracking, the site address in large letters, "type three digits to change page", and a line about the dead channel (page 777).
-- **Countdown** in the caption strip: `next: 300 EARTHQUAKES in 12 s`. It reads the same deadline as the rotation, updates once per second and has no animation, so `prefers-reduced-motion` needs no special case. The page titles come from the page JSON files the site already serves.
+- **Countdown** in the caption strip: `next: 300 WORLD EARTHQUAKES in 12 s`. It reads the same deadline as the rotation, updates once per second and has no animation, so `prefers-reduced-motion` needs no special case. The page titles come from the page JSON files the site already serves.
 
 Example with a Korean caption (percent-encoded, as you would type it into the address bar):
 
@@ -139,7 +139,7 @@ Start Kiro in that clone: the power's MCP server runs `tools/mcp/teletext-screen
 | 101 | About / how to use | Static |
 | 110 | WHAT IS THIS SCREEN?: what the board shows, the site address, how to change page, and a pointer to page 777 | Static |
 | 200 | World weather — 10 cities | [Open-Meteo](https://open-meteo.com/) |
-| 300 | Earthquakes M4.5+, last 24 h | [USGS GeoJSON](https://earthquake.usgs.gov/) |
+| 300 | World earthquakes M4.5+, last 24 h | [USGS GeoJSON](https://earthquake.usgs.gov/) |
 | 400 | Currency rates vs USD & EUR | [Frankfurter / ECB](https://www.frankfurter.dev/) |
 | 500 | ISS current position on an 80 × 36 pixel mosaic world map | [Where The ISS At](https://wheretheiss.at/) |
 | 600 | Air quality in 10 cities (European AQI, PM2.5, PM10) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) |

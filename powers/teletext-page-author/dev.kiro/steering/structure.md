@@ -42,7 +42,7 @@ teletext-live/
 │   ├── 101.json            # About
 │   ├── 110.json            # What is this screen? (static explainer, in the kiosk rotation after 100)
 │   ├── 200.json            # Weather
-│   ├── 300.json            # Earthquakes (declares sub-pages)
+│   ├── 300.json            # World earthquakes (declares sub-pages)
 │   ├── 400.json            # Currency
 │   ├── 500.json            # ISS
 │   ├── 600.json            # Air quality (Open-Meteo)
@@ -84,6 +84,7 @@ teletext-live/
 │   ├── wording.test.js       # Round 4: wording sweep kept (no only/first claims, no unqualified timings, no savings claims, one limits sentence)
 │   ├── header-clock.test.js # REQ-222: every page, sub-page and system page shows the current time in row 0 from the first frame; the MCP tool keeps a fixed placeholder clock
 │   ├── local-time.test.js  # Rules round 3 amendment 1: local time on every page, the snapshot marker, 777 and the ISO row of page 900
+│   ├── trial-round.test.js # Trial round: world earthquakes wording, fullscreen text on pages 101/110 and the README, docs/TRIAL.md, transcripts 18-23 and their index
 │   ├── auction-tool.test.js # Rules round 3: the fetch tool from a synthetic fixture (filter, weighted average, dates, aggregates only, romanisation, key handling, exit codes)
 │   ├── auction-pages.test.js # Rules round 3: sources/auction.js, pages 620 and 621, font glyphs, index and kiosk
 │   ├── auction-workflow.test.js # Rules round 3: the workflow file and the docs that state the round
@@ -94,7 +95,7 @@ teletext-live/
 │   ├── snapshots/          # <source>.json: bundled last-good result per adapter, shown only with its SNAPSHOT marker (recorded by tools/refresh-snapshots.mjs)
 │   └── build-status.json  # Latest hook results (written by tools/hooks/status.mjs), read by page 920; on the public site the state at the last commit
 ├── docs/
-│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-17, copied with one shortened path, with an honest index; the first seven sessions of 2026-12-01 and session 18 are not recorded)
+│   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-23, with an honest index; the first seven sessions of 2026-12-01 and session 24 are not recorded), TRIAL.md (what people at the one real screen found, what changed, requirement ids)
 ├── powers/teletext-page-author/ # Kiro Power (Agent Plugins format): plugin.json, mcp.json, dev.kiro/INSTRUCTIONS.md, and byte-for-byte copies of the add-teletext-page skill and the three steering files (test/power-audit.test.js compares them); install with kiro-cli powers install
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json

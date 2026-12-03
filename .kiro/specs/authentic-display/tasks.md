@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 90 tasks** (T-95 to T-113 and T-126 to T-196; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 96 tasks** (T-95 to T-113, T-126 to T-196 and T-217 to T-222; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -328,3 +328,26 @@ Requirements REQ-223 to REQ-228 are written first (`requirements.md`, same headi
 
 - [x] **T-196** Count lines and pinned totals; run the validator, the full test command and a fresh-clone run; record the real result. _(REQ-223 to REQ-228)_
   Result 2026-12-03: Count lines (86 requirements and 90 tasks here, 204 and 196 in all four), the README sentence and Facts table, and the totals pinned in `test/authentic-display.test.js`, `test/round2.test.js` and `test/pages-from-api.test.js` updated. `node tools/validate-pages.mjs` reports all 14 page files valid; `node --test "test/*.test.js" test/grid-invariant.js`: 622 tests, 622 pass, 0 fail, 0 skipped (21 new, all in `test/power-audit.test.js`; 601 before). Fresh clone with `core.autocrlf=true` of HEAD with the 23 changed and new files copied over it: same two lines, and `git ls-files --eol` shows CRLF only for the `-text` transcripts. Nothing is committed.
+
+
+## Trial round (2026-12-03): notes from the screen and housekeeping
+
+Requirements REQ-249 to REQ-251 and the amendments to REQ-197 and REQ-198 are written first (`requirements.md`, same heading). Tests come before the files they check (`test/trial-round.test.js`, plus edits to `test/records-round.test.js`).
+
+- [x] **T-217** Write REQ-249 to REQ-251 and the two amendments in `requirements.md`, this section and the design, and the count lines. _(REQ-249 to REQ-251, REQ-197, REQ-198)_
+  Result 2026-12-03: written; count lines 89 requirements and 96 tasks in this spec, 227 requirements and 222 tasks in all four.
+
+- [x] **T-218** Tests first: `test/trial-round.test.js` (page 300 title and rows, index entry, fallback index, README table, fullscreen text on pages 101 and 110 and in the README, `docs/TRIAL.md`, transcripts 18 to 23 and their index) and the changed pins in `test/records-round.test.js`. _(REQ-249, REQ-250, REQ-251, REQ-197, REQ-198)_
+  Result 2026-12-03: `test/trial-round.test.js` (18 tests in 4 groups) was written before any page, README or docs change and failed 16 of 18 on the old files (the two that passed were the unchanged-data checks of page 300). The pins of REQ-197, REQ-198 and REQ-206 in `test/records-round.test.js`, and the label pins in `test/explain-round.test.js`, were changed to the new state; none was loosened (the 40-cell and sub-page checks are as before).
+
+- [x] **T-219** Page 300 says "world": title, double-height row, count row, index entry on page 100, fallback index in `engine/main.js`, README page table. _(REQ-249)_
+  Result 2026-12-03: `pages/300.json`: title `WORLD EARTHQUAKES`, double-height row `WORLD EARTHQUAKES M4.5+ 24H`, count row `{{count}} events worldwide, M4.5+` (a first draft with "magnitude 4.5+" was 45 cells and was shortened to 40). `pages/100.json` slot 4 reads `300 World quakes` (20 cells, no slot moved), the fallback index in `engine/main.js` and the README table and countdown example say the same. The validator accepts all 16 pages.
+
+- [x] **T-220** Fullscreen guidance on pages 101 and 110 and in the README kiosk section. _(REQ-250)_
+  Result 2026-12-03: Page 101 has a FULLSCREEN block (heading and two lines) and a shorter NAVIGATION, FASTEXT and HOLD block; every earlier fact, the REQ-083 hint, `910 = log (x x resets)` and the absence of `F5` and `F6` are kept. Page 110 has `Fullscreen: F11, Mac Ctrl+Cmd+F` on row 22. The README kiosk section gives the reason (user gesture) and the two shortcuts. No code changed; the `f` key stays. The kiosk has no operator help text, and the caption is for passers-by, so the caption is not changed.
+
+- [x] **T-221** Write `docs/TRIAL.md` and point to it from `docs/kiro-sessions/README.md`. _(REQ-251)_
+  Result 2026-12-03: `docs/TRIAL.md` has the statement of scope, five findings (F5, the machine timestamp, world earthquakes, fullscreen, the auction request) each with what was found, what was changed and requirement ids, and the one reaction quoted as the author reported it. It has no measured figure and says page 910 holds them. `docs/kiro-sessions/README.md` links to it.
+
+- [x] **T-222** Read the files of sessions 18 to 23, copy them into `docs/kiro-sessions/transcripts/`, extend the index, state what is not recorded; count lines and pinned totals; run the validator, the full test command and a fresh-clone run and record the real result. _(REQ-197, REQ-198, REQ-249, REQ-250, REQ-251)_
+  Result 2026-12-03: sessions 18 to 23 (12 files: 6 prompts, 3 logs and 3 timed files; the folder now has 25 `.md` prompts, 22 `.log` and 6 `.jsonl`, besides its `README.md`) were read for names, e-mail addresses, home paths and tokens before copying: none. The author had already shortened the machine paths to `<home>` and `<temp>`; the copies have the same SHA-256 as the files received. The index has rows 18 to 23, says that the first seven sessions and session 24 are not recorded, and that the folder holds sessions 01 to 23. Count lines: 227 requirements (89 here), 222 tasks (96 here, all ticked), 16 pages, 14 of 16 slots. Validator: all 16 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 765 tests, 765 pass, 0 fail, 0 skipped (18 new, all in `test/trial-round.test.js`; 747 before). Fresh clone with `core.autocrlf=true` of HEAD with the 37 changed and new files copied over it: same two lines, and `git ls-files --eol` shows CRLF only for the three tracked `-text` transcripts. Not looked at in a browser: the layout of pages 101, 110 and 300 is checked cell by cell in Node. Nothing is committed.

@@ -1,6 +1,6 @@
 {
   "page": 300,
-  "title": "EARTHQUAKES",
+  "title": "WORLD EARTHQUAKES",
   "fragment": { "index": 2, "row": 3, "col": 25, "text": "FRAGMENT 2/4: 9" },
   "source": "earthquakes",
   "credit": [
@@ -16,8 +16,8 @@
   },
   "rows": [
     { "fg": "white",   "bg": "black",  "cells": "P300  TELETEXT LIVE  300  01Dec 00:00:00" },
-    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   EARTHQUAKES M4.5+ LAST 24H           " },
-    { "fg": "yellow", "bg": "black", "cells": "   {{count}} events, magnitude 4.5 and up   " },
+    { "fg": "cyan",   "bg": "black", "doubleHeight": true, "cells": "   WORLD EARTHQUAKES M4.5+ 24H          " },
+    { "fg": "yellow", "bg": "black", "cells": "   {{count}} events worldwide, M4.5+    " },
     { "fg": "white",  "bg": "black", "cells": "   Mag  Depth  Location                 " },
     { "fg": "white",  "bg": "black", "cells": "   -------------------------------------" },
     { "fg": "cyan",    "bg": "black",  "cells": "__rows__" },

@@ -846,7 +846,7 @@ describe('REQ-181: steering, README and counts', () => {
     assert.match(r, /## When an API is down: bundled snapshots/);
     assert.match(r, /`x`, twice within 5 s, on page 910 only/);
     assert.match(r, /refresh-snapshots\.mjs/);
-    assert.match(r, /224 in total/);
+    assert.match(r, /227 in total/);
     assert.match(r, /REQ-166 to REQ-228/);
   });
 

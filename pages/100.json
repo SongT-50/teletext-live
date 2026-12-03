@@ -20,7 +20,7 @@
     { "fg": "yellow", "bg": "black", "cells": " No. Title           No. Title          " },
     { "fg": "white", "bg": "black", "cells": " --- --------------  --- -------------- " },
     { "fg": "green", "bg": "black", "cells": " 100 Index           101 About / help   " },
-    { "fg": "cyan", "bg": "black", "cells": " 200 World weather   300 Earthquakes    " },
+    { "fg": "cyan", "bg": "black", "cells": " 200 World weather   300 World quakes   " },
     { "fg": "green", "bg": "black", "cells": " 400 Currency        500 ISS & map      " },
     { "fg": "cyan", "bg": "black", "cells": " 600 Air quality     900 Meta / source  " },
     { "fg": "green", "bg": "black", "cells": " 610 Daejeon today   910 Kiosk log      " },

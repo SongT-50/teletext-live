@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 61 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248; REQ-130 to REQ-152 and REQ-166 to REQ-228 belong to `authentic-display`). The other three specs define 163 (44 in `teletext-live`, 33 in `lost-broadcast`, 86 in `authentic-display`), so 224 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 61 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248; REQ-130 to REQ-152 and REQ-166 to REQ-228 and REQ-249 to REQ-251 belong to `authentic-display`). The other three specs define 166 (44 in `teletext-live`, 33 in `lost-broadcast`, 89 in `authentic-display`), so 227 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent reads the rendered 40 × 24 grid as text through an MCP server (`teletext-screen`) instead of guessing from JSON.
 

@@ -30,7 +30,7 @@
     { "fg": "yellow", "bg": "black", "cells": "  One channel is off the air.           " },
     { "fg": "yellow", "bg": "black", "cells": "  Can you bring it back? See page 777   " },
     { "fg": "white", "bg": "black", "cells": "                                        " },
-    { "fg": "white", "bg": "black", "cells": "                                        " },
+    { "fg": "white", "bg": "black", "cells": "  Fullscreen: F11, Mac Ctrl+Cmd+F       " },
     { "fg": "black", "bg": "black", "cells": "                                        " }
   ]
 }

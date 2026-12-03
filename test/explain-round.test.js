@@ -87,8 +87,8 @@ describe('REQ-208: ?caption is decoded, cleaned and capped', () => {
 
 describe('REQ-210: nextLabel', () => {
   test('format, rounding up, floor at zero, upper-case title, missing title', () => {
-    assert.equal(nextLabel({ page: 300, title: 'EARTHQUAKES', seconds: 12 }), 'next: 300 EARTHQUAKES in 12 s');
-    assert.equal(nextLabel({ page: 300, title: 'earthquakes', seconds: 11.2 }), 'next: 300 EARTHQUAKES in 12 s');
+    assert.equal(nextLabel({ page: 300, title: 'WORLD EARTHQUAKES', seconds: 12 }), 'next: 300 WORLD EARTHQUAKES in 12 s');
+    assert.equal(nextLabel({ page: 300, title: 'world earthquakes', seconds: 11.2 }), 'next: 300 WORLD EARTHQUAKES in 12 s');
     assert.equal(nextLabel({ page: 400, title: 'CURRENCY RATES', seconds: -3 }), 'next: 400 CURRENCY RATES in 0 s');
     assert.equal(nextLabel({ page: 400, seconds: 5 }), 'next: 400 in 5 s');
     assert.equal(nextLabel({ page: 400, title: '', seconds: 5 }), 'next: 400 in 5 s');
@@ -335,7 +335,7 @@ describe('REQ-211: README documents the caption', () => {
     assert.match(kiosk, /120/);
     assert.match(kiosk, /plain text/);
     assert.match(kiosk, /110/);
-    assert.match(kiosk, /next: 300 EARTHQUAKES in 12 s/);
+    assert.match(kiosk, /next: 300 WORLD EARTHQUAKES in 12 s/);
     assert.match(kiosk, /Live public data, 1980s teletext style/);
   });
 

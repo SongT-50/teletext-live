@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 86 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-228; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 138 (44 in `teletext-live`, 33 in `lost-broadcast`, 61 in `page-from-api`), so 224 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 89 requirements** (REQ-130 to REQ-152, REQ-166 to REQ-228 and REQ-249 to REQ-251; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 138 (44 in `teletext-live`, 33 in `lost-broadcast`, 61 in `page-from-api`), so 227 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -734,3 +734,55 @@ As a judge, I want an honest statement per feature.
 
 - `docs/kiro-sessions/LOG.md` has one entry for this round in the five-line form: date, prompt, API (`none`), files, tests. It says which part ran for real (the install command, the audit) and which did not (sub-agents), and why.
 - The README does not claim parallel sub-agents.
+
+
+---
+
+# Trial round (2026-12-03): notes from the screen and housekeeping
+
+Small fixes from the real screen (an office at the Daejeon Noeun market, South Korea) and the records that go with them. Three new requirements (REQ-249 to REQ-251). REQ-197 and REQ-198 are amended in place for the transcripts of sessions 18 to 23; they need no new id. New ids continue after REQ-248 and T-216.
+
+Findings, each read in the repository before this section was written:
+
+- `pages/300.json` is titled `EARTHQUAKES` and its double-height row reads `EARTHQUAKES M4.5+ LAST 24H`. The data is the USGS world feed `4.5_day.geojson`. On a noticeboard in Korea, with Korean place names around it, a person read the page as local news and asked why an earthquake of that size had not been on the television. Nothing on the page, in the index or in the kiosk countdown (`next: 300 EARTHQUAKES in 12 s`, which reads the page title) says "world".
+- `engine/main.js` turns fullscreen on with the `f` key (`requestFullscreen()`, kiosk mode only). Browsers allow that call only inside a user gesture, so after a reload (F5, or the page reloading itself) the page is no longer fullscreen. That is a browser rule and cannot be changed from the page. The browser's own fullscreen (F11 on Windows and Linux, Ctrl+Cmd+F on macOS) is a window state, not a page request, and survives reloads. No page and no README text said so.
+- There is no help text for the operator in kiosk mode: the caption strip is written for passers-by (`engine/caption.js`) and says what the screen shows, not how to run it. This round therefore does not change the caption or `?caption=`.
+- The README section "What a person at the screen found" in `docs/kiro-sessions/README.md` has two entries. The issues the person at the screen raised during the trial are not all in one place, and the request that produced pages 620 and 621 is not in it.
+
+**REQ-249** - Page 300 and the index say plainly that the earthquakes are the world's  
+As a person reading the board far from the quake, I want the page to say that it lists the whole world, so that I do not take it for local news.
+
+- `pages/300.json` has `"title": "WORLD EARTHQUAKES"`, so the kiosk countdown reads `next: 300 WORLD EARTHQUAKES in <S> s`. The double-height row 1 reads `WORLD EARTHQUAKES M4.5+ 24H`. Row 2 says `{{count}} events worldwide, M4.5+` (the placeholder is replaced by the count when the page is drawn; the template row is 40 cells). Every row stays 40 cells and the page stays 24 rows. Nothing else on the page changes (the fragment, the credit, the sub-pages and the data are as before).
+- `pages/100.json` lists the page as `300 World quakes` (the same 15 cells as before, so slot 4 does not move and no other slot changes). The fallback index text in `engine/main.js` says the same.
+- The README page table says "World earthquakes M4.5+, last 24 h". The README introduction and the page-300 wording rule of REQ-206 keep "M4.5 and above" and still do not claim that every earthquake is listed.
+- Tests: `test/trial-round.test.js`, written first and seen failing. The old pin in `test/records-round.test.js` (REQ-206) is changed to the new title.
+
+**REQ-250** - A long-running display is told to use the browser's own fullscreen  
+As the owner of a screen that runs for days, I want to know how to keep it fullscreen across reloads.
+
+- The reason is stated as a browser rule: `requestFullscreen()` needs a user gesture, so the `f` key works once per page load and is lost on reload. The better way: the browser's own fullscreen, F11 on Windows and Linux, Ctrl+Cmd+F on macOS, which survives reloads. The `f` key stays as it is.
+- Page 101 says so in its own block (heading and two lines, 40 cells per row, 24 rows). To make room, the older blocks lose their blank continuation lines and keep their facts: the keys `h` and `r`, F1-F4, `#NNN`, `?kiosk=1`, the log reset hint and the REVEAL hint of REQ-083 stay. Page 101 names no `F5` and no `F6` (REQ-167).
+- Page 110 has room for one line and carries one: `Fullscreen: F11, Mac Ctrl+Cmd+F` (text rows of at most 38 characters, REQ-209). Its other lines, the address, the mosaic motif and the dead-channel text are unchanged.
+- The README kiosk section says it, with the reason, next to the sentence about the `f` key. The caption strip is not changed: it is for passers-by, and the kiosk has no operator help text (see the findings).
+- Tests: `test/trial-round.test.js`.
+
+**REQ-251** - The trial notes are in one file and say what they are  
+As a judge, I want the issues that people at the real screen found, what changed because of each, and how much weight the record can carry.
+
+- `docs/TRIAL.md` states first, in plain words, that this is one screen in one office in Daejeon over 3 to 4 December 2026, as told by the author, and not a deployment, a user study or a measurement.
+- It lists, each with what was found, what was changed and the requirement ids: F5 mapped to HOLD (REQ-166 to REQ-167, Round 2); the machine timestamp `2026-12-03T08:26:38Z` read as "date to time" (REQ-247); the world earthquakes read as local (REQ-249); fullscreen lost on reload (REQ-250); and the request "put my market's auction prices on it" that produced pages 620 and 621 (REQ-229 to REQ-242, with REQ-243 to REQ-248 for what the first real run showed).
+- It carries one reaction, quoted as the author reported it: a friend who saw the screen in the office said it felt warm and old-fashioned, "not like something an AI made, more like a game from childhood". The file says it is one remark, second-hand, from one person, and not a survey.
+- It has no measured figure (hours run, page turns, fetches). Those are on page 910 of the screen itself, and the file says they are not in it. No placeholder line stands in for them.
+- Every requirement id it cites is defined in a `requirements.md`. `docs/kiro-sessions/README.md` (the section "What a person at the screen found") points to it. The claim of the file is not repeated as a promise elsewhere.
+
+**Amendment to REQ-197** (2026-12-03) - Transcripts of sessions 18 to 23 are added  
+
+- `docs/kiro-sessions/transcripts/` now also holds the prompts and output of sessions 18 to 23: `18_clock-transcripts`, `19_hook-matcher`, `20_ide-record` (each `.md` and `.log`), and `21_power-subagents`, `22_auction`, `23_auction-fix` (each `.md` and `.timed.jsonl`; the three `.timed.jsonl` files keep their CRLF line endings under the existing `*.jsonl -text` rule).
+- The author shortened the machine's home and temporary paths to `<home>` and `<temp>` before the files were handed over. The copies are the files as handed over (SHA-256 compared with the source files). Every file was read for personal names, e-mail addresses, home-directory paths and tokens before copying: none was found. The public GitHub handle that is already in the README badge appears in the output of session 18 and was left. Some files received show `?` or the replacement character where a non-ASCII character (Korean item names, an arrow, a dot) was damaged on its way through a Windows console; they were not repaired.
+
+**Amendment to REQ-198** (2026-12-03) - The index states exactly what is not recorded  
+
+- The index table has a row for each of the sessions 18 to 23 (agent, purpose, outcome).
+- It states which sessions are not in the folder: the first seven sessions of 2026-12-01, and session 24 (the session that added sessions 18 to 23 and made the changes of this round), which is not recorded until a later commit adds it. The folder holds sessions 01 to 23 and no others. No sentence in the repository says that every prompt and every output is recorded.
+
+**Count lines.** After this round there are 227 requirements in total (89 in `authentic-display`) and 222 tasks (96 in `authentic-display`: T-95 to T-113, T-126 to T-196 and T-217 to T-222). There are 16 pages and 14 of 16 index slots are used (no page is added). Every task of the round is ticked, states a result and cites requirements that exist; every new requirement is cited by a task. The README intro, the README Facts table, the pinned totals in the tests, `product.md` and `structure.md` equal the output of `node tools/count-facts.mjs`.

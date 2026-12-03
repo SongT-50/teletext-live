@@ -14,7 +14,7 @@ The user sees a 40-column × 24-row character grid styled with the eight-colour 
 | 101  | About / how to use |
 | 110  | What is this screen? Static explainer page: what the board shows, the site address, how to change page, a pointer to page 777. First after 100 in the kiosk rotation |
 | 200  | World weather — ~10 cities (Open-Meteo, keyless) |
-| 300  | Earthquakes last 24 h, M 4.5+ (USGS GeoJSON), sub-pages |
+| 300  | World earthquakes last 24 h, M 4.5+ (USGS GeoJSON), sub-pages |
 | 400  | Currency rates vs USD and EUR (Frankfurter API / ECB data) |
 | 500  | ISS current position on a block-graphics world map |
 | 600  | Air quality in ten cities (Open-Meteo air quality), made with the `page-maker` agent |
