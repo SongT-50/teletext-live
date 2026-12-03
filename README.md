@@ -4,17 +4,21 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, world earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 61 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248) and 89 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152, REQ-166 to REQ-228 and REQ-249 to REQ-251): 227 in total. The REQ numbering has gaps, so the highest number (REQ-251) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 61 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248) and 95 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152, REQ-166 to REQ-228 and REQ-249 to REQ-257): 233 in total. The REQ numbering has gaps, so the highest number (REQ-257) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Try it in 60 seconds
 
 ```bash
 git clone https://github.com/SongT-50/teletext-live && cd teletext-live
-node tools/mcp/try.mjs 610
+node tools/mcp/try.mjs 610 --fetch
 kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --trust-all-tools "Add a page from https://api.example.org/v1/thing showing the current value"
 ```
 
-The second command needs Node 21 or newer, no install, no Kiro and no network. It draws the page from the bundled snapshot of its source and says so in one line above the picture (`--fetch` uses the live adapter, `--raw` shows the empty placeholder picture, `--verbose` prints the JSON-RPC request it sends). The third needs Kiro CLI. The whole screen is 960 characters (40 x 24), so the agent reads the same picture a person sees, character for character, and a test pins every cell (`test/try.test.js`, `test/mcp.test.js`).
+The second command needs Node 21 or newer, no install and no Kiro, and with `--fetch` it needs the network. It calls the live adapter of page 610 and draws rows 0 to 23 of the picture the way the browser does. Rows 1 to 23 are the same grid the browser draws from the same live source. What differs: the header clock (row 0) is a fixed placeholder in the tool, the browser shows the real time; values move when the source updates, and the two fetches are seconds apart; the browser may show its cached copy; and the Fetched row uses the browser's formatter (`engine/local-time.js`, the same function) with the UTC offset +00:00, because the tool has no browser zone. Add `--tz +09:00` (any `+hh:mm`, `-hh:mm` or `Z`) to see the offset your browser uses. Without `--fetch` the tool draws the bundled snapshot of the source and says so in one line above the picture; that picture is for checking the layout and is not meant to be compared with the live page (`--raw` shows the empty placeholder picture, `--verbose` prints the JSON-RPC request it sends). The third command needs Kiro CLI. The whole screen is 960 characters (40 x 24), so the agent reads the same grid a person sees, and a test pins every cell of the offline picture (`test/try.test.js`, `test/mcp.test.js`).
+
+## After the submission deadline
+
+The hackathon rules say the project must not change after the submission deadline, 2026-12-04 14:00 PT. From then on the code is frozen at the tag `kiroween-2026-submission`. The tag is created by the person who submits; it does not exist yet at the time of writing, and no commit of this repository creates it. The only commits allowed afterwards are the bot's refresh of `data/auction/latest.json` (see "Sources that need a key"): no code, no pages, no other file, each with the fixed commit message `Auction prices: settled day update (bot)`. The workflow enforces it: before it commits, a guard step runs `git status --porcelain` and fails the job, committing nothing, when anything other than a changed `data/auction/latest.json` differs in the working tree; the commit step then adds that one file only. `test/consistency-round2.test.js` runs the guard in a scratch repository.
 
 ## Facts
 
@@ -23,10 +27,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 227 |
-| Tasks defined | 222 |
-| Tasks ticked | 222 |
-| Tests (full `node --test` run) | 765 |
+| Requirements defined | 233 |
+| Tasks defined | 230 |
+| Tasks ticked | 230 |
+| Tests (full `node --test` run) | 796 |
 | Pages | 16 |
 | Index slots used | 14 |
 | Index slots in total | 16 |
@@ -115,7 +119,7 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | Tool | What it returns |
 |------|-----------------|
 | `list_pages` | Page number, title, source name and view of every page |
-| `render_page {page, reveal?, bindings?, fetch?, subpage?}` | The page as the real renderer draws it: 24 lines of 40 characters, plus a colour map |
+| `render_page {page, reveal?, bindings?, fetch?, tz?, subpage?}` | The page as the real renderer draws it: 24 lines of 40 characters, plus a colour map |
 | `validate_page {page}` | The findings of `tools/validate-pages.mjs` for one page |
 | `probe_api {url}` | Status, CORS header, content type, JSON shape and a verdict on browser use without a key (8 s timeout, 200 kB cap) |
 
@@ -164,12 +168,12 @@ Every page fetches from the browser, with no key and no proxy. The terms below w
 |----------|-------|--------------|-------------------------|-----------------|
 | [Open-Meteo](https://open-meteo.com/) forecast | 200, 610 | `https://api.open-meteo.com/v1/forecast` | API data are CC BY 4.0. Credit Open-Meteo, link to the licence, say if changes were made, and **include a link to Open-Meteo next to any place the data are displayed** (their example: `Weather data by Open-Meteo.com`). The free API is for non-commercial use only (under 10,000 calls a day, 5,000 an hour, 600 a minute) | <https://open-meteo.com/en/licence>, <https://open-meteo.com/en/terms> |
 | [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) air quality | 600, 610 | `https://air-quality-api.open-meteo.com/v1/air-quality` | Same CC BY 4.0 licence and non-commercial free tier. The licence page lists air quality forecasts from Copernicus Climate Change Service among the underlying data | same two pages |
-| [USGS Earthquake Hazards Program](https://earthquake.usgs.gov/) | 300 | `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson` | **Not verified.** The USGS copyright and credit pages did not answer on 2026-12-03 (time-outs), and the feed documentation that did answer states no licence | not read |
+| [USGS Earthquake Hazards Program](https://earthquake.usgs.gov/) | 300 | `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson` | Public domain for what USGS produces. The USGS copyrights page says: "USGS-authored or produced data and information are considered to be in the U.S. Public Domain." It adds that not every photograph or graphic on USGS sites is, and asks for credit: "When using information from USGS information products, publications, or websites, we ask that proper credit be given", with the example "Credit: U.S. Geological Survey Department of the Interior/USGS". The feed documentation pages (<https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php>, <https://earthquake.usgs.gov/data/comcat/>) state no separate term. Whether every event in the feed was authored by USGS (it also carries events from contributing networks) is **not verified** | <https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits> |
 | [Frankfurter](https://frankfurter.dev/) | 400 | `https://api.frankfurter.dev/v1/latest` | No key. The FAQ says the API is free, including for commercial use, and that caching is encouraged. The same site says v1 "is deprecated in favor of v2, but will continue to work". Its v1 page does not name the data source, so that the rates are ECB reference rates is **not verified**. If they are, the ECB allows free use of its published information if it is reproduced accurately and the ECB is cited as the source (<https://www.ecb.europa.eu/services/disclaimer/html/index.en.html>) | <https://frankfurter.dev/>, <https://frankfurter.dev/v1> |
-| [Where The ISS At](https://wheretheiss.at/) | 500 | `https://api.wheretheiss.at/v1/satellites/25544` | No key. The developer page asks for no more than about one request a second. It states no licence or attribution term, so those are **not verified** | <https://wheretheiss.at/w/developer> |
-| [Korea Public Data Portal](https://www.data.go.kr/) (aT wholesale market settlement API) | 620, 621 | `https://apis.data.go.kr/B552845/katSale/trades` (called by the `auction` workflow with a secret key, never by the browser; the site reads `data/auction/latest.json`) | **Not verified.** The portal pages that could be fetched on 2026-12-03 held no readable licence text (terms are set per dataset and filled in by script), so no licence is claimed. Read the "이용허락범위" field of the dataset page and add it here | <https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do> (no terms text found) |
+| [Where The ISS At](https://wheretheiss.at/) | 500 | `https://api.wheretheiss.at/v1/satellites/25544` | No key. The developer page asks for no more than about one request a second. **Not verified:** the licence and attribution terms. Read on 2026-12-03: the developer page (no licence or attribution term on it), the home page and <https://wheretheiss.at/w/about> (both show only "© 2013 Linzig, LLC", which is a copyright notice, not a licence). Tried and not found: <https://wheretheiss.at/terms> and <https://wheretheiss.at/w/terms> returned no page | <https://wheretheiss.at/w/developer>, <https://wheretheiss.at/w/about> |
+| [Korea Public Data Portal](https://www.data.go.kr/) (aT wholesale market settlement API) | 620, 621 | `https://apis.data.go.kr/B552845/katSale/trades` (called by the `auction` workflow with a secret key, never by the browser; the site reads `data/auction/latest.json`) | The dataset page of this API ("전국 공영도매시장 정산정보", service path `B552845/katSale`, provider 한국농수산식품유통공사) has the field "이용허락범위 제한 없음", that is, scope of use: no restriction, and "비용부과유무 무료" (free of charge). The portal's policy page (<https://www.data.go.kr/ugs/selectPortalPolicyView.do>) explains the KOGL (공공누리) types 0 to 4 that a provider attaches to datasets that contain works; this dataset page shows none. No attribution is demanded on the page; the credit line names the provider anyway. The use guide page (<https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do>) has dispute-mediation text and no licence text. Read 2026-12-03 | <https://www.data.go.kr/data/15141809/openapi.do>, <https://www.data.go.kr/ugs/selectPortalPolicyView.do> |
 
-Credit line: a footer under the picture, outside the 40 x 24 grid, names the provider of the page on screen with a real link and, where the terms were read, the licence (`Data: Open-Meteo (CC BY 4.0)`). It is driven by the `credit` field of the page JSON (REQ-195, REQ-196), which the validator requires on every live page. That meets Open-Meteo's request for a link next to the data. USGS, Frankfurter and Where The ISS At show a link without a licence, because their terms are "not verified" above. Page 777 (the restored bulletin) reuses the same four sources, shows all four credits once the signal is restored, and carries the same terms. Pages 620 and 621 credit the Korea Public Data Portal and aT with a link and no licence ("not verified" above).
+Credit line: a footer under the picture, outside the 40 x 24 grid, names the provider of the page on screen with a real link and, where the terms were read, the licence (`Data: Open-Meteo (CC BY 4.0)`). It is driven by the `credit` field of the page JSON (REQ-195, REQ-196), which the validator requires on every live page. That meets Open-Meteo's request for a link next to the data. Frankfurter and Where The ISS At show a link without a licence, because their terms are "not verified" above. USGS and Korea Public Data Portal: their terms were read in the consistency round 2 (above), and the credit lines of pages 300, 620 and 621 were left as they were, a link without licence text, because neither page asks for a licence mark on screen (USGS asks for credit, which the footer gives by name and link). Page 777 (the restored bulletin) reuses the same four sources, shows all four credits once the signal is restored, and carries the same terms.
 
 ## Sources that need a key
 

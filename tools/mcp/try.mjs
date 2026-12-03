@@ -4,6 +4,7 @@
 //   node tools/mcp/try.mjs 610            page 610 drawn from the bundled snapshot of its source (no network)
 //   node tools/mcp/try.mjs 610 --fetch    ask the tool to call the live adapter (needs the network)
 //   node tools/mcp/try.mjs 610 --raw      no bindings: the placeholder picture (cannot combine with --fetch)
+//   node tools/mcp/try.mjs 610 --tz +09:00  draw the Fetched time in that UTC offset (default +00:00: the tool has no browser zone)
 //   node tools/mcp/try.mjs 610 --verbose  also print the JSON-RPC request that was sent (stderr)
 //
 // It starts tools/mcp/teletext-screen.mjs, performs the real initialize + notifications/initialized +
@@ -21,7 +22,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const SERVER = join(HERE, 'teletext-screen.mjs');
 const TIMEOUT_MS = 20_000;
-const USAGE = 'usage: node tools/mcp/try.mjs <page 100-999> [--fetch | --raw] [--verbose]';
+const USAGE = 'usage: node tools/mcp/try.mjs <page 100-999> [--fetch | --raw] [--tz +hh:mm] [--verbose]';
 
 function fail(message) {
   process.stderr.write(`${message}\n`);
@@ -29,9 +30,13 @@ function fail(message) {
 }
 
 const args = process.argv.slice(2);
-const flags = new Set(args.filter((a) => a.startsWith('--')));
+const tzAt = args.indexOf('--tz');
+const tz = tzAt === -1 ? undefined : args[tzAt + 1];
+if (tzAt !== -1 && !/^([+-]\d\d:\d\d|Z)$/.test(tz ?? '')) fail(USAGE);
+const rest = tzAt === -1 ? args : args.filter((_, i) => i !== tzAt && i !== tzAt + 1);
+const flags = new Set(rest.filter((a) => a.startsWith('--')));
 const unknown = [...flags].filter((f) => !['--verbose', '--fetch', '--raw'].includes(f));
-const positional = args.filter((a) => !a.startsWith('--'));
+const positional = rest.filter((a) => !a.startsWith('--'));
 if (unknown.length || positional.length !== 1 || !/^\d{3}$/.test(positional[0]) || (flags.has('--fetch') && flags.has('--raw'))) fail(USAGE);
 const page = Number(positional[0]);
 
@@ -65,6 +70,7 @@ else if (!flags.has('--raw')) {
   bindingsLine = s.line;
   if (s.bindings) toolArgs = { page, bindings: s.bindings };
 }
+if (tz !== undefined) toolArgs = { ...toolArgs, tz };
 const messages = [
   { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'try.mjs', version: '1' } } },
   { jsonrpc: '2.0', method: 'notifications/initialized' },

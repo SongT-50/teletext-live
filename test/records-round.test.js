@@ -344,7 +344,7 @@ describe('REQ-204: calm placeholder', () => {
   test('main.js and the MCP server use the exported placeholder, not a literal', () => {
     assert.doesNotMatch(read('engine', 'main.js'), /'\?\?\?\?'/);
     assert.doesNotMatch(read('engine', 'renderer.js').replace(/\/\*[\s\S]*?\*\//g, ''), /'\?\?\?\?'/);
-    assert.match(read('tools', 'mcp', 'teletext-screen.mjs'), /fetchTime \?\? PLACEHOLDER/);
+    assert.match(read('tools', 'mcp', 'teletext-screen.mjs'), /fetchTime \? formatLocalTime\(fetchTime, \{ tzOffsetMin \}\) : PLACEHOLDER/);
   });
 });
 

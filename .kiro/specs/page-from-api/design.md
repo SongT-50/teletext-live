@@ -271,7 +271,7 @@ Item row: space, name (15), space, price (7), space, change (6), space, tonnes (
 
 On 2026-12-03 the public pages `https://www.data.go.kr/ugs/selectPublicDataUseGuideView.do` and a dataset page were requested from this session. They answered HTTP 200 but the returned HTML held no readable licence text (the terms are filled in by script and are set per dataset), and the dataset page for the settlement API could not be identified without the key. So no licence is written in the credit, and the README says "not verified". A person who holds the key should read the "??????" (permitted use) field on the dataset page and add the wording.
 
-## Rules round 3, amendment 1 (2026-12-04): house allow-list, one day table, local times
+## Rules round 3, amendment 1 (2026-12-03): house allow-list, one day table, local times
 
 ### Houses
 

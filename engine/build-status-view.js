@@ -20,8 +20,8 @@ const COLS = 40;
 
 /** Row numbers in pages/920.json that this module colours. A test checks the JSON agrees. */
 export const ROWS = Object.freeze({ state: 3, validator: 8, tests: 9, results: [13, 14, 15, 16, 17, 18], strip: 19 });
-/** Strip: first block cell and the label that ends the row (` now` at columns 33 to 36). */
-export const STRIP_COL = 9;
+/** Strip: first block cell. The legend ` Last 24 checks ` fills columns 0 to 15; the 24 blocks end at column 39. */
+export const STRIP_COL = 16;
 
 const text = (v, max = 60) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const int = (v) => (Number.isFinite(v) ? Math.trunc(v) : null);
@@ -155,7 +155,7 @@ export function buildStatusBindings(input, nowMs, { tzOffsetMin } = {}) {
     b.tests = ' Tests     not run yet';
   }
 
-  b.session = fit(` Session: ${int(s.session.checks) ?? 0} checks run, ${int(s.session.failing) ?? 0} failing`);
+  b.session = fit(` Session: ${int(s.session.checks) ?? 0} checks, ${int(s.session.failing) ?? 0} failed earlier`);
 
   const recent = s.recent.filter((r) => r && typeof r === 'object').slice(0, 6);
   recent.forEach((r, i) => {
@@ -199,7 +199,7 @@ export function buildStatusPage(pageDef, input, nowMs, opts = {}) {
       const r = s.recent[i];
       if (r && typeof r === 'object') rows[row] = recolour(rows[row], r.ok === true ? 'green' : 'red');
     });
-    // Strip: oldest at the left, newest at the right, ending at column 32. `strip` is newest first.
+    // Strip: oldest at the left, newest at the right, ending at column 39. `strip` is newest first.
     const marks = Array.from(s.strip.replace(/[^GR]/g, '').slice(0, STRIP_LEN)).reverse();
     const cells = rows[ROWS.strip].cells.map((c) => ({ ...c }));
     marks.forEach((m, i) => {

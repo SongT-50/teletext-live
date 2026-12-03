@@ -284,7 +284,7 @@ describe('render_page (REQ-108, REQ-109)', () => {
     const full = await c.call('render_page', { page: 400, bindings: { GBP_USD: '  1.2345', fetchTime: '2026-01-02T03:04:05Z' } });
     const lines = textOf(full)[0].split('\n');
     assert.ok(lines.some(l => l.includes('GBP') && l.includes('1.2345')));
-    assert.ok(lines.some(l => l.includes('Fetched: 2026-01-02T03:04:05Z')));
+    assert.ok(lines.some(l => l.includes('Fetched: 02Jan 03:04 +00:00')));
     assert.ok(lines.some(l => l.includes(PLACEHOLDER)), 'unbound keys render as the placeholder');
     lines.forEach(l => assert.equal(l.length, 40));
     assert.ok(jsonOf(full, 1).bindingsUsed.includes('GBP_USD'));

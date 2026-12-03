@@ -294,9 +294,8 @@ describe('REQ-216: page 920 renders 24 x 40 in every state', () => {
     assert.match(cells(ROWS.validator), /\{\{validator\}\}/);
     assert.match(cells(ROWS.tests), /\{\{tests\}\}/);
     ROWS.results.forEach((r, i) => assert.match(cells(r), new RegExp(`\\{\\{r${i}\\}\\}`)));
-    assert.equal(cells(ROWS.strip).slice(0, STRIP_COL).trim(), 'Last 24');
+    assert.equal(cells(ROWS.strip).slice(0, STRIP_COL).trim(), 'Last 24 checks');
     assert.equal(cells(ROWS.strip).slice(STRIP_COL, STRIP_COL + 24).trim(), '');
-    assert.equal(cells(ROWS.strip).slice(STRIP_COL + 24).trim(), 'now');
     assert.equal(def920.view, 'buildstatus');
     assert.equal(def920.source, undefined);
     assert.equal(def920.credit, undefined);
@@ -363,7 +362,7 @@ describe('REQ-216: page 920 renders 24 x 40 in every state', () => {
     const stop = grid(build({ status: statusOf([stopRun(okV, okT), 0, { sessionId: 's' }]) }));
     assert.match(stop[6], /^ Event Stop\s*$/);
     assert.match(grid(build({ status: empty }))[6], /^ Event SessionStart \(no check\)\s*$/);
-    assert.match(g[10], /^ Session: 4 checks run, 0 failing\s*$/);
+    assert.match(g[10], /^ Session: 4 checks, 0 failed earlier\s*$/);
     // A different zone moves the clock, and the age grows with `now`.
     const west = buildStatusBindings({ status: green }, NOW + 2 * 3600 * 1000, { tzOffsetMin: -300 });
     assert.match(west.when, /^ Run {3}03Dec 04:16 -05:00 \(2 h ago\)$/);
@@ -372,11 +371,11 @@ describe('REQ-216: page 920 renders 24 x 40 in every state', () => {
   test('strip: oldest at the left, newest at the right, green G and red R blocks, shorter strips right-aligned', () => {
     const p = build({ status: red }); // strip is newest first: R R G
     const row = p.rows[ROWS.strip].cells;
-    assert.equal(row.slice(0, STRIP_COL).map((c) => c.ch).join('').trim(), 'Last 24');
+    assert.equal(row.slice(0, STRIP_COL).map((c) => c.ch).join('').trim(), 'Last 24 checks');
     const blocks = row.slice(STRIP_COL, STRIP_COL + 24);
     assert.equal(blocks.slice(0, 21).every((c) => c.ch === ' '), true);
     assert.deepEqual(blocks.slice(21).map((c) => [c.ch, c.fg]), [['\u2588', 'green'], ['\u2588', 'red'], ['\u2588', 'red']]);
-    assert.equal(row.slice(STRIP_COL + 24).map((c) => c.ch).join('').trim(), 'now');
+    assert.equal(row.length, STRIP_COL + 24, 'the blocks end at column 39');
     const many = { ...green, strip: 'GRGRGRGRGRGRGRGRGRGRGRGR' };
     const m = build({ status: many }).rows[ROWS.strip].cells.slice(STRIP_COL, STRIP_COL + 24);
     assert.ok(m.every((c) => c.ch === '\u2588'));

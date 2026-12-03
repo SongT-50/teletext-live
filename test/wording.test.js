@@ -73,15 +73,15 @@ describe('REQ-219: the README starts with "Try it in 60 seconds"', () => {
     const block = /```bash\n([\s\S]*?)```/.exec(box)[1].trim().split('\n');
     assert.equal(block.length, 3);
     assert.match(block[0], /^git clone https:\/\/github\.com\/SongT-50\/teletext-live && cd teletext-live$/);
-    assert.equal(block[1], 'node tools/mcp/try.mjs 610');
+    assert.equal(block[1], 'node tools/mcp/try.mjs 610 --fetch');
     assert.match(block[2], /^kiro-cli chat --v3 --agent page-maker --no-interactive --require-mcp-startup --trust-all-tools ".+"$/);
   });
 
-  test('one sentence says 960 characters, same picture, character for character, and that a test pins every cell', () => {
-    assert.match(box, /The whole screen is 960 characters \(40 x 24\), so the agent reads the same picture a person sees, character for character, and a test pins every cell/);
+  test('one sentence says 960 characters, the same grid a person sees, and that a test pins every cell of the offline picture', () => {
+    assert.match(box, /The whole screen is 960 characters \(40 x 24\), so the agent reads the same grid a person sees, and a test pins every cell of the offline picture/);
     assert.equal(40 * 24, 960);
     assert.ok(existsSync(join(ROOT, 'test', 'try.test.js')));
-    assert.match(box, /Node 21 or newer, no install, no Kiro and no network/);
+    assert.match(box, /Node 21 or newer, no install and no Kiro, and with `--fetch` it needs the network/);
   });
 
   test('README, docs and steering name try.mjs, page 920 and data/build-status.json', () => {

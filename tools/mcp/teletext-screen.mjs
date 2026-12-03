@@ -12,6 +12,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PLACEHOLDER, resolveBindings } from '../../engine/renderer.js';
+import { formatLocalTime } from '../../engine/local-time.js';
 import { validatePage, validateLost } from '../validate-pages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -107,8 +108,9 @@ function withoutSlot(pageDef, notes, noted = false) {
  * Mirrors engine/main.js renderWithSubPages() and renderWithMapRows(); everything else
  * (padding, truncation, bindings, fastext, fragments) is resolveBindings() from the renderer.
  */
-function compose(pageDef, bindings, fetchTime, subpage, notes) {
-  const ft = fetchTime ?? PLACEHOLDER;
+function compose(pageDef, bindings, fetchTime, subpage, notes, tzOffsetMin = 0) {
+  // The same formatter as the site (engine/local-time.js). The tool has no viewer zone: +00:00 unless "tz" is passed.
+  const ft = fetchTime ? formatLocalTime(fetchTime, { tzOffsetMin }) : PLACEHOLDER;
   const parse = (v) => {
     if (typeof v !== 'string') return v;
     try { return JSON.parse(v); } catch { return []; }
@@ -168,6 +170,14 @@ function compose(pageDef, bindings, fetchTime, subpage, notes) {
   return { resolved: resolveBindings(withoutSlot(pageDef, notes), { ...bindings, fetchTime: ft }), subpage: 1, subpages: 1 };
 }
 
+/** "tz": "+hh:mm", "-hh:mm" or "Z" -> minutes east of UTC; absent -> 0 (the tool has no viewer zone). */
+function parseTz(tz) {
+  if (tz === undefined || tz === 'Z') return 0;
+  const m = typeof tz === 'string' ? tz.match(/^([+-])(\d\d):(\d\d)$/) : null;
+  if (!m || Number(m[2]) > 14 || Number(m[3]) > 59) throw new ToolError('"tz" must be an offset like +09:00, -05:30 or Z.');
+  return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
+}
+
 async function renderPage(args) {
   const n = pageArg(args);
   if (args.reveal !== undefined && typeof args.reveal !== 'boolean') throw new ToolError('"reveal" must be true or false.');
@@ -176,6 +186,7 @@ async function renderPage(args) {
   if (args.bindings !== undefined && (typeof args.bindings !== 'object' || args.bindings === null || Array.isArray(args.bindings))) {
     throw new ToolError('"bindings" must be an object of string values.');
   }
+  const tzOffsetMin = parseTz(args.tz);
   const pageDef = await loadPageFile(n);
   if (!Array.isArray(pageDef.rows)) throw new ToolError(`pages/${n}.json has no "rows" array.`);
 
@@ -212,7 +223,7 @@ async function renderPage(args) {
   }
   if (pageDef.view === 'lost') notes.push('"view": "lost": drawn from the static skeleton; the engine draws this page from game state.');
 
-  const { resolved, subpage, subpages } = compose(pageDef, bindings, fetchTime, args.subpage ?? 1, notes);
+  const { resolved, subpage, subpages } = compose(pageDef, bindings, fetchTime, args.subpage ?? 1, notes, tzOffsetMin);
 
   const reveal = args.reveal === true;
   const lines = [];
@@ -414,6 +425,7 @@ const TOOLS = [
         reveal: { type: 'boolean', description: 'Show concealed text. Default false.' },
         bindings: { type: 'object', additionalProperties: true, description: 'Values for {{key}} placeholders, e.g. {"fetchTime":"2026-01-01T00:00:00Z"}. Special keys: __rows__ (JSON array of row objects) and __mapRows__.' },
         fetch: { type: 'boolean', description: 'Call sources/<source>.js fetch() for live data (network). Default false.' },
+        tz: { type: 'string', description: 'Offset used to draw the Fetched time: +hh:mm, -hh:mm or Z. Default +00:00, because the tool has no viewer zone; the browser uses its own.' },
         subpage: { type: 'integer', minimum: 1, description: 'Sub-page number (1-based) for pages whose data is split into sub-pages. Default 1.' },
       },
       required: ['page'],

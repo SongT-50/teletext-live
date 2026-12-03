@@ -28,7 +28,7 @@
     { "fg": "white", "bg": "black", "cells": "{{r3}}                                  " },
     { "fg": "white", "bg": "black", "cells": "{{r4}}                                  " },
     { "fg": "white", "bg": "black", "cells": "{{r5}}                                  " },
-    { "fg": "white", "bg": "black", "cells": " Last 24                          now   " },
+    { "fg": "white", "bg": "black", "cells": " Last 24 checks                         " },
     { "fg": "white", "bg": "black", "cells": " Public site: state at the last commit. " },
     { "fg": "white", "bg": "black", "cells": " Live updates only when served from a   " },
     { "fg": "white", "bg": "black", "cells": " working tree where hooks run.          " },

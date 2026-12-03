@@ -65,6 +65,20 @@ jobs:
           node tools/fetch-auction.mjs --date "$AUCTION_DATE" | tee table.txt
           { echo '```'; cat table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           rm table.txt
+      - name: Guard, only the data file may change
+        if: github.event_name != 'workflow_dispatch' || inputs.date == ''
+        run: |
+          # After the submission deadline the only commits are the bot's data refresh. Anything else changed in
+          # the working tree (a tool that wrote another file, a stray file) stops the job before a commit is made.
+          changed="$(git status --porcelain)"
+          if [ -z "$changed" ]; then
+            exit 0
+          fi
+          if [ "$changed" != " M data/auction/latest.json" ]; then
+            echo "::error::Refusing to commit: something other than a changed data/auction/latest.json is different in the working tree:"
+            echo "$changed"
+            exit 1
+          fi
       - name: Commit the file when it changed
         if: github.event_name != 'workflow_dispatch' || inputs.date == ''
         run: |

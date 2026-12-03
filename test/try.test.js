@@ -65,7 +65,7 @@ describe('REQ-218: try.mjs prints what the render_page tool returns', () => {
     assert.ok(!picture.includes('__rows__'), 'no raw marker');
     assert.match(picture, /NOW {2}11C/);
     assert.match(picture, /AQI {2}44 {2}MODERATE/);
-    assert.match(picture, /Fetched: 2026-12-03T03:00:00Z/);
+    assert.match(picture, /Fetched: 03Dec 03:00 \+00:00/);
   });
 
   test('every page with a snapshot is complete by default (no placeholder, no __rows__, 24 x 40) and says so', () => {

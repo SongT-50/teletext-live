@@ -1043,7 +1043,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 227);
+    assert.equal(total, 233);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));

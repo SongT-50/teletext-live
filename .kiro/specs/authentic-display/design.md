@@ -289,7 +289,7 @@ The writer lives in `tools/hooks/status.mjs` because hooks are dev tooling and t
 
 ## The record
 
-`last` is the run just recorded. `standing` is the latest result of each check, so a write-hook run that only ran the validator does not erase a failing test result from the earlier Stop run. The state line reads `standing` and shows the test counts (amended 2026-12-04): `ALL GREEN 564/564`, `3 FAILING 561/564` (3 failing tests), `VALIDATOR FAIL 564/564`. The old `ALL GREEN 2/2` counted checks, which nobody could interpret. Alternatives considered: the state of the last run only (a one-check run would show green over a red test suite), and the share of failing runs in the last 24 (a fixed failure would stay red for 24 runs). The standing rule matches what a person means by "is the build green now".
+`last` is the run just recorded. `standing` is the latest result of each check, so a write-hook run that only ran the validator does not erase a failing test result from the earlier Stop run. The state line reads `standing` and shows the test counts (amended 2026-12-03): `ALL GREEN 564/564`, `3 FAILING 561/564` (3 failing tests), `VALIDATOR FAIL 564/564`. The old `ALL GREEN 2/2` counted checks, which nobody could interpret. Alternatives considered: the state of the last run only (a one-check run would show green over a red test suite), and the share of failing runs in the last 24 (a fixed failure would stay red for 24 runs). The standing rule matches what a person means by "is the build green now".
 
 Skipped runs (most write-hook lines, see REQ-201) update `last` and the session but are not results: of the 202 lines in `FIRINGS.log` at the start of this round, 85 were skipped writes. Counting them would push every real result out of the last 6.
 
@@ -307,10 +307,10 @@ The session is the counter pair `checks` and `failing`. A Stop run adds 2 checks
 | 7 | `Run   03Dec 18:14 +09:00 (5 min ago)` | white |
 | 8 | `Validator  PASS  <summary>` | green or red |
 | 9 | `Tests      PASS  <pass>/<total>` | green or red |
-| 10 | `Session: <n> checks run, <m> failing` | white |
+| 10 | `Session: <n> checks, <m> failed earlier` | white |
 | 12 | `LAST 6 RESULTS, NEWEST FIRST` | yellow |
 | 13-18 | `<HH:MM> PASS|FAIL <what> <file>` | green or red per row |
-| 19 | `Last 24 <24 blocks> now` | per cell |
+| 19 | `Last 24 checks <24 blocks>` | per cell |
 | 20-22 | the note: public site = state at the last commit; live only from a working tree where hooks run | white |
 | 23 | Fastext bar (red 100, green 910) | |
 
@@ -358,3 +358,14 @@ Covers REQ-249 to REQ-251 and the amendments to REQ-197 and REQ-198.
 - **Trial notes (REQ-251).** A plain markdown file under `docs/`. It is a record, not a feature: nothing reads it at run time. A test checks the statement of scope, the five findings with their ids, the quote, and that no figure from page 910 is claimed.
 - **Transcripts (REQ-197, REQ-198).** Files are copied byte for byte; a test compares nothing with the source (the source folder is outside the repository) but the index test checks names, rows and the statement of what is not recorded. Hashes were compared once, by hand, and are in the task result.
 - **Risks.** The index list text is pinned by several tests by slot number, not by title, so changing the title of slot 4 does not move any slot. Page 101 is pinned by REQ-083 (the REVEAL hint, no code and no `777`), REQ-167 (no `F5` or `F6`) and the 910 hint (`910 = log (x x resets)`); all three stay.
+
+## Consistency round 2 (2026-12-03)
+
+Covers REQ-252 to REQ-257.
+
+- **Log (REQ-252).** Text only. The test reads `git log -1 --format=%cd --date=short` and skips that one check when git or the history is not there (a source archive); the transcripts-index check always runs.
+- **Page 920 (REQ-253).** `buildStatusBindings` writes the session line; `pages/920.json` row 19 carries the legend. `STRIP_COL` becomes 16. The strip colours code is unchanged because it reads `STRIP_COL`.
+- **Fetch row (REQ-254).** `formatLocalTime(value, { tzOffsetMin })` gets an optional second argument: when `tzOffsetMin` is a finite number the offset is applied to the UTC time and the UTC getters are read; without it the local getters are read as before. `render_page` imports it from `../../engine/local-time.js` (tools may import from `engine/`), converts `fetchTime` once in `compose`, and passes `tzOffsetMin` 0 or the parsed `tz`. A `fetchTime` that is not an ISO time passes through unchanged, so a caller's own text still appears as written.
+- **Licences (REQ-255).** README text only; the "credit" fields in the page JSON are not changed, because a licence was already shown only where the terms were read, and the credit text is pinned by tests.
+- **Guard (REQ-256).** One workflow step, `Guard: only the data file may change`, with the same `if` as the commit step. The test runs the step's script with bash in a scratch git repository (clean, only the data file changed, the data file plus another file, an untracked other file) and skips when bash is not found.
+- **Counts (REQ-257).** A test reads the loop bounds out of the two test files and the numbers out of the sentences; no sentence is rewritten unless the test fails.

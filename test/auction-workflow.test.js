@@ -177,12 +177,12 @@ describe('REQ-240: docs, steering, agent and skill state the round', () => {
     assert.ok(existsSync(join(ROOT, 'data', 'auction', 'names.json')));
   });
 
-  test('amendment 1 (2026-12-04): REQ-243 to REQ-248 and T-209 to T-216, all ticked with a result', () => {
+  test('amendment 1 (2026-12-03): REQ-243 to REQ-248 and T-209 to T-216, all ticked with a result', () => {
     const req = read('.kiro', 'specs', 'page-from-api', 'requirements.md');
     const tasks = read('.kiro', 'specs', 'page-from-api', 'tasks.md');
-    assert.match(req, /## Rules round 3, amendment 1 \(2026-12-04\)/);
+    assert.match(req, /## Rules round 3, amendment 1 \(2026-12-03\)/);
     for (let n = 243; n <= 248; n++) assert.match(req, new RegExp(`^\\*\\*REQ-${n}\\*\\*`, 'm'), `REQ-${n}`);
-    for (let n = 209; n <= 216; n++) assert.match(tasks, new RegExp(`^- \\[x\\] \\*\\*T-${n}\\*\\*[^\\n]*\\n\\s+Result 2026-12-0[45]`, 'm'), `T-${n} ticked with a result`);
+    for (let n = 209; n <= 216; n++) assert.match(tasks, new RegExp(`^- \\[x\\] \\*\\*T-${n}\\*\\*[^\\n]*\\n\\s+Result 2026-12-03`, 'm'), `T-${n} ticked with a result`);
     assert.match(req, /Amended by REQ-243/);
   });
 

@@ -8,7 +8,7 @@ teletext-live/
 ├── README.md               # Usage, judges' notes, page table, requirement counts
 ├── LICENSE
 ├── .github/
-│   ├── workflows/auction.yml # Scheduled (3 x a day) and manual: runs tools/fetch-auction.mjs with the secret DATA_GO_KR_API_KEY and commits data/auction/latest.json when it changed
+│   ├── workflows/auction.yml # Scheduled (3 x a day) and manual: runs tools/fetch-auction.mjs with the secret DATA_GO_KR_API_KEY and commits data/auction/latest.json when it changed (a guard step fails the job if any other file changed)
 │   └── workflows/test.yml  # CI: validator + the one test command on push and pull_request (ubuntu, windows, Node 22); only checkout and setup-node at v4
 ├── .gitattributes          # Forces LF for text files on every platform, marks fonts and images binary (tests compare bytes)
 ├── fonts/
@@ -88,6 +88,7 @@ teletext-live/
 │   ├── auction-tool.test.js # Rules round 3: the fetch tool from a synthetic fixture (filter, weighted average, dates, aggregates only, romanisation, key handling, exit codes)
 │   ├── auction-pages.test.js # Rules round 3: sources/auction.js, pages 620 and 621, font glyphs, index and kiosk
 │   ├── auction-workflow.test.js # Rules round 3: the workflow file and the docs that state the round
+│   ├── consistency-round2.test.js # Consistency round 2: LOG dates and wording, page 920 session line and legend, render_page fetch row and tz, licence table, After-the-deadline section and the workflow guard (run in a scratch repo), property-test counts
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── data/

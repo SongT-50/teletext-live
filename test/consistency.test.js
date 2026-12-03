@@ -362,9 +362,11 @@ describe('REQ-191: data sources and licences', () => {
   test('a provider whose terms were not read is marked "not verified", not given a guessed licence', () => {
     const usgs = section.split('\n').find(l => l.includes('USGS Earthquake')) ?? '';
     const iss = section.split('\n').find(l => l.includes('Where The ISS At')) ?? '';
-    assert.match(usgs, /Not verified/i);
+    // USGS was read in consistency round 2 (REQ-255): the public-domain claim is allowed only with the quoted rule and its URL.
+    assert.match(usgs, /"USGS-authored or produced data and information are considered to be in the U\.S\. Public Domain\."/);
+    assert.ok(usgs.includes('https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits'));
     assert.match(iss, /not verified/i);
-    assert.ok(!/public domain/i.test(usgs), 'no unchecked public-domain claim');
+    assert.ok(!/public domain|CC0|CC BY/i.test(iss), 'no unchecked licence claim');
   });
 
   test('every host an adapter calls appears in the section', () => {

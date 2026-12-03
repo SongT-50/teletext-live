@@ -1,5 +1,5 @@
 /**
- * Rules round 3, amendment 1 (2026-12-04), REQ-247: a fetch or settlement time is drawn in the viewer's
+ * Rules round 3, amendment 1 (2026-12-03), REQ-247: a fetch or settlement time is drawn in the viewer's
  * local time as "DDMon HH:MM +hh:mm", never as an ISO string in UTC. The stored value stays ISO.
  * The zone is switched through process.env.TZ for one check at a time and put back after it.
  */
@@ -93,9 +93,9 @@ describe('REQ-247: where the time is drawn', () => {
     assert.ok(none.some((t) => t.startsWith(' Fetched: ----')));
   });
 
-  test('the MCP tool is untouched: it draws the value it is given', () => {
+  test('the MCP tool draws a time with the site formatter, in +00:00 unless tz is given (amended by REQ-254)', () => {
     const mcp = read('tools', 'mcp', 'teletext-screen.mjs');
-    assert.ok(!/local-time/.test(mcp));
+    assert.match(mcp, /formatLocalTime/);
   });
 });
 

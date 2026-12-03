@@ -12,15 +12,21 @@ const pad2 = (n) => String(n).padStart(2, '0');
  * "03Dec 17:26 +09:00" for an ISO time string, from the local getters and the offset in force at that moment.
  * A value that is not a time (placeholder dots, "----", text) is returned as a string unchanged; null and undefined give ''.
  */
-export function formatLocalTime(value) {
+export function formatLocalTime(value, { tzOffsetMin } = {}) {
   if (value === null || value === undefined) return '';
   const text = String(value);
   if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text)) return text;
   const d = new Date(text);
   if (Number.isNaN(d.getTime())) return text;
-  const off = -d.getTimezoneOffset();
+  // With an explicit offset (minutes east of UTC) the UTC fields of the shifted time are read; without one, the viewer's zone.
+  const fixed = Number.isFinite(tzOffsetMin);
+  const t = fixed ? new Date(d.getTime() + tzOffsetMin * 60000) : d;
+  const off = fixed ? tzOffsetMin : -d.getTimezoneOffset();
   const abs = Math.abs(off);
-  return `${pad2(d.getDate())}${MONTHS[d.getMonth()]} ${pad2(d.getHours())}:${pad2(d.getMinutes())} ` +
+  const [day, mon, hh, mm] = fixed
+    ? [t.getUTCDate(), t.getUTCMonth(), t.getUTCHours(), t.getUTCMinutes()]
+    : [t.getDate(), t.getMonth(), t.getHours(), t.getMinutes()];
+  return `${pad2(day)}${MONTHS[mon]} ${pad2(hh)}:${pad2(mm)} ` +
     `${off < 0 ? '-' : '+'}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
 }
 

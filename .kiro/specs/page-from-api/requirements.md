@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/lost-broadcast/requirements.md` (last used: REQ-101). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 61 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248; REQ-130 to REQ-152 and REQ-166 to REQ-228 and REQ-249 to REQ-251 belong to `authentic-display`). The other three specs define 166 (44 in `teletext-live`, 33 in `lost-broadcast`, 89 in `authentic-display`), so 227 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 61 requirements** (REQ-102 to REQ-129, REQ-153 to REQ-160, REQ-161 to REQ-165 and REQ-229 to REQ-248; REQ-130 to REQ-152 and REQ-166 to REQ-228 and REQ-249 to REQ-257 belong to `authentic-display`). The other three specs define 166 (44 in `teletext-live`, 33 in `lost-broadcast`, 95 in `authentic-display`), so 233 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 "Anyone can add a page" becomes a repeatable procedure. A person names a public, keyless, CORS-enabled JSON API. A Kiro agent (`page-maker`) turns it into a live teletext page with a source adapter, a page file, tests and docs. While it works, the agent reads the rendered 40 × 24 grid as text through an MCP server (`teletext-screen`) instead of guessing from JSON.
 
@@ -461,7 +461,7 @@ As a contributor, I want the suite to run anywhere.
 
 - No test or fixture SHALL need the network or `DATA_GO_KR_API_KEY`. Tests of the tool use a synthetic fixture (the two house codes of REQ-243 and a third invented code, invented items and numbers) and an injected `fetch`; the one process test of the command line runs without the variable and expects the "no key" exit. A test fails when sources/, pages/, engine/, a test file or a fixture mentions the key parameter `serviceKey`, apart from the tool and its own test.
 
-## Rules round 3, amendment 1 (2026-12-04): the first real run, two defects and a note from the screen
+## Rules round 3, amendment 1 (2026-12-03): the first real run, two defects and a note from the screen
 
 The first real run of `.github/workflows/auction.yml` with the repository secret committed `data/auction/latest.json` (settled date 2026-12-02, 531 rows, 154 items). Reading it showed two defects in the tool, and the person at the trial screen reported a third problem in how times are shown. The defects are in REQ-231 and REQ-232 as written above; this section changes them, and the sentences of those two requirements that it replaces are marked "Amended by REQ-243" in place.
 
@@ -505,7 +505,7 @@ As a visitor, I want a time on the screen to look like the clock in the header a
 - Every page that shows a fetch or settlement time (200, 300, 400, 500, 600, 610, 620, 621, the restored page 777, and the snapshot marker row) SHALL show it as `DDMon HH:MM +hh:mm` in the viewer's local time, for example `Fetched: 03Dec 17:26 +09:00`, within 40 cells. The ISO value stays the stored and cached value; only the drawing changes. A value that cannot be read as a time is shown unchanged.
 - A pure module `engine/local-time.js` (no imports) SHALL make the string, from local time with the offset of that moment, never from UTC. The snapshot marker SHALL name the local date.
 - Page 900 SHALL show the full ISO value of the last fetch of the page it describes, on the row under the page number, so the machine form stays available.
-- The MCP tool `render_page` SHALL keep drawing the value it is given, unchanged, so that its output is the same on every call (REQ-222 stays true for the header).
+- The MCP tool `render_page` SHALL keep drawing the value it is given, unchanged, so that its output is the same on every call (REQ-222 stays true for the header). Amended by REQ-254 (2026-12-03): a fetch time is drawn with the site formatter, in +00:00 unless `tz` is passed; the output is still the same on every call.
 
 **REQ-248** - Records  
 As a reader, I want this amendment in every place that states the rules.
