@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 80 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-222; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 198 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 86 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-228; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 204 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -682,3 +682,55 @@ As a viewer, I want the header clock to be right the moment a page appears, not 
 
 - The index table has a row for each of the sessions 12 to 17 (agent, purpose, outcome).
 - The index states which sessions are not in the folder: the first seven sessions of 2026-12-01, and session 18 (the session that added sessions 12 to 17 and fixed the header clock), which is not recorded until a later commit adds it. No sentence in the repository says that every prompt and every output is recorded.
+
+
+---
+
+# Round 5 (2026-12-03): package and audit
+
+Two Kiro features this repo had not used. Both were checked against the Kiro documentation first (kiro.dev/docs/powers, /docs/powers/create, /docs/custom-agents/subagents, read on 2026-12-03) and against `kiro-cli --help` on this machine (kiro-cli 3.8.1). New ids continue after REQ-222 and T-188.
+
+What the documentation says, and what this machine offers:
+
+- **Powers** follow the Agent Plugins format: a directory with a required `plugin.json` (`$schema`, `name` in kebab-case, `version`, `description`, `author.name`, `keywords`), optional `skills/<name>/SKILL.md`, an optional `mcp.json` (`mcpServers`, `type: "stdio"`) and the Kiro-only `dev.kiro/INSTRUCTIONS.md` and `dev.kiro/steering/*.md`. `kiro-cli powers install <NAME_OR_PATH>` installs from a catalogue name or a local path; `kiro-cli powers uninstall <name>` removes it. `kiro-cli powers` has no `list` command.
+- **Sub-agents** run in parallel with their own context. An agent can start them only when it has the `subagent` tool (CLI V3: `invoke_sub_agent`). The session that did this round was given read, write, shell and resource-loading tools and no sub-agent tool, so the audit could not be run in parallel and was run one spec after another (REQ-226).
+
+**REQ-223** - The Teletext Live Power has the documented layout  
+As someone with my own Kiro, I want to install one Power that teaches my agent how to add a Teletext Live page.
+
+- `powers/teletext-page-author/plugin.json` has `$schema` `https://agent-plugins.org/schemas/1.0.0/plugin.schema.json`, `name` `teletext-page-author` (kebab-case), a semantic `version`, a `description`, `author.name`, a non-empty `keywords` array, `license` `MIT` and `repository` equal to the `origin` of this repo.
+- The Power has `skills/add-teletext-page/SKILL.md`, `mcp.json`, `dev.kiro/INSTRUCTIONS.md` and `dev.kiro/steering/` with the three steering files.
+- `dev.kiro/INSTRUCTIONS.md` is short, says that the Power works inside a clone of Teletext Live (the MCP server is `tools/mcp/teletext-screen.mjs` of that clone), and points to the skill.
+- `powers/` is listed in `structure.md` as a source directory, so the "repo root contains only" rule stays true.
+
+**REQ-224** - The Power does not fork the source of truth  
+As the maintainer, I want one place to change a rule.
+
+- `powers/teletext-page-author/skills/add-teletext-page/SKILL.md` and the three files in `dev.kiro/steering/` are byte-for-byte copies of `.kiro/skills/add-teletext-page/SKILL.md` and `.kiro/steering/product.md`, `structure.md` and `tech.md` (a link would not survive `git clone` on Windows). A test compares them and names the file that differs.
+- The `teletext-screen` entry of `powers/teletext-page-author/mcp.json` has the same `command` and `args` as the entry in `.kiro/settings/mcp.json`, `type` `stdio`, and no secrets and no API key.
+- No other file of the Power carries rules: `INSTRUCTIONS.md` only points to the skill and the steering.
+
+**REQ-225** - Installing the Power is documented and its result is recorded as it happened  
+As a reader, I want the real command and the real output, not a described one.
+
+- The README has a short section "Use it in your own Kiro" with `kiro-cli powers install <path to powers/teletext-page-author>` and the uninstall command, and says that the MCP server runs from a clone of this repo.
+- The output of the install command that was run on this machine is in `docs/kiro-sessions/LOG.md`. A step that needs the marketplace or the IDE (Powers panel, Add Custom Power) and that could not be run is named there as a manual step, not claimed.
+
+**REQ-226** - Four spec audits, one report  
+As a judge, I want to see what was checked in each spec and what was changed.
+
+- Each spec is audited for three things: every ticked task has evidence in code or tests, every REQ id is cited by a task, no task cites an undefined REQ id.
+- `docs/kiro-sessions/AUDIT-2026-12-03.md` has one section per spec (what was checked, findings, what was fixed), a summary, and a line that says whether the four audits ran as parallel sub-agents or one after another, and why.
+- The fixes are records only (spec text). No behaviour changes.
+
+**REQ-227** - Task citations stay honest  
+As a reader, I want every requirement to lead to a task.
+
+- A test over all four specs fails when a requirement is cited by no task, when a task cites no REQ id on its first line, or when a task cites an id that no `requirements.md` defines. Ranges (`REQ-214 to REQ-221`) are expanded.
+- T-18 cites REQ-032, T-29 cites REQ-040 to REQ-046 and T-30 cites the ids that existed when it was written; the words they cited before are gone.
+
+**REQ-228** - What really ran is recorded  
+As a judge, I want an honest statement per feature.
+
+- `docs/kiro-sessions/LOG.md` has one entry for this round in the five-line form: date, prompt, API (`none`), files, tests. It says which part ran for real (the install command, the audit) and which did not (sub-agents), and why.
+- The README does not claim parallel sub-agents.

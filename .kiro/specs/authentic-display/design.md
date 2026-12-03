@@ -340,3 +340,10 @@ Covers REQ-222.
 - The `renderPage` hook order is unchanged: the render hook still runs after the cells exist.
 - `tools/mcp/teletext-screen.mjs` does not call `renderPage`; it keeps the page file text, so its row 0 is the fixed placeholder and its output is the same on every call. The tool description and the README say so.
 - Not checked in a browser in this round: the claim "right on the first frame" rests on the stamp running in the same synchronous call that builds the cells, before the browser can paint.
+
+
+## Round 5 (2026-12-03): package and audit
+
+**Power.** `powers/teletext-page-author/` follows the Agent Plugins layout of the Kiro documentation. Nothing is written twice by hand: `skills/add-teletext-page/SKILL.md` and `dev.kiro/steering/{product,structure,tech}.md` are copies of the repo's own files, and `test/power-audit.test.js` fails with the file name when a copy differs (REQ-224). Symbolic links were rejected because a Windows checkout without the link privilege turns them into text files. `mcp.json` repeats the command and arguments of `.kiro/settings/mcp.json` and the test compares them. The server path is relative (`tools/mcp/teletext-screen.mjs`), so the Power works inside a clone of this repo and says so in `INSTRUCTIONS.md`.
+
+**Audit.** The three checks are mechanical for REQ citations (parse `_(REQ-...)_`, expand ranges, compare with the defined ids) and manual for evidence (open the file or test a task names). The mechanical part became `test/power-audit.test.js` so the drift cannot return (REQ-227). The audit script itself was a throw-away and is not in the repo.

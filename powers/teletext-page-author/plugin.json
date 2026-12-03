@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "teletext-page-author",
+  "version": "1.0.0",
+  "description": "Add a page to a Teletext Live board: the 40 x 24 rules, the page JSON and source adapter contract, and a read-only MCP server that renders the page as text and probes keyless APIs.",
+  "author": {
+    "name": "Tae Eun Song",
+    "url": "https://github.com/SongT-50"
+  },
+  "keywords": [
+    "teletext",
+    "teletext-live",
+    "teletext page",
+    "40x24",
+    "videotex",
+    "public api",
+    "open data",
+    "data page"
+  ],
+  "homepage": "https://github.com/SongT-50/teletext-live",
+  "repository": "https://github.com/SongT-50/teletext-live",
+  "license": "MIT"
+}

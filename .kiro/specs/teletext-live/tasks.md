@@ -56,7 +56,7 @@ Tasks are ordered by dependency. Complete each task before starting the next unl
 
 - [x] **T-17** Create `pages/101.json`: static about/help page. Covers digit navigation, Fastext keys, HOLD, REVEAL, URL hash sharing. 40 × 24 exactly. Fastext: red → 100. _(REQ-041)_
 
-- [x] **T-18** Create `pages/200.json`: weather page with `"source": "weather"`, `refreshSeconds: 300`. Rows contain `{{CITY_temp}}` and `{{CITY_condition}}` bindings for all 10 cities, source URL row, `{{fetchTime}}` row. 40 × 24 exactly. _(REQ-042)_
+- [x] **T-18** Create `pages/200.json`: weather page with `"source": "weather"`, `refreshSeconds: 300`. Rows contain `{{CITY_temp}}` and `{{CITY_condition}}` bindings for all 10 cities, source URL row, `{{fetchTime}}` row. 40 × 24 exactly. _(REQ-042, REQ-032)_
 
 - [x] **T-19** Create `pages/300.json`: earthquakes page with `"source": "earthquakes"`, `refreshSeconds: 300`, `subPageRotateSeconds: 10`. Static header rows + `__rows__` injection zone. Error state rows declared inline. 40 × 24 base template. _(REQ-043)_
 
@@ -86,9 +86,10 @@ Tasks are ordered by dependency. Complete each task before starting the next unl
 
 - [x] **T-28** Add `aria-label` to the grid container (`role="region"`, `aria-label="Teletext display"`) and to each interactive control. _(REQ-050)_
 
-- [x] **T-29** Write `test/smoke.sh`: starts `python3 -m http.server 8765`, curls each of the 7 page URLs, checks for `<!DOCTYPE html>` in the response, kills the server. _(design test strategy)_
+- [x] **T-29** Write `test/smoke.sh`: starts `python3 -m http.server 8765`, curls each of the 7 page URLs, checks for `<!DOCTYPE html>` in the response, kills the server. _(REQ-040 to REQ-046)_
 
-- [x] **T-30** Run all tests (`node --test test/renderer.test.js test/sources.test.js test/grid-invariant.js`), fix any failures. Confirm zero console errors on first load in Chrome and Firefox. _(all REQ)_
+- [x] **T-30** Run all tests (`node --test test/renderer.test.js test/sources.test.js test/grid-invariant.js`), fix any failures. Confirm zero console errors on first load in Chrome and Firefox. _(REQ-001 to REQ-006, REQ-010 to REQ-015, REQ-020, REQ-030 to REQ-034, REQ-040 to REQ-046: every requirement defined when this task was written)_
+  Audit note 2026-12-03 (T-193): the run was ticked without a recorded result and the result is not reconstructed here. The current result is in T-196 of `authentic-display/tasks.md`.
 
 - [x] **T-31** Create `README.md` at the repo root: one paragraph on what the project is, how to run locally (`npx serve .` or `python3 -m http.server`), how to add a new page (drop a JSON in `/pages/`, add an adapter in `/sources/`). _(REQ-030, REQ-031)_
 
@@ -133,6 +134,7 @@ T-27..T-31 (final polish, need everything above)
 ## Phase 9 — Bug-fix and polish pass round 2 (2026-12)
 
 - [x] **T-39** Fix right-column clipping (REQ-059): change `#tt-grid` in `style.css` to `box-sizing: content-box` and replace `border: 2px solid #333` with `outline: 2px solid #333` so the border draws outside the content box and the 40ch width is preserved. Update scaler.js to measure natural grid size via `getBoundingClientRect()` (after resetting transform) and to read keypad width from `controlsEl.getBoundingClientRect().width` instead of a constant. Increase `#tt-controls` to 240 px wide, `.tt-digit/.tt-btn` min-height to 48 px and font-size to 1.1 rem, `.tt-fastext-key` min-height to 44 px; narrow-screen max-width to 360 px. Add CSS static assertions in `test/fixes-round2.test.js`. _(REQ-059, REQ-063)_
+  Audit note 2026-12-03 (T-193): superseded in part. `box-sizing: content-box` and the keypad sizes still hold (`test/fixes-round2.test.js`, REQ-059, REQ-063). `engine/scaler.js` was rewritten in T-104 (REQ-131): it measures with `offsetWidth` and `clientWidth` in `computeScale()`, not `getBoundingClientRect()`. The grid outline became the bezel (`--tt-bezel` in `style.css`).
 
 - [x] **T-40** Fix currency API redirect (REQ-060): update `sources/currency.js` to call `https://api.frankfurter.dev/v1/latest?base=USD` and `?base=EUR` directly (avoids the 301 → CORS break from the old `api.frankfurter.app` domain). Update `BASE_URL` constant and the comment header. _(REQ-060, REQ-044)_
 

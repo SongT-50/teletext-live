@@ -85,6 +85,7 @@ teletext-live/
 │   └── build-status.json  # Latest hook results (written by tools/hooks/status.mjs), read by page 920; on the public site the state at the last commit
 ├── docs/
 │   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run), transcripts/ (prompts and raw CLI output of sessions 01-17, copied with one shortened path, with an honest index; the first seven sessions of 2026-12-01 and session 18 are not recorded)
+├── powers/teletext-page-author/ # Kiro Power (Agent Plugins format): plugin.json, mcp.json, dev.kiro/INSTRUCTIONS.md, and byte-for-byte copies of the add-teletext-page skill and the three steering files (test/power-audit.test.js compares them); install with kiro-cli powers install
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
 │   ├── count-facts.mjs         # Dev tool: prints the repo facts as JSON (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log, commits); the README Facts table must equal it
@@ -135,7 +136,7 @@ ode -e, a script) is not seen and has no line in .kiro/hooks/FIRINGS.log. The St
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.
 - **Index capacity.** `pages/100.json` lists pages in two columns in rows 8-15 (`listRows`), 16 slots, filled in order. The P777 line (`lostLine`, row 16) is never part of the list.
 - `index.html` has no inline scripts. All JS enters via `<script type="module" src="engine/main.js">`.
-- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records, and `data/build-status.json`, the latest hook results that the three CLI hook scripts re-record after every run (page 920 reads it). The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
+- No generated or compiled artefacts are committed. The repo root contains only source files, README, LICENSE, `fonts/`, `data/`, `docs/`, `powers/`, `tools/` and this `.kiro/` directory. The exceptions to "no generated artefacts" are `fonts/bedstead.woff2`, a recorded one-off repack of the shipped otf, `data/snapshots/*.json`, recorded adapter results that `tools/refresh-snapshots.mjs` re-records, and `data/build-status.json`, the latest hook results that the three CLI hook scripts re-record after every run (page 920 reads it). The engine shows a snapshot only when the live source fails and no cached copy exists, always with its marker row (REQ-175 to REQ-177).
 
 ## Naming conventions
 

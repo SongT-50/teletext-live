@@ -65,6 +65,7 @@ Added 2026-12-03 from https://air-quality-api.open-meteo.com/v1/air-quality?lati
 - [x] **T-92** Write `pages/600.json` (`__rows__` slot, band legend, source host and path, Fetched row), check it with `render_page`, and add it to `pages/100.json` and the README page table. _(REQ-127, REQ-128)_
 - [x] **T-93** Save `test/fixtures/airquality.json`, register page 600 in `API_PAGES` and add adapter tests for bands, widths, missing values and both error paths. _(REQ-126, REQ-127, REQ-128, REQ-129)_
 - [x] **T-94** Add `sources/airquality.js` to `.kiro/steering/structure.md`, run the validator and the full test command. _(REQ-124, REQ-128)_
+  Audit note 2026-12-03 (T-193): ticked without a recorded result; not reconstructed. The current result is in T-196 of `authentic-display/tasks.md`.
 
 ## Rules round 2 (2026-12-03): what the first refusal taught us
 

@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 82 tasks** (T-95 to T-113 and T-126 to T-188; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 90 tasks** (T-95 to T-113 and T-126 to T-196; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -299,3 +299,32 @@ Requirements REQ-222 (new) and the amendments to REQ-197 and REQ-198 are written
 
 - [x] **T-188** Count lines and pinned totals; run the validator, the full test command and a fresh-clone run; record the real result. _(REQ-222, REQ-197, REQ-198)_
   Result 2026-12-03: counts now 198 requirements (80 here), 188 tasks (82 here, all ticked), 14 pages, 12 of 16 slots; the page-from-api count line said "define 150" for 44 + 33 + 79 and now says 157 for 44 + 33 + 80. Validator: all 14 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 598 tests, 598 pass, 0 fail, 0 skipped (28 new: 25 in `test/header-clock.test.js`, 3 in `test/records-round.test.js`). Fresh clone with `core.autocrlf=true` of HEAD with the 32 changed and new files copied over it: same two lines, and `git ls-files --eol` shows CRLF only for the two `-text` transcripts. Nothing is committed.
+
+
+## Round 5 (2026-12-03): package and audit
+
+Requirements REQ-223 to REQ-228 are written first (`requirements.md`, same heading). Tests come before the files they check (`test/power-audit.test.js`).
+
+- [x] **T-189** Write REQ-223 to REQ-228 in `requirements.md`, this section and the design, and the count lines. _(REQ-223 to REQ-228)_
+  Result 2026-12-03: REQ-223 to REQ-228 written in `requirements.md`, the Round 5 section here and in `design.md`; count lines now 86 requirements and 90 tasks in this spec, 204 requirements and 196 tasks in all four.
+
+- [x] **T-190** Tests first: `test/power-audit.test.js` (manifest, layout, identical copies, `mcp.json`, README section, citation integrity over all four specs). _(REQ-223, REQ-224, REQ-225, REQ-227)_
+  Result 2026-12-03: `test/power-audit.test.js`, 21 tests in 5 groups (manifest and layout, identical copies and `mcp.json`, README section and LOG entry, audit report, citation integrity). Written before the Power files and the report. At the first run, after the Power files existed but before the report and the LOG entry, 15 of the 17 tests that could run passed; the LOG-entry test and the audit-report group failed because those files did not exist yet.
+
+- [x] **T-191** Create `powers/teletext-page-author/` (`plugin.json`, `mcp.json`, `dev.kiro/INSTRUCTIONS.md`, copies of the skill and the three steering files); list `powers/` in `structure.md`. _(REQ-223, REQ-224)_
+  Result 2026-12-03: `powers/teletext-page-author/` with `plugin.json`, `mcp.json`, `dev.kiro/INSTRUCTIONS.md`, `skills/add-teletext-page/SKILL.md` and `dev.kiro/steering/{product,structure,tech}.md` (copies, byte-equal to their sources). `structure.md` lists `powers/teletext-page-author/` and `powers/` in the root rule.
+
+- [x] **T-192** Install the Power with `kiro-cli powers install`, record the real output, write the README section "Use it in your own Kiro". _(REQ-225)_
+  Result 2026-12-03: `kiro-cli powers install <path>` printed `Installed power "teletext-page-author"` (exit 0); the files are in `~/.kiro/powers/installed/teletext-page-author`. The README section "Use it in your own Kiro" has the command. Manual step left and not claimed: activation by keyword in a new chat, and the IDE route (Powers panel, Add Custom Power). `kiro-cli powers` has `install` and `uninstall` and no `list`.
+
+- [x] **T-193** Audit the four specs one after another (no sub-agent tool in this session), write `docs/kiro-sessions/AUDIT-2026-12-03.md`. _(REQ-226)_
+  Result 2026-12-03: four specs audited one after another, because this session had no sub-agent tool; `docs/kiro-sessions/AUDIT-2026-12-03.md`. Findings: REQ-032 uncited, T-29 and T-30 cite words, T-39 superseded in part, T-30 and T-94 have no recorded result, REQ-050 and REQ-052 have no test. The other two specs had no drift.
+
+- [x] **T-194** Repair the citation drift in `teletext-live/tasks.md` (T-18, T-29, T-30). _(REQ-227)_
+  Result 2026-12-03: T-18 cites REQ-032, T-29 cites REQ-040 to REQ-046, T-30 cites the ids that existed then; audit notes under T-30, T-39 and T-94. `test/power-audit.test.js` now fails on an uncited REQ, a task without an id and an undefined id, over all four specs.
+
+- [x] **T-195** Add the LOG.md entry for this round: what ran and what did not. _(REQ-228)_
+  Result 2026-12-03: `docs/kiro-sessions/LOG.md` has the Round 5 entry: the install ran, the sub-agents did not (no sub-agent tool in this session), the manual steps left.
+
+- [x] **T-196** Count lines and pinned totals; run the validator, the full test command and a fresh-clone run; record the real result. _(REQ-223 to REQ-228)_
+  Result 2026-12-03: Count lines (86 requirements and 90 tasks here, 204 and 196 in all four), the README sentence and Facts table, and the totals pinned in `test/authentic-display.test.js`, `test/round2.test.js` and `test/pages-from-api.test.js` updated. `node tools/validate-pages.mjs` reports all 14 page files valid; `node --test "test/*.test.js" test/grid-invariant.js`: 622 tests, 622 pass, 0 fail, 0 skipped (21 new, all in `test/power-audit.test.js`; 601 before). Fresh clone with `core.autocrlf=true` of HEAD with the 23 changed and new files copied over it: same two lines, and `git ls-files --eol` shows CRLF only for the `-text` transcripts. Nothing is committed.

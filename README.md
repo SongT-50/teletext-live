@@ -4,7 +4,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 80 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-222): 198 in total. The REQ numbering has gaps, so the highest number (REQ-222) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 86 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-228): 204 in total. The REQ numbering has gaps, so the highest number (REQ-228) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Try it in 60 seconds
 
@@ -23,10 +23,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 198 |
-| Tasks defined | 188 |
-| Tasks ticked | 188 |
-| Tests (full `node --test` run) | 601 |
+| Requirements defined | 204 |
+| Tasks defined | 196 |
+| Tasks ticked | 196 |
+| Tests (full `node --test` run) | 622 |
 | Pages | 14 |
 | Index slots used | 12 |
 | Index slots in total | 16 |
@@ -119,6 +119,18 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 | `validate_page {page}` | The findings of `tools/validate-pages.mjs` for one page |
 | `probe_api {url}` | Status, CORS header, content type, JSON shape and a verdict on browser use without a key (8 s timeout, 200 kB cap) |
 
+## Use it in your own Kiro
+
+`powers/teletext-page-author/` packages what this repo already has as a Kiro Power (Agent Plugins format, see kiro.dev/docs/powers/create): the `add-teletext-page` skill, the `teletext-screen` MCP server registration and the three steering files. The skill and the steering files are byte-for-byte copies of `.kiro/skills/` and `.kiro/steering/`; `test/power-audit.test.js` fails if a copy differs.
+
+```bash
+git clone https://github.com/SongT-50/teletext-live && cd teletext-live
+kiro-cli powers install ./powers/teletext-page-author     # documented: install <NAME_OR_PATH>
+kiro-cli powers uninstall teletext-page-author            # to remove it again
+```
+
+Start Kiro in that clone: the power's MCP server runs `tools/mcp/teletext-screen.mjs` of the folder you are in. Then ask for a page, for example "add a teletext page for <API URL>". In the IDE the same folder can be added with Powers panel, Add Custom Power, Import power from a folder. The install command was run on the author's machine (output in `docs/kiro-sessions/LOG.md`); that Kiro then activating the power from a keyword in a new chat was not tested.
+
 ## Pages
 
 | Page | Content | Source |
@@ -193,6 +205,7 @@ fonts/              Bedstead 3.261 (CC0-1.0): woff2, otf and licence
 engine/             Core engine (renderer, navigator, clock, header-time, cache, main, lost, lost-view, mosaic, seek, display, kiosk, caption, kiosk-log, kiosk-log-view, build-status-view, snapshot)
 data/snapshots/     Bundled last-good result per adapter, shown only with a SNAPSHOT marker row
 data/build-status.json  The agent hooks' latest check results; page 920 reads it
+powers/             teletext-page-author: the Kiro Power (plugin.json, mcp.json, dev.kiro/, copies of the skill and steering)
 pages/              One JSON file per page (a live page also needs its adapter in sources/)
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples

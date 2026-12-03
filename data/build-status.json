@@ -1,8 +1,8 @@
 {
   "v": 1,
-  "updatedAt": "2026-12-03T08:22:02.335Z",
+  "updatedAt": "2026-12-03T08:43:14.826Z",
   "last": {
-    "at": "2026-12-03T08:22:02.335Z",
+    "at": "2026-12-03T08:43:14.826Z",
     "hook": "turn-summary",
     "event": "Stop",
     "tool": null,
@@ -12,14 +12,14 @@
     "validator": {
       "ok": true,
       "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T08:22:02.335Z"
+      "at": "2026-12-03T08:43:14.826Z"
     },
     "tests": {
       "ok": true,
-      "total": 601,
-      "pass": 601,
+      "total": 622,
+      "pass": 622,
       "fail": 0,
-      "at": "2026-12-03T08:22:02.335Z"
+      "at": "2026-12-03T08:43:14.826Z"
     },
     "ok": true
   },
@@ -27,23 +27,41 @@
     "validator": {
       "ok": true,
       "summary": "All 14 page file(s) are valid.",
-      "at": "2026-12-03T08:22:02.335Z"
+      "at": "2026-12-03T08:43:14.826Z"
     },
     "tests": {
       "ok": true,
-      "total": 601,
-      "pass": 601,
+      "total": 622,
+      "pass": 622,
       "fail": 0,
-      "at": "2026-12-03T08:22:02.335Z"
+      "at": "2026-12-03T08:43:14.826Z"
     }
   },
   "session": {
-    "id": "sess_8cd76b6b-9108-4904-9f2a-1432a202bb2c",
-    "since": "2026-12-03T08:17:58.302Z",
-    "checks": 2,
-    "failing": 0
+    "id": "sess_90b41da4-b641-4706-8774-3eb05b4427e9",
+    "since": "2026-12-03T08:30:04.531Z",
+    "checks": 3,
+    "failing": 1
   },
   "recent": [
+    {
+      "at": "2026-12-03T08:43:14.826Z",
+      "hook": "turn-summary",
+      "event": "Stop",
+      "tool": null,
+      "file": null,
+      "what": "validator+tests",
+      "ok": true
+    },
+    {
+      "at": "2026-12-03T08:35:28.350Z",
+      "hook": "check-after-write",
+      "event": "PostToolUse",
+      "tool": "fs_write",
+      "file": "test/power-audit.test.js",
+      "what": "tests",
+      "ok": false
+    },
     {
       "at": "2026-12-03T08:22:02.335Z",
       "hook": "turn-summary",
@@ -79,25 +97,7 @@
       "file": "test/records-round.test.js",
       "what": "tests",
       "ok": false
-    },
-    {
-      "at": "2026-12-03T07:35:32.817Z",
-      "hook": "check-after-write",
-      "event": "PostToolUse",
-      "tool": "str_replace",
-      "file": "test/records-round.test.js",
-      "what": "tests",
-      "ok": false
-    },
-    {
-      "at": "2026-12-03T07:33:39.072Z",
-      "hook": "check-after-write",
-      "event": "PostToolUse",
-      "tool": "str_replace",
-      "file": "test/header-clock.test.js",
-      "what": "tests",
-      "ok": false
     }
   ],
-  "strip": "GGRRRRRRGRRRRRRGGRRRGRRR"
+  "strip": "GRGGRRRRRRGRRRRRRGGRRRGR"
 }
