@@ -1,15 +1,15 @@
 {
-    "version":  "v1",
-    "hooks":  [
-                  {
-                      "name":  "spec-sync-on-task-change",
-                      "description":  "When a spec\u0027s tasks.md is saved, checks that every completed task is backed by code or tests and by REQ cross-references, and reports drift.",
-                      "trigger":  "PostFileSave",
-                      "matcher":  "\\.kiro[\\\\/]specs[\\\\/][^\\\\/]+[\\\\/]tasks\\.md$",
-                      "action":  {
-                                     "type":  "agent",
-                                     "prompt":  "A spec task list (.kiro/specs/\u003cspec\u003e/tasks.md) was just saved.\n\nThe spec folder also holds requirements.md and design.md. Check for drift, and do not edit any file unless told to below.\n\nFor every task marked `- [x]`:\n1. Code or tests: confirm that the files, functions, pages or tests the task names exist in the repo and do what the task says. Task text that names a path or export is a claim to verify.\n2. REQ cross-references: confirm the task ends with _(REQ-nnn, ...)_, that each REQ id exists in this spec\u0027s requirements.md (or in .kiro/specs/teletext-live/requirements.md), and that the REQ\u0027s acceptance criteria are covered by that code or a test.\n3. Evidence: a task that says tests or the validator were run must state the result and date.\n\nAlso report:\n- `- [ ]` tasks whose work already appears to exist in the repo (candidates to tick).\n- REQ ids in requirements.md that no task references.\n- Task ids that are duplicated or out of order.\n\nOutput a short table: task id, status (OK / DRIFT), and one line of evidence. End with a count of OK and DRIFT. Do not tick or untick tasks yourself; list what you would change and wait for confirmation."
-                                 }
-                  }
-              ]
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "spec-sync-on-task-change",
+      "description": "When a spec's tasks.md is saved, checks that every completed task is backed by code or tests and by REQ cross-references, and reports drift. Not yet fired: the project was built with the Kiro CLI.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro[\\\\/]specs[\\\\/][^\\\\/]+[\\\\/]tasks\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task list (.kiro/specs/<spec>/tasks.md) was just saved.\n\nThe specs are teletext-live, lost-broadcast, page-from-api and authentic-display. Each folder holds requirements.md, design.md and tasks.md; page-from-api also holds one section per page made by the page-maker agent. Check for drift, and do not edit any file unless told to below.\n\nFor every task marked `- [x]`:\n1. Code or tests: confirm that the files, functions, pages or tests the task names exist in the repo and do what the task says. Task text that names a path or export is a claim to verify.\n2. REQ cross-references: confirm the task ends with _(REQ-nnn, ...)_, that each REQ id exists in this spec's requirements.md (or in another spec's, since ids continue across specs), and that the REQ's acceptance criteria are covered by that code or a test.\n3. Evidence: a task that says tests or the validator were run must state the result and date.\n\nAlso report:\n- `- [ ]` tasks whose work already appears to exist in the repo (candidates to tick). A page that exists, is in pages/100.json and has a test is done, whatever the box says.\n- REQ ids in requirements.md that no task references.\n- Task ids that are duplicated or out of order.\n- Count lines: the \"Count:\" line of each requirements.md and tasks.md, and the numbers in the README \"Facts\" table, must equal the output of `node tools/count-facts.mjs --no-tests`.\n\nOutput a short table: task id, status (OK / DRIFT), and one line of evidence. End with a count of OK and DRIFT. Do not tick or untick tasks yourself; list what you would change and wait for confirmation."
+      }
+    }
+  ]
 }

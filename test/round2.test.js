@@ -291,7 +291,7 @@ describe('REQ-171: bytes and unmeasured requests', () => {
 
 // ── REQ-172: runtime glue ───────────────────────────────────────────────
 
-import { createKioskLogRuntime, createResetGate, kioskLogBindings, shortStamp, SOURCE_ORDER } from '../engine/kiosk-log-view.js';
+import { createKioskLogRuntime, createResetGate, kioskLogBindings, shortStamp, localStamp, zoneOffset, SOURCE_ORDER } from '../engine/kiosk-log-view.js';
 import { registerTimer, releaseTimer, cancelAll, timerCount } from '../engine/timers.js';
 import { createKiosk, normaliseKioskPages } from '../engine/kiosk.js';
 import { resolveBindings, enforceRowCells } from '../engine/renderer.js';
@@ -452,20 +452,40 @@ describe('REQ-173: page 910', () => {
   });
 
   test('with a log: every rendered row is exactly 40 cells, in palette colours, even with huge numbers', () => {
-    const page = resolveBindings(def, kioskLogBindings(state, Date.parse('2026-12-03T12:00:00Z')));
+    const page = resolveBindings(def, kioskLogBindings(state, Date.parse('2026-12-03T12:00:00Z'), { tzOffsetMin: 0 }));
     assert.equal(page.rows.length, 24);
     for (const r of page.rows) assert.equal(r.cells.length, 40);
     const text = page.rows.map(r => r.cells.map(c => c.ch).join(''));
-    assert.match(text[1], /KIOSK LOG\s+since 01Dec 00:30/);
+    assert.match(text[1], /KIOSK LOG\s+since 01Dec 00:30 \+00:00/);
     assert.match(text[4], /SHOWN\s+2d 01h/);
     assert.match(text[6], /TURNS\s+8412/);
     assert.match(text[8], /FETCH 100119\s+FAIL 12348/);
     assert.match(text[10], /DATA\s+2\.03 MB/);
     assert.match(text[3], /Unmeasured requests: 37 \(size hidden\)/);
-    assert.match(text[12], /Reloads 3\s+Pauses by key\/tap 12/);
-    assert.match(text[13], /Last fail 03Dec 11:02 weather: Wea/);
-    assert.match(text[15], /weather 120\/3/);
-    assert.match(text[16], /iss 99999\/12345|currency -/);
+    assert.match(text[13], /Reloads 3\s+Pauses by key\/tap 12/);
+    assert.match(text[14], /Last fail 03Dec 11:02 weather: Wea/);
+    assert.match(text[16], /weather 120\/3/);
+    assert.match(text[17], /iss 99999\/12345|currency -/);
+  });
+
+  test('byte breakdown is split over two rows that fit; since time is local with its zone offset (REQ-185, REQ-186)', () => {
+    const run = tz => resolveBindings(def, kioskLogBindings({ ...state, bytes: { page: 5000, script: 70000, font: 52200, api: 1900000 } }, Date.parse('2026-12-03T12:00:00Z'), { tzOffsetMin: tz }));
+    const text = run(0).rows.map(r => r.cells.map(c => c.ch).join(''));
+    assert.match(text[11], /^ page 5\.0 kB  js 70\.0 kB\s*$/);
+    assert.match(text[12], /^ font 52\.2 kB  api 1\.90 MB\s*$/);
+    assert.ok(!text.some(l => /font 52\.2 kB a\s*$/.test(l)), 'no cut-off byte line');
+    // largest values still fit in 40 cells without a cut
+    const big = kioskLogBindings({ ...state, bytes: { page: 9.99e11, script: 9.99e11, font: 9.99e11, api: 9.99e11 } }, 0, { tzOffsetMin: 0 });
+    assert.ok(big.dataSplitA.length <= 40 && big.dataSplitB.length <= 40);
+    // 2026-12-01T00:30Z is 09:30 in +09:00 and 21:00 the day before in -03:30
+    assert.match(run(540).rows[1].cells.map(c => c.ch).join(''), /since 01Dec 09:30 \+09:00/);
+    assert.match(run(-210).rows[1].cells.map(c => c.ch).join(''), /since 30Nov 21:00 -03:30/);
+    assert.equal(localStamp('2026-12-03T09:14:55Z', 330), '03Dec 14:44');
+    assert.equal(zoneOffset('2026-12-03T09:14:55Z', 330), '+05:30');
+    assert.equal(localStamp('nope', 0), '??');
+    // default zone: the browser's own offset for that date
+    const d = '2026-07-01T12:00:00Z';
+    assert.equal(zoneOffset(d), zoneOffset(d, -new Date(d).getTimezoneOffset()));
   });
 
   test('without a log: says so in words and shows no zeros as data', () => {
@@ -823,23 +843,23 @@ describe('REQ-181: steering, README and counts', () => {
     assert.match(r, /## When an API is down: bundled snapshots/);
     assert.match(r, /`x`, twice within 5 s, on page 910 only/);
     assert.match(r, /refresh-snapshots\.mjs/);
-    assert.match(r, /157 in total/);
-    assert.match(r, /REQ-166 to REQ-181/);
+    assert.match(r, /167 in total/);
+    assert.match(r, /REQ-166 to REQ-191/);
   });
 
   test('Round 2 defines REQ-166 to REQ-181 without gaps; every one is cited by a task; counts agree', () => {
     const req = read('.kiro', 'specs', 'authentic-display', 'requirements.md');
     const all = ids(req);
-    assert.deepEqual(all.filter(n => n >= 166), Array.from({ length: 16 }, (_, i) => 166 + i));
+    assert.deepEqual(all.filter(n => n >= 166 && n <= 181), Array.from({ length: 16 }, (_, i) => 166 + i));
     assert.equal(new Set(all).size, all.length);
     const tasksText = read('.kiro', 'specs', 'authentic-display', 'tasks.md');
     const tasks = tasksText.replace(/```[\s\S]*?```/g, '');
     const tIds = [...tasks.matchAll(/^- \[[ x]\] \*\*T-(\d+)\*\*/gm)].map(x => Number(x[1]));
     assert.equal(new Set(tIds).size, tIds.length);
-    assert.deepEqual(tIds.filter(n => n >= 126), Array.from({ length: 12 }, (_, i) => 126 + i));
+    assert.deepEqual(tIds.filter(n => n >= 126 && n <= 137), Array.from({ length: 12 }, (_, i) => 126 + i));
     assert.match(tasks.split('\n').slice(0, 8).join('\n'), new RegExp(`defines ${tIds.length} tasks`));
     const cited = new Set();
-    for (const x of tasksText.split('## Round 2')[1].matchAll(/REQ-(\d+)(?: to REQ-(\d+))?/g)) {
+    for (const x of tasksText.split('## Round 2')[1].split('\n## Consistency round')[0].matchAll(/REQ-(\d+)(?: to REQ-(\d+))?/g)) {
       for (let n = Number(x[1]); n <= Number(x[2] ?? x[1]); n++) cited.add(n);
     }
     for (let n = 166; n <= 181; n++) assert.ok(cited.has(n), `REQ-${n} is cited by a task`);
@@ -851,7 +871,7 @@ describe('REQ-181: steering, README and counts', () => {
   });
 
   test('every task of Round 2 is ticked and states a result', () => {
-    const round2 = read('.kiro', 'specs', 'authentic-display', 'tasks.md').split('## Round 2')[1];
+    const round2 = read('.kiro', 'specs', 'authentic-display', 'tasks.md').split('## Round 2')[1].split('\n## Consistency round')[0];
     const lines = round2.split('\n').filter(l => /^- \[[ x]\] \*\*T-/.test(l));
     assert.equal(lines.length, 12);
     assert.ok(lines.every(l => l.startsWith('- [x]')), 'all ticked');

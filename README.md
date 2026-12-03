@@ -2,7 +2,29 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes, currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 39 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-181): 157 in total. The REQ numbering has gaps, so the highest number (REQ-181) is not the count.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 49 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-191): 167 in total. The REQ numbering has gaps, so the highest number (REQ-191) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+
+## Facts
+
+Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips the test run). `test/consistency.test.js` fails if a number in this table differs from the script. For the write-up and the video, quote the script, not this table.
+
+| Fact | Value |
+|------|-------|
+| Specs | 4 |
+| Requirements defined | 167 |
+| Tasks defined | 148 |
+| Tasks ticked | 148 |
+| Tests (full `node --test` run) | 401 |
+| Pages | 12 |
+| Index slots used | 10 |
+| Index slots in total | 16 |
+| Kiro IDE hooks (not yet fired) | 3 |
+| Kiro CLI agent hooks | 3 |
+| Agents | 2 |
+| MCP tools | 4 |
+| Skills | 1 |
+
+`FIRINGS.log` lines, how many of them are failures, and the commit count change with every session, so they are not in the table; the script prints them.
 
 ## Running locally
 
@@ -26,9 +48,9 @@ A faint CRT look (scanlines, vignette, slight glow) is on by default. The CRT ke
 
 ## Kiosk mode
 
-For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
+For an unattended public display, open `index.html?kiosk=1` (for example `http://localhost:8080/?kiosk=1#100`). The remote is hidden and the picture fills the screen. The set goes to the next page every 20 s, through the list in the `kiosk` array of `pages/100.json` (100, 200, 300, 400, 500, 600, 610; add new pages there, or ask `page-maker` to append them). Any key or tap pauses the rotation for 60 s. Press `f` for fullscreen. `F5` or `Ctrl+R` reloads the page as in any browser; the board keeps no key for them.
 
-While kiosk mode runs, the engine keeps a run log in `localStorage` under `ttl.kiosklog.v1`: first start, time the tab was visible and running (a 5 s heartbeat and the Page Visibility API, so sleep or a closed lid is not counted), page turns, fetch attempts and failures per source, last failure and reason, bytes transferred by class, requests whose size the browser withholds (counted as "unmeasured", not as 0 bytes), reloads and rotation pauses. Page 910 (KIOSK LOG, not in the rotation) shows it in large type and says what is and is not measured. Press `x` twice within 5 s on page 910 to reset the log. Use one kiosk tab per browser profile. Pure logic: `engine/kiosk-log.js`; view glue: `engine/kiosk-log-view.js`.
+While kiosk mode runs, the engine keeps a run log in `localStorage` under `ttl.kiosklog.v1`: first start, time the tab was visible and running (a 5 s heartbeat and the Page Visibility API, so sleep or a closed lid is not counted), page turns, fetch attempts and failures per source, last failure and reason, bytes transferred by class, requests whose size the browser withholds (counted as "unmeasured", not as 0 bytes), reloads and rotation pauses. Page 910 (KIOSK LOG, not in the rotation) shows it in large type, with times in your local time and the zone offset (for example `since 03Dec 18:14 +09:00`), and says what is and is not measured. Press `x` twice within 5 s on page 910 to reset the log. Use one kiosk tab per browser profile. Pure logic: `engine/kiosk-log.js`; view glue: `engine/kiosk-log-view.js`.
 
 ## Navigating
 
@@ -58,7 +80,7 @@ Rules the agent follows (spec: `.kiro/specs/page-from-api/`, "Rules round 2"):
 - Add "and add it to the kiosk rotation" to the request to have the page number appended to the `kiosk` array of `pages/100.json`.
 - The index (page 100) is a two-column list in rows 8 to 15: 16 slots, 10 used. The agent fills the first empty slot. A full index, a fourth endpoint or a page that needs a key makes the agent refuse; refusals are logged in `docs/kiro-sessions/LOG.md`.
 
-It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. No page has been added with it yet; the machinery is built and tested (spec: `.kiro/specs/page-from-api/`).
+It refuses an API that needs a key or lacks CORS, and never touches the Lost Broadcast. Full walk-through, and the record of what each run did: [`docs/kiro-sessions/README.md`](docs/kiro-sessions/README.md), `docs/kiro-sessions/LOG.md` and `.kiro/hooks/FIRINGS.log`. Pages 600 (AIR QUALITY) and 610 (DAEJEON TODAY, two endpoints) were added with it; the five-line record of each run, and of the one refusal, is in `docs/kiro-sessions/LOG.md`. The machinery is built and tested without calling a model (spec: `.kiro/specs/page-from-api/`).
 
 MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins only, registered in `.kiro/settings/mcp.json`). All tools are read-only:
 
@@ -89,6 +111,20 @@ MCP server `teletext-screen` (`tools/mcp/teletext-screen.mjs`, Node built-ins on
 ## When an API is down: bundled snapshots
 
 Each page prefers live data, then the copy in `localStorage` from the last good visit, then a bundled snapshot in `data/snapshots/<source>.json`, then the DATA ERROR page. A snapshot appears only when the live source fails and no cached copy exists (a first visit, a cleared profile). It is never shown as live: row 23 turns into a yellow `SNAPSHOT <DDMon> - LIVE SOURCE UNAVAILABLE` row, and the `Fetched:` line shows the date of the recording. Pages retry the live source at their normal refresh interval and drop the marker on the first success. Re-record with `node tools/refresh-snapshots.mjs` (live, all six adapters) or `node tools/refresh-snapshots.mjs --fixtures airquality daejeon` (from `test/fixtures/`, dated by the data inside the sample). The snapshots in this repo: weather, earthquakes, currency and iss recorded live on 2026-12-03; airquality and daejeon recorded from the fixtures (observation times 2026-12-03 00:00Z and 03:00Z).
+
+## Data sources and licences
+
+Every page fetches from the browser, with no key and no proxy. The terms below were read on the providers' own pages on 2026-12-03. Where a page could not be read, or states nothing, the entry says "not verified"; nothing here is a guess.
+
+| Provider | Pages | API URL used | Licence and attribution | Terms page read |
+|----------|-------|--------------|-------------------------|-----------------|
+| [Open-Meteo](https://open-meteo.com/) forecast | 200, 610 | `https://api.open-meteo.com/v1/forecast` | API data are CC BY 4.0. Credit Open-Meteo, link to the licence, say if changes were made, and **include a link to Open-Meteo next to any place the data are displayed** (their example: `Weather data by Open-Meteo.com`). The free API is for non-commercial use only (under 10,000 calls a day, 5,000 an hour, 600 a minute) | <https://open-meteo.com/en/licence>, <https://open-meteo.com/en/terms> |
+| [Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) air quality | 600, 610 | `https://air-quality-api.open-meteo.com/v1/air-quality` | Same CC BY 4.0 licence and non-commercial free tier. The licence page lists air quality forecasts from Copernicus Climate Change Service among the underlying data | same two pages |
+| [USGS Earthquake Hazards Program](https://earthquake.usgs.gov/) | 300 | `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson` | **Not verified.** The USGS copyright and credit pages did not answer on 2026-12-03 (time-outs), and the feed documentation that did answer states no licence | not read |
+| [Frankfurter](https://frankfurter.dev/) | 400 | `https://api.frankfurter.dev/v1/latest` | No key. The FAQ says the API is free, including for commercial use, and that caching is encouraged. The same site says v1 "is deprecated in favor of v2, but will continue to work". Its v1 page does not name the data source, so that the rates are ECB reference rates is **not verified**. If they are, the ECB allows free use of its published information if it is reproduced accurately and the ECB is cited as the source (<https://www.ecb.europa.eu/services/disclaimer/html/index.en.html>) | <https://frankfurter.dev/>, <https://frankfurter.dev/v1> |
+| [Where The ISS At](https://wheretheiss.at/) | 500 | `https://api.wheretheiss.at/v1/satellites/25544` | No key. The developer page asks for no more than about one request a second. It states no licence or attribution term, so those are **not verified** | <https://wheretheiss.at/w/developer> |
+
+Known gap: the pages show the provider's host name as text (for example `api.open-meteo.com/v1/forecast`), not as a link. Open-Meteo asks for a link next to the data, so for now this README is the link. Page 777 (the restored bulletin) reuses the same four sources and carries the same terms.
 
 ## For judges: The Lost Broadcast
 
@@ -127,7 +163,8 @@ data/snapshots/     Bundled last-good result per adapter, shown only with a SNAP
 pages/              One JSON file per page
 sources/            One ES module per live data source (imports only engine/mosaic.js, if anything)
 test/               Node --test tests (no install required); fixtures/ holds recorded API samples
-tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs — schema + 40×24 checker, refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts
+tools/              mcp/teletext-screen.mjs (MCP server), validate-pages.mjs (schema + 40×24 checker), count-facts.mjs (the facts of this repo as JSON), refresh-snapshots.mjs (re-record data/snapshots); hooks/ has the Kiro CLI hook scripts
+.gitattributes      LF line endings for text files on every platform; fonts and images are binary
 ```
 
 ## Tests
@@ -137,7 +174,9 @@ node --test "test/*.test.js" test/grid-invariant.js
 node tools/validate-pages.mjs
 ```
 
-The glob needs Node 21 or newer and picks up new test files without edits. `test/mcp.test.js` starts the MCP server and a local HTTP server; it needs no internet.
+The glob needs Node 21 or newer and picks up new test files without edits. `test/mcp.test.js` starts the MCP server and a local HTTP server; it needs no internet. `test/consistency.test.js` runs `tools/count-facts.mjs`, which runs the whole suite once more, so a full run takes about twice as long as the sum of the other files.
+
+Line endings: `.gitattributes` makes every text file LF in the repository and in every checkout, because several tests compare file contents. On Windows with `core.autocrlf=true` a clone made before this file existed failed tests; check a change to line endings with `git clone . <temp folder>` and the test command inside the clone.
 
 No external test framework is required — uses Node's built-in `node:test`.
 
@@ -162,8 +201,10 @@ Two sets of hooks automate checks while working on this repo with Kiro.
 | Hook | Trigger | What it does |
 |------|---------|--------------|
 | `session-context` | `SessionStart` | Prints the git branch, `git status --short` and the number of unchecked tasks in `.kiro/specs/*/tasks.md` |
-| `check-after-write` | `PostToolUse`, matcher `write` | If the written path is under `pages/`, runs `node tools/validate-pages.mjs`. If it is under `engine/`, `sources/` or `test/`, runs the node tests. A failure prints the output tail to the agent and a warning to the user. Other paths are skipped |
-| `turn-summary` | `Stop` | Runs the validator and the full tests once and prints a one-line summary. It never forces another turn, so a failure is reported but cannot cause a loop |
+| `check-after-write` | `PostToolUse`, matcher `write` | Only for files the agent writes with its write tools. If the written path is under `pages/`, runs `node tools/validate-pages.mjs`. If it is under `engine/`, `sources/` or `test/`, runs the node tests. A failure prints the output tail to the agent and a warning to the user. Other paths are skipped |
+| `turn-summary` | `Stop` | The safety net. At the end of every turn it runs the validator and the full tests once and prints a one-line summary. It never forces another turn, so a failure is reported (and logged) but cannot block or loop |
+
+**What the hooks do not see.** The `PostToolUse` hook fires only for files written with the agent's write tools. A file the agent creates or changes through a shell command (`echo >`, `node -e`, a script) is not seen, and `.kiro/hooks/FIRINGS.log` has no line for it. Page 600 is the example: `pages/600.json` has no `check-after-write` line. Such a file is checked only at the end of the turn, by `turn-summary`, which runs the validator and all tests over the whole repo. The honest claim is therefore: a write-tool write is checked at once; any other change is checked at the end of the turn.
 
 Start a session with the agent:
 

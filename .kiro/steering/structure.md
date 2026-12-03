@@ -6,6 +6,7 @@ teletext-live/
 ├── style.css               # Grid layout, teletext palette, @font-face, bezel, CRT overlay, animations
 ├── README.md               # Usage, judges' notes, page table, requirement counts
 ├── LICENSE
+├── .gitattributes          # Forces LF for text files on every platform, marks fonts and images binary (tests compare bytes)
 ├── fonts/
 │   ├── bedstead.woff2      # Bedstead 3.261 (CC0), one-off WOFF2 repack of the otf; loaded first
 │   ├── bedstead.otf        # Bedstead 3.261, unmodified download
@@ -60,6 +61,7 @@ teletext-live/
 │   ├── authentic-display.test.js # Font, masthead, map, frame, scaler, header roll, flash, CRT, kiosk, wording
 │   ├── round2.test.js      # Round 2: keys, kiosk log, page 910, snapshots, skill, records
 │   ├── properties.test.js  # Seeded property tests (no packages): renderer 24 x 40, mosaic, latLonToCell; prints the seed on failure
+│   ├── consistency.test.js     # Records: LF line endings, README Facts table equals tools/count-facts.mjs, hook-claim wording, data attribution, steering up to date
 │   ├── fixtures/           # Recorded API sample responses, one per generated page
 │   └── smoke.sh            # Optional: start a local server and curl every page (needs python3, curl)
 ├── data/
@@ -68,6 +70,7 @@ teletext-live/
 │   └── kiro-sessions/      # docs/kiro-sessions/: README (add a page in one command), LOG.md (5 lines per page-maker run)
 ├── tools/
 │   ├── validate-pages.mjs  # Schema, 40 × 24 and Lost Broadcast cross-checks for pages/*.json
+│   ├── count-facts.mjs         # Dev tool: prints the repo facts as JSON (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log, commits); the README Facts table must equal it
 │   ├── refresh-snapshots.mjs # Dev tool: re-record data/snapshots/<source>.json with the real adapters (--fixtures for recorded samples)
 │   ├── serve.cjs           # Minimal static file server for smoke testing
 │   ├── mcp/
@@ -75,8 +78,8 @@ teletext-live/
 │   └── hooks/              # Kiro CLI agent hook scripts (Node only, no dependencies)
 │       ├── lib.mjs         # Shared helpers: run commands, append to FIRINGS.log
 │       ├── session-start.mjs # SessionStart: branch, git status, unchecked tasks
-│       ├── post-write.mjs  # PostToolUse: validator or tests after a write
-│       └── stop.mjs        # Stop: one-line validator + test summary
+│       ├── post-write.mjs  # PostToolUse (write tool only): validator or tests after a write
+│       └── stop.mjs        # Stop: validator + full tests at the end of every turn (the safety net); one-line summary
 └── .kiro/
     ├── agents/
     │   ├── teletext-dev.json # Kiro CLI agent that wires the tools/hooks scripts
@@ -85,7 +88,7 @@ teletext-live/
     │   └── add-teletext-page/SKILL.md # Agent Skill: add a page by hand (40 x 24, JSON skeleton, adapter contract, validation)
     ├── settings/
     │   └── mcp.json        # .kiro/settings/mcp.json: workspace MCP registration of teletext-screen
-    ├── hooks/              # Kiro IDE hooks (*.json, v1 format, not yet fired) and FIRINGS.log, the CLI hook firing record
+    ├── hooks/              # Kiro IDE hooks (*.json, v1 format: validate-pages, run-tests-on-engine-save, spec-sync-on-task-change; not yet fired) and FIRINGS.log, the CLI hook firing record
     ├── specs/
     │   ├── teletext-live/  # requirements.md, design.md, tasks.md
     │   ├── lost-broadcast/ # requirements.md, design.md, tasks.md
@@ -101,6 +104,11 @@ teletext-live/
 - Dev-only tooling in `tools/` may import from `engine/`, `sources/` and `pages/`; nothing in the site imports from `tools/`. `tools/mcp/` servers are stdio, dependency-free Node modules and are read-only.
 - No file imports from outside its own layer boundary: `engine/` may import from `sources/` and `cache.js`; `sources/*.js` import nothing except the allowed pure helpers listed below; `pages/*.json` are data only. The restore code is defined once, in `engine/lost.js`; pages repeat only the fragment text and the validator cross-checks it.
 - **Allowed adapter helpers (explicit list).** A source adapter may import pure, DOM-free helpers only from these modules: `engine/mosaic.js` (as `../engine/mosaic.js`). Any other import in `sources/*.js` (another `engine/` file, `tools/`, another adapter, a package, a URL) fails `test/pages-from-api.test.js`. Extending the list is a person's decision: change this list, `tech.md`, the spec and the test together.
+- **Line endings.** Text files are LF in the repository and in every checkout (.gitattributes: `* text=auto eol=lf`; fonts and images are binary). Tests compare file contents, so a CRLF checkout fails them. A new binary type needs a line in .gitattributes.
+- **Counts come from one script.** 
+ode tools/count-facts.mjs prints the facts (specs, requirements, tasks, tests, pages, hooks, agents, MCP tools, skills, FIRINGS.log lines, commits). Every number in the README "Facts" table must equal it; 	est/consistency.test.js checks.
+- **What the hooks see.** The CLI PostToolUse hook (matcher write) fires only for files written with the agent's write tools. A file created or changed through a shell command (echo >, 
+ode -e, a script) is not seen and has no line in .kiro/hooks/FIRINGS.log. The Stop hook runs the validator and the full tests at the end of every turn and is the safety net for those files.
 - **Multi-endpoint pages.** A page may combine up to three endpoints, always through one adapter module (one `source`). Each endpoint has its own timeout and fallback (see `.kiro/specs/page-from-api/`, REQ-154).
 - **Page numbers for generated pages:** any free number 600-799 except 777 and 778, grouped by topic in steps of 10 (600, 610, 620 ...), never renumbering existing pages.
 - **Index capacity.** `pages/100.json` lists pages in two columns in rows 8-15 (`listRows`), 16 slots, filled in order. The P777 line (`lostLine`, row 16) is never part of the list.

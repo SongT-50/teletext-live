@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 39 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-181; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 157 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 49 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-191; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 167 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -356,4 +356,69 @@ As a maintainer, I want the records to match the repo.
 
 - `structure.md` lists `engine/kiosk-log.js`, `engine/kiosk-log-view.js`, `engine/snapshot.js`, `pages/910.json`, `data/snapshots/`, `tools/refresh-snapshots.mjs`, `test/properties.test.js` and `.kiro/skills/`. It records `data/snapshots/` as a second recorded-data exception to "no generated artefacts", next to `fonts/bedstead.woff2`.
 - `tech.md` states the fallback order live, cache, snapshot, error, and that snapshot data is shown only with its marker.
-- The README has the page 910 row, the key table without F5 and F6, the snapshot behaviour, and the new requirement total. The count lines of all four `requirements.md` files, of the two `tasks.md` files that state counts, and the README agree: 16 new requirements, 12 new tasks, 157 requirements defined in total.
+- The README has the page 910 row, the key table without F5 and F6, the snapshot behaviour, and the new requirement total. The count lines of all four `requirements.md` files, of the two `tasks.md` files that state counts, and the README agree: 16 new requirements, 12 new tasks, 157 requirements defined in total at the end of round 2 (167 after the consistency round, REQ-184).
+
+## Consistency round (2026-12-03)
+
+An outside reviewer cloned the repo fresh and found that the records lagged the code. This section fixes the records and two screen defects. It sits in this spec because it extends REQ-181 (records) and REQ-138 and REQ-173 (remote and page 910). REQ-183 concerns the tasks of `page-from-api`. New ids continue after REQ-181 and T-137.
+
+**REQ-182** - Line endings are LF everywhere  
+As a developer on Windows, I want a fresh clone to pass the tests.
+
+- A root `.gitattributes` sets `* text=auto eol=lf` and marks fonts and images (`*.woff2`, `*.woff`, `*.otf`, `*.ttf`, `*.png`, `*.jpg`, `*.jpeg`, `*.gif`, `*.webp`, `*.ico`) binary.
+- The index and the working tree agree: `git ls-files --eol` shows no `i/crlf` and no `w/crlf` or `w/mixed` for a text file.
+- A fresh `git clone . <temp folder>` passes the full test command with `core.autocrlf=true` in force. The result line is reported separately from the working-tree result.
+
+**REQ-183** - Task lists state what is done  
+As a reviewer, I want every task box to match the repo.
+
+- The spec-sync check (the `spec-sync-on-task-change` prompt) is run by hand over `page-from-api/tasks.md`. A task whose work exists, with evidence (file, test, date), is ticked; work that is missing is finished first.
+- T-121 to T-125 (page 610) are ticked with a dated `Result` line each. The count line of `page-from-api/tasks.md` is unchanged (28 tasks).
+
+**REQ-184** - One source for counts  
+As an author of the write-up and the video, I want every number to come from one place.
+
+- `tools/count-facts.mjs` (Node built-ins only, writes nothing) prints JSON with: specs, requirements defined (total and per spec), tasks (total and ticked), tests from a real `node --test` run (`--no-tests` skips it), pages, index slots (used and total), IDE hooks, CLI agent hooks, agents, MCP tools, skills, `FIRINGS.log` lines and how many of them are failures, commits.
+- The README has a "Facts" table. `test/consistency.test.js` fails when a number in the table differs from the script output. The suite runs once inside that test; the child run sets `TTL_COUNT_FACTS=1` and the test skips itself there.
+- The count lines of the four `requirements.md` files, the two `tasks.md` files that state counts, the README text and the docs state the same totals: 167 requirements defined (44 + 33 + 41 + 49), after this round.
+- The README makes no claim that a page "has not been added" with `page-maker`: pages 600 and 610 were (see `docs/kiro-sessions/LOG.md`). The kiosk list, the slot counts and the page counts are the ones in the files.
+
+**REQ-185** - Page 910 byte breakdown fits  
+As a viewer of the kiosk log, I want no line cut off at column 40.
+
+- The byte breakdown is two rows: `page` and `js` on the first, `font` and `api` on the second. No value is cut for sizes up to hundreds of GB. The DATA row says the sizes are as reported.
+- To make room, the "MEASURED" text is three rows instead of four. The page stays 24 rows by 40 columns, and every double-height row is followed by a blank row.
+
+**REQ-186** - Page 910 shows local time  
+As a viewer in any time zone, I want the "since" time in my own clock.
+
+- The title row reads `KIOSK LOG  since 03Dec 18:14 +09:00`: local date and time of the first start, then the zone offset in force on that date. The "Last fail" row uses the same local clock. `engine/kiosk-log-view.js` takes `tzOffsetMin` (minutes east of UTC) so tests do not depend on the machine's zone; without it the browser's own offset for that date is used.
+
+**REQ-187** - The on-screen remote is comfortable on wide screens  
+As a visitor on a large monitor, I want keys that are easy to hit.
+
+- On screens wider than 1200 px the digit, HOLD, REVEAL, CRT and fastext keys are at least 56 px high. On narrower screens they stay at 48 px (fastext keys 44 px at least); no key is ever below 44 px.
+- The remote keeps its 240 px column, so `--tt-pw` and the picture's fill of the window height do not change.
+
+**REQ-188** - The hook claim is exact  
+As a judge reading the README, I want to know what the hooks do and do not see.
+
+- `README.md` and `docs/kiro-sessions/README.md` state that the `PostToolUse` hook (matcher `write`) sees only files written with the agent's write tools. A file created through a shell command, such as `pages/600.json`, is not seen and has no line in `.kiro/hooks/FIRINGS.log`.
+- They state that the `Stop` hook runs the validator and the full tests at the end of every turn and is the safety net. It reports a failure and cannot block. `tools/hooks/stop.mjs`, `tools/hooks/post-write.mjs`, the two agent files, `structure.md` and `tech.md` say the same.
+
+**REQ-189** - Steering and IDE hook prompts are current  
+As an agent working in this repo, I want rules that match the code.
+
+- `product.md`, `structure.md` and `tech.md` cover pages 600, 610 and 910, multi-endpoint pages, numbering 600-799, the kiosk run log, snapshots, the skill, the MCP server, LF line endings, `tools/count-facts.mjs` and what the hooks see.
+- The three IDE hook prompts run the real validator (`validate-pages`), state the real adapter import rule (`run-tests-on-engine-save`), and check count lines and ticked tasks (`spec-sync-on-task-change`). They remain unfired; the README says so.
+
+**REQ-190** - A refusal is logged as the agent's rule says  
+As a reader of the log, I want every entry to follow the same rule.
+
+- The refused entry in `docs/kiro-sessions/LOG.md` has `Files: none` and `Tests: not run`, as the `page-maker` prompt requires. The changes that followed the refusal are recorded in the spec (T-114 to T-120).
+
+**REQ-191** - Data sources and licences  
+As a visitor and a re-user, I want to know where each number comes from and on what terms.
+
+- The README has "Data sources and licences": for each provider its API URL, its licence or attribution term, the page that states it, and the date it was checked. A term that could not be checked is written "not verified".
+- Open-Meteo is covered by CC BY 4.0 with a link to Open-Meteo next to displayed data, and by its non-commercial free tier. The README does not claim more than the provider's page says.

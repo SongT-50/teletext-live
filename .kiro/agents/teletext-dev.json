@@ -20,14 +20,14 @@
       "name": "check-after-write",
       "trigger": "PostToolUse",
       "matcher": "write",
-      "description": "pages/ -> validate-pages; engine/, sources/, test/ -> node --test. Logs every firing.",
+      "description": "Files written with the write tool only: pages/ -> validate-pages; engine/, sources/, test/ -> node --test. Files created through shell commands are not seen. Logs every firing.",
       "timeout": 120,
       "action": { "type": "command", "command": "node tools/hooks/post-write.mjs" }
     },
     {
       "name": "turn-summary",
       "trigger": "Stop",
-      "description": "Validator plus full tests once per turn; prints a one-line summary.",
+      "description": "Safety net: validator plus full tests at the end of every turn (also covers files made through shell commands); prints a one-line summary.",
       "timeout": 300,
       "action": { "type": "command", "command": "node tools/hooks/stop.mjs" }
     }

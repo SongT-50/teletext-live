@@ -1041,7 +1041,7 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     for (const dir of ['teletext-live', 'lost-broadcast', 'page-from-api', 'authentic-display']) {
       total += new Set(ids(await read('.kiro', 'specs', dir, 'requirements.md'))).size;
     }
-    assert.equal(total, 157);
+    assert.equal(total, 167);
     assert.match(await read('README.md'), new RegExp(`${total} in total`));
     assert.match(await read('.kiro', 'specs', 'page-from-api', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
     assert.match(await read('.kiro', 'specs', 'authentic-display', 'requirements.md'), new RegExp(`so ${total} requirements are defined`));
@@ -1068,7 +1068,8 @@ describe('REQ-153/160: records, counts and docs agree', () => {
     assert.match(lines[1], /DAEJEON TODAY/);
     for (const n of [1, 2, 3, 4, 5]) assert.ok(lines[1].includes(`(${n})`), `conflict ${n}`);
     assert.match(lines[2], /none probed/);
-    assert.match(lines[3], /requirements\.md/);
+    assert.equal(lines[3], '- Files: none', 'a refusal writes no file, as the page-maker prompt says');
+    assert.equal(lines[4], '- Tests: not run');
   });
 
   test('docs, README and steering state the round-2 rules', async () => {

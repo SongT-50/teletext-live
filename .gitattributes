@@ -1,0 +1,15 @@
+# Text files are stored and checked out with LF on every platform. Tests compare file
+# contents byte for byte, so a CRLF checkout on Windows must never happen.
+* text=auto eol=lf
+
+# Binary files: never converted, never diffed as text.
+*.woff2 binary
+*.woff binary
+*.otf binary
+*.ttf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary

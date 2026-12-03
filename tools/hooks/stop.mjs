@@ -1,4 +1,6 @@
-// Stop hook: once per finished agent turn, run the validator and the full tests and print a
+// Stop hook, and the safety net of the hook set: the PostToolUse hook only sees files written with the
+// write tool, so a file created through a shell command (for example pages/600.json) is checked only here.
+// Once per finished agent turn, run the validator and the full tests and print a
 // one-line summary. Always exits 0 on a failing check: for Stop, exit 1 would start another turn,
 // which could loop forever on a failure the agent cannot fix. The failure is in the summary and the log.
 import { logFiring, readEvent, runTests, runValidator, testSummary, validatorSummary } from './lib.mjs';

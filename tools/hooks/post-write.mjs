@@ -1,4 +1,5 @@
-// PostToolUse hook for file write tools.
+// PostToolUse hook for file write tools. It sees only files written with the write tools: a file made by a
+// shell command is invisible to it (see stop.mjs, the safety net).
 //   pages/**                      -> node tools/validate-pages.mjs
 //   engine/**, sources/**, test/** -> node --test (test/*.test.js + test/grid-invariant.js)
 // Anything else is logged as skipped. A failure prints the tail of the output on STDOUT (agent

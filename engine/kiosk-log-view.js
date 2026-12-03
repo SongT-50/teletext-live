@@ -118,6 +118,32 @@ export function shortStamp(iso) {
   return `${p(d.getUTCDate())}${MON[d.getUTCMonth()]} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 
+/**
+ * 03Dec 18:14 in the viewer's local time, from an ISO time; ?? when it is not a date.
+ * `offsetMin` (minutes east of UTC) is injected by tests; the default is the
+ * zone the browser reports for that date, so daylight saving is right.
+ * @param {string} iso
+ * @param {number} [offsetMin]
+ */
+export function localStamp(iso, offsetMin) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '??';
+  const off = Number.isFinite(offsetMin) ? offsetMin : -d.getTimezoneOffset();
+  const t = new Date(d.getTime() + off * 60000);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(t.getUTCDate())}${MON[t.getUTCMonth()]} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
+}
+
+/** +09:00, -03:30, +00:00: the zone offset that goes with a local stamp. */
+export function zoneOffset(iso, offsetMin) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const off = Number.isFinite(offsetMin) ? offsetMin : -d.getTimezoneOffset();
+  const a = Math.abs(Math.round(off));
+  const p = n => String(n).padStart(2, '0');
+  return `${off < 0 ? '-' : '+'}${p(Math.floor(a / 60))}:${p(a % 60)}`;
+}
+
 const num = n => String(n);
 
 /**
@@ -125,14 +151,14 @@ const num = n => String(n);
  * the renderer pads or cuts each row to 40 cells.
  * @param {Object|null} state  the log, or null when none exists
  * @param {number} nowMs
- * @param {{confirm?:boolean}} [opts]
+ * @param {{confirm?:boolean, tzOffsetMin?:number}} [opts]  tzOffsetMin: minutes east of UTC, default the browser zone
  */
-export function kioskLogBindings(state, nowMs, { confirm = false } = {}) {
+export function kioskLogBindings(state, nowMs, { confirm = false, tzOffsetMin } = {}) {
   const resetLine = confirm ? ' PRESS x AGAIN TO RESET THE LOG' : ' RESET LOG: press x twice within 5 s';
   if (!state) {
     return {
       title: ' KIOSK LOG', shown: ' NO LOG YET', turns: ' open ?kiosk=1', fetchLine: ' to start a run',
-      dataTotal: ' DATA   --', dataSplit: ' --', unmeasured: ' Unmeasured requests: --',
+      dataTotal: ' DATA   --', dataSplitA: ' --', dataSplitB: '', unmeasured: ' Unmeasured requests: --',
       counts: ' Reloads --  Pauses by key/tap --', lastFail: ' Last fail: --',
       s0: ' --', s1: '', s2: '', resetLine,
     };
@@ -153,15 +179,16 @@ export function kioskLogBindings(state, nowMs, { confirm = false } = {}) {
   const lf = state.lastFailure;
   const elapsed = Math.max(0, nowMs - Date.parse(state.startedAt));
   return {
-    title: ` KIOSK LOG  since ${shortStamp(state.startedAt)}`,
+    title: ` KIOSK LOG  since ${localStamp(state.startedAt, tzOffsetMin)} ${zoneOffset(state.startedAt, tzOffsetMin)}`,
     shown: ` SHOWN  ${formatDuration(state.visibleMs)}`,
     turns: ` TURNS  ${num(state.turns)}`,
     fetchLine: ` FETCH ${num(attempts)}  FAIL ${num(failures)}`,
-    dataTotal: ` DATA   ${formatBytes(total)}`,
-    dataSplit: ` page ${formatBytes(b.page)} js ${formatBytes(b.script)} font ${formatBytes(b.font)} api ${formatBytes(b.api)}`,
+    dataTotal: ` DATA   ${formatBytes(total)} as reported`,
+    dataSplitA: ` page ${formatBytes(b.page)}  js ${formatBytes(b.script)}`,
+    dataSplitB: ` font ${formatBytes(b.font)}  api ${formatBytes(b.api)}`,
     unmeasured: ` Unmeasured requests: ${num(state.unmeasured)} (size hidden)`,
     counts: ` Reloads ${num(state.reloads)}  Pauses by key/tap ${num(state.pauses)}`,
-    lastFail: lf ? ` Last fail ${shortStamp(lf.at)} ${lf.source}: ${lf.reason}` : ' Last fail: none',
+    lastFail: lf ? ` Last fail ${localStamp(lf.at, tzOffsetMin)} ${lf.source}: ${lf.reason}` : ' Last fail: none',
     s0: cells.slice(0, 2).join(''),
     s1: cells.slice(2, 4).join(''),
     s2: cells.slice(4, 6).join(''),

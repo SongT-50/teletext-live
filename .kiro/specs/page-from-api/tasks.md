@@ -56,7 +56,7 @@ The `page-maker` agent appends one section per page here, in this form:
 - [x] **T-91** ... _(REQ-126)_
 ```
 
-No data page has been added yet.
+Pages added so far: 600 and 610 (the two sections below).
 
 ## Page 600 - AIR QUALITY
 Added 2026-12-03 from https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.57,51.51,40.71,35.68,28.61,-33.87,6.52,-23.55,30.04,19.43&longitude=126.98,-0.13,-74.01,139.69,77.21,151.21,3.38,-46.63,31.24,-99.13&current=european_aqi,pm2_5,pm10
@@ -82,8 +82,13 @@ Spec first: the requirements REQ-153 to REQ-160 are written before any code. Tes
 ## Page 610 - DAEJEON TODAY
 Added 2026-12-03 from https://api.open-meteo.com/v1/forecast?latitude=36.35&longitude=127.38&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&hourly=temperature_2m,precipitation_probability&forecast_days=1&timezone=Asia%2FSeoul and https://air-quality-api.open-meteo.com/v1/air-quality?latitude=36.35&longitude=127.38&current=european_aqi,pm2_5,pm10&timezone=Asia%2FSeoul
 
-- [ ] **T-121** Probe both endpoints (HTTP 200, `Access-Control-Allow-Origin: *`, 1.7 kB and 0.4 kB, no key) and write `sources/daejeon.js`: concurrent requests, per-endpoint localStorage copy, LIVE/CACHED/NO DATA status, mosaic chart through `engine/mosaic.js`. _(REQ-161, REQ-162, REQ-163, REQ-164)_
-- [ ] **T-122** Write `pages/610.json` (double-height now row, `__rows__` slot for the band-coloured air rows, chart rows, both source rows with status words, Fetched row) and check it with `render_page`, also with a dead endpoint. _(REQ-161, REQ-162, REQ-163, REQ-165)_
-- [ ] **T-123** Save `test/fixtures/daejeon.json`, register page 610 with both endpoints in `API_PAGES` and add adapter tests (bands, chart, widths, fallbacks, error paths). _(REQ-162, REQ-163, REQ-164)_
-- [ ] **T-124** Add page 610 to `pages/100.json` (first empty slot and kiosk array), the README page table and `.kiro/steering/structure.md`; update the counts. _(REQ-165)_
-- [ ] **T-125** Run the validator and the full test command. _(REQ-161 to REQ-165)_
+- [x] **T-121** Probe both endpoints (HTTP 200, `Access-Control-Allow-Origin: *`, 1.7 kB and 0.4 kB, no key) and write `sources/daejeon.js`: concurrent requests, per-endpoint localStorage copy, LIVE/CACHED/NO DATA status, mosaic chart through `engine/mosaic.js`. _(REQ-161, REQ-162, REQ-163, REQ-164)_
+  Result 2026-12-03 (spec-sync check, consistency round): `sources/daejeon.js` exists: `Promise.allSettled` over two endpoints with `AbortSignal.timeout(8000)` each, per-endpoint copy under `ttl.ep.daejeon.<endpoint>`, LIVE/CACHED/NO DATA status words, chart through `bitmapToSextants` from `../engine/mosaic.js` (the one allowed import). Tests: `page 610 daejeon adapter` in `test/pages-from-api.test.js`.
+- [x] **T-122** Write `pages/610.json` (double-height now row, `__rows__` slot for the band-coloured air rows, chart rows, both source rows with status words, Fetched row) and check it with `render_page`, also with a dead endpoint. _(REQ-161, REQ-162, REQ-163, REQ-165)_
+  Result 2026-12-03 (spec-sync check, consistency round): `pages/610.json` exists with the double-height now row (row 3), the `__rows__` slot, five chart rows, two source rows with `{{forecastStatus}}` and `{{airStatus}}`, and the Fetched row. Rendered with the real renderer and a dead air-quality endpoint: 24 rows of 40 cells, forecast row `LIVE`, air row `NO DATA`.
+- [x] **T-123** Save `test/fixtures/daejeon.json`, register page 610 with both endpoints in `API_PAGES` and add adapter tests (bands, chart, widths, fallbacks, error paths). _(REQ-162, REQ-163, REQ-164)_
+  Result 2026-12-03 (spec-sync check, consistency round): `test/fixtures/daejeon.json` exists; `API_PAGES` has `{ page: 610, source: 'daejeon', endpoints: ['/v1/forecast', '/v1/air-quality'] }`, so the contract checker fails each endpoint in turn; the `page 610 daejeon adapter` tests cover bands, chart, widths, fallbacks and both error paths.
+- [x] **T-124** Add page 610 to `pages/100.json` (first empty slot and kiosk array), the README page table and `.kiro/steering/structure.md`; update the counts. _(REQ-165)_
+  Result 2026-12-03 (spec-sync check, consistency round): `pages/100.json` lists `610 Daejeon today` in slot 9 (row 12, left) and `kiosk` ends with 610; the README page table and `.kiro/steering/structure.md` list page 610 and `sources/daejeon.js`. The counts were updated then and are recounted in T-141.
+- [x] **T-125** Run the validator and the full test command. _(REQ-161 to REQ-165)_
+  Result 2026-12-03 (spec-sync check, consistency round): From the page-610 run (`docs/kiro-sessions/LOG.md`): validator OK; `node --test`: 287 tests, 287 pass, 0 fail. Run again for the whole consistency round in T-148.

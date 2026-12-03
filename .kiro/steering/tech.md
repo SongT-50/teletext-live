@@ -26,7 +26,8 @@
 - `localStorage` caches the last successful API payload per source key with a timestamp.
 - Fetch errors surface as an in-grid error row; cached data is used if available.
 - **Fallback order: live result, then the page cache, then the bundled snapshot, then the DATA ERROR page.** A snapshot (`data/snapshots/<source>.json`, recorded by `tools/refresh-snapshots.mjs`) is shown only when the live source fails and no cached copy exists. It always carries the marker row `SNAPSHOT <DDMon> - LIVE SOURCE UNAVAILABLE` on row 23, its `Fetched:` line shows the snapshot date, and it is never written to the page cache.
-- **Kiosk run log.** While `?kiosk=1` runs, the engine keeps counters in one `localStorage` key, `ttl.kiosklog.v1` (`engine/kiosk-log.js`), shown on page 910. Page 910 is never in the kiosk rotation.
+- **Kiosk run log.** While `?kiosk=1` runs, the engine keeps counters in one `localStorage` key, `ttl.kiosklog.v1` (`engine/kiosk-log.js`), shown on page 910. Page 910 is never in the kiosk rotation. Page 910 shows times in the viewer's local time with the zone offset, and splits the byte breakdown over two rows so no row passes column 40.
+- **Kiro agents.** `teletext-dev` (general work) and `page-maker` (one page from one to three keyless APIs, through the `teletext-screen` MCP server). The Agent Skill `.kiro/skills/add-teletext-page/SKILL.md` carries the same rules for hand work.
 
 ## APIs used (all keyless, CORS-enabled)
 
@@ -36,6 +37,10 @@
 | Earthquakes | `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson` |
 | Currency | `https://api.frankfurter.dev/v1/latest` (note: `api.frankfurter.app` 301-redirects and breaks CORS) |
 | ISS position | `https://api.wheretheiss.at/v1/satellites/25544` |
+| Air quality (page 600, 610) | `https://air-quality-api.open-meteo.com/v1/air-quality` |
+| Forecast for Daejeon (page 610) | `https://api.open-meteo.com/v1/forecast` (second endpoint of the same adapter) |
+
+Each provider's licence or attribution terms are in the README section "Data sources and licences". A new data page adds its provider there; a term that was not checked is written as "not verified".
 
 ## Browser targets
 
@@ -48,3 +53,6 @@ Modern evergreen browsers and reasonably recent mobile Safari. No IE. Graceful d
 - Tests run with the zero-config Node harness. The one test command, used everywhere, is `node --test "test/*.test.js" test/grid-invariant.js` (Node 21 or newer expands the glob, so new test files need no edit). Run `node tools/validate-pages.mjs` with it.
 - MCP servers in this repo (`tools/mcp/`) speak JSON-RPC 2.0 over stdio with no dependencies, are read-only, and are registered in `.kiro/settings/mcp.json`. They are tested over a real stdio connection (`test/mcp.test.js`); network probes in tests use a local HTTP server, never the internet.
 - No test framework install required beyond what ships with the runtime.
+- **Line endings.** `.gitattributes` forces LF for text files on every platform and marks fonts and images binary. Tests compare file contents, so a checkout with CRLF (Git for Windows with `core.autocrlf=true`) would fail them. Verify a change to this with a fresh `git clone . <temp folder>` and the full test command there.
+- **Counts.** `node tools/count-facts.mjs` prints the countable facts as JSON (`--no-tests` skips the test run). The README "Facts" table must equal it; `test/consistency.test.js` checks, and runs the suite once inside the test (the child run sets `TTL_COUNT_FACTS=1` and skips that check).
+- **Hooks and what they see.** The Kiro CLI `PostToolUse` hook (matcher `write`) runs the validator or the tests only for files written with the agent's write tools. Files created through shell commands are not seen and leave no line in `.kiro/hooks/FIRINGS.log`. The `Stop` hook (validator plus full tests at the end of every turn) is the safety net. The three IDE hooks in `.kiro/hooks/*.json` have not been fired.

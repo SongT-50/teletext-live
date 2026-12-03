@@ -1,15 +1,15 @@
 {
-    "version":  "v1",
-    "hooks":  [
-                  {
-                      "name":  "run-tests-on-engine-save",
-                      "description":  "Runs the node test suite whenever a file under engine/, sources/ or test/ is saved, and fixes any failure.",
-                      "trigger":  "PostFileSave",
-                      "matcher":  "(^|[\\\\/])(engine|sources|test)[\\\\/][^\\\\/]+\\.m?js$",
-                      "action":  {
-                                     "type":  "agent",
-                                     "prompt":  "A source or test file under engine/, sources/ or test/ was just saved.\n\nRun the full test suite from the repo root:\n\nnode --test \"test/*.test.js\" test/grid-invariant.js\n\n(The glob picks up every test/*.test.js file, so nothing needs adding.)\n\nIf every test passes, respond with one line: \"Tests pass: N/N.\"\n\nIf any test fails:\n1. Read the failing test and the code under test, and decide which one is wrong.\n2. Fix the cause with the smallest change. Do not delete or weaken a test to make it pass, and do not change the 40 x 24 invariant.\n3. Re-run the suite until it passes, then report what failed and what you changed.\n\nRespect the layer rules in .kiro/steering/structure.md: engine/ may import from sources/ and cache.js; sources/ and pages/ never import from engine/."
-                                 }
-                  }
-              ]
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "run-tests-on-engine-save",
+      "description": "Runs the node test suite whenever a file under engine/, sources/ or test/ is saved, and fixes any failure. Not yet fired: the project was built with the Kiro CLI.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])(engine|sources|test)[\\\\/][^\\\\/]+\\.m?js$",
+      "action": {
+        "type": "agent",
+        "prompt": "A source or test file under engine/, sources/ or test/ was just saved.\n\nRun the full test suite from the repo root:\n\nnode --test \"test/*.test.js\" test/grid-invariant.js\n\n(The glob picks up every test/*.test.js file, so nothing needs adding. The suite also runs tools/count-facts.mjs once, so it takes about as long twice.)\n\nIf every test passes, respond with one line: \"Tests pass: N/N.\"\n\nIf any test fails:\n1. Read the failing test and the code under test, and decide which one is wrong.\n2. Fix the cause with the smallest change. Do not delete or weaken a test to make it pass, and do not change the 40 x 24 invariant.\n3. Re-run the suite until it passes, then report what failed and what you changed.\n\nRespect the layer rules in .kiro/steering/structure.md: engine/ may import from sources/ and cache.js. A file in sources/ imports nothing, except the pure helper ../engine/mosaic.js (an explicit list that a test enforces; do not extend it). pages/*.json is data only. Keep the site dependency-free: no package, no build step. A new adapter in sources/ also needs a slot in SOURCE_ORDER of engine/kiosk-log-view.js (a test checks it).\n\nIf a failure is about numbers in README.md (the Facts table), run `node tools/count-facts.mjs` and correct the README from its output; never edit the script to match the README."
+      }
+    }
+  ]
 }

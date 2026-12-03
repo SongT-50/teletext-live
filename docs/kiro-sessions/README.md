@@ -51,17 +51,19 @@ The agent uses the same three hooks as `teletext-dev` (scripts in `tools/hooks/`
 | Hook | Trigger | During the run |
 |------|---------|----------------|
 | `session-context` | `SessionStart` | Prints the git branch, `git status --short` and the unchecked task count |
-| `check-after-write` | `PostToolUse` on writes | After a write under `pages/` runs the validator. After a write under `engine/`, `sources/` or `test/` runs the tests. A failure goes back to the agent, which must fix it |
-| `turn-summary` | `Stop` | Runs the validator and the full tests once and prints a one-line summary |
+| `check-after-write` | `PostToolUse` on writes | Only for files the agent writes with its write tools. After a write under `pages/` runs the validator. After a write under `engine/`, `sources/` or `test/` runs the tests. A failure goes back to the agent, which must fix it |
+| `turn-summary` | `Stop` | The safety net. At the end of every turn it runs the validator and the full tests once and prints a one-line summary. It reports a failure and cannot block |
+
+**What the hooks do not see.** The `PostToolUse` hook fires only for files written with the write tool. A file the agent creates through a shell command (`echo >`, `node -e`, a script) is not seen and leaves no line in `FIRINGS.log`; `pages/600.json` is the example. Such a file is first checked by the `turn-summary` hook at the end of the turn, which runs the validator and all tests over the whole repo. The agent's last steps (9 CHECK) run the same two commands by hand, so a page written through the shell is still checked before the run ends.
 
 ## The real record
 
 An agent's own summary is not evidence. Two files are:
 
-- `docs/kiro-sessions/LOG.md`: five lines per run (date, prompt summary, API, files, test line). A refused run is logged the same way, with `REFUSED:` at the start of the prompt line.
+- `docs/kiro-sessions/LOG.md`: five lines per run (date, prompt summary, API, files, test line). A refused run is logged the same way, with `REFUSED:` at the start of the prompt line, `none probed` on the API line if no probe ran, `Files: none` and `Tests: not run`: a refusal writes nothing else.
 - `.kiro/hooks/FIRINGS.log`: one line per hook invocation, with timestamp, hook, trigger, exit code and result.
 
-Compare the two. A log entry that claims passing tests needs a matching `turn-summary` line in `FIRINGS.log`.
+Compare the two. A log entry that claims passing tests needs a matching `turn-summary` line in `FIRINGS.log`. A page created through the shell has no `check-after-write` line; only the `turn-summary` line at the end of the turn covers it.
 
 ## Check by hand afterwards
 

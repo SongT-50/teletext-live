@@ -355,6 +355,25 @@ body.tt-crt-off #tt-grid {
   color: var(--tt-cyan);
 }
 
+/* Wide screens (REQ-187): comfortable keys, about 56 px. The remote keeps its
+   240 px column, so the picture width (--tt-pw) and its fill of the window
+   height do not change. Below this width the keys stay at 48 px (44 px minimum). */
+@media (min-width: 1201px) {
+  .tt-digit,
+  .tt-btn {
+    min-height: 56px;
+    font-size: 1.25rem;
+  }
+  .tt-fastext-key {
+    min-height: 56px;
+    font-size: 1.05rem;
+  }
+  #tt-keypad,
+  #tt-fastext {
+    gap: 0.5rem;
+  }
+}
+
 /* ── Narrow or tall screens: remote below the picture ────────────── */
 @media (max-width: 680px), (max-aspect-ratio: 5/4) {
   :root {
