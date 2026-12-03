@@ -4,7 +4,7 @@
 
 Teletext Live resurrects 1980s broadcast teletext as a live public-data board for the web. A 40-column × 24-row character grid styled with the eight-colour teletext palette displays real-time weather, earthquakes of magnitude 4.5 and above (last 24 hours), currency rates, and ISS position — all from keyless, CORS-enabled public APIs, with no backend, no build step, and no tracking.
 
-**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 70 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-212): 188 in total. The REQ numbering has gaps, so the highest number (REQ-212) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
+**77 requirements are defined** in the two original specs (44 in `.kiro/specs/teletext-live`, 33 in `.kiro/specs/lost-broadcast`), 41 more in `.kiro/specs/page-from-api` (REQ-102 to REQ-129, REQ-153 to REQ-160 and REQ-161 to REQ-165) and 71 in `.kiro/specs/authentic-display` (REQ-130 to REQ-152 and REQ-166 to REQ-213): 189 in total. The REQ numbering has gaps, so the highest number (REQ-213) is not the count. All counts in this README come from `node tools/count-facts.mjs`; see "Facts" below.
 
 ## Facts
 
@@ -13,10 +13,10 @@ Counted from the repo by `node tools/count-facts.mjs` (JSON; `--no-tests` skips 
 | Fact | Value |
 |------|-------|
 | Specs | 4 |
-| Requirements defined | 188 |
-| Tasks defined | 173 |
-| Tasks ticked | 173 |
-| Tests (full `node --test` run) | 494 |
+| Requirements defined | 189 |
+| Tasks defined | 175 |
+| Tasks ticked | 175 |
+| Tests (full `node --test` run) | 509 |
 | Pages | 13 |
 | Index slots used | 11 |
 | Index slots in total | 16 |

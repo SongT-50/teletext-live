@@ -2,7 +2,7 @@
 
 Requirement IDs continue from `.kiro/specs/page-from-api/requirements.md` (last used: REQ-129). Each user story uses EARS acceptance criteria format.
 
-**Count: this file defines 70 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-212; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 188 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
+**Count: this file defines 71 requirements** (REQ-130 to REQ-152 and REQ-166 to REQ-213; REQ-153 to REQ-165 belong to `page-from-api`). The other three specs define 118 (44 in `teletext-live`, 33 in `lost-broadcast`, 41 in `page-from-api`), so 189 requirements are defined across all specs. A REQ number is an identifier, not a count: `teletext-live` has gaps in its numbering.
 
 ## Why
 
@@ -573,3 +573,14 @@ As an operator, I want to set this up from the README alone.
 As a judge, I want the numbers to agree.
 
 - After this round there are 188 requirements in total (70 in `authentic-display`, REQ-130 to REQ-152 and REQ-166 to REQ-212) and 173 tasks (67 in `authentic-display`, T-95 to T-113 and T-126 to T-173). Every task of the round is ticked, states a result, and cites requirements that exist; every new requirement is cited by a task. The README Facts table (requirements, tasks, pages, index slots) equals `tools/count-facts.mjs`.
+
+# Reveal regression (2026-12-03): REVEAL must not blank live data
+
+Seen while recording: on page 200, after the data had loaded, pressing REVEAL redrew the page with placeholders and an empty `Fetched:` line. Since REQ-204 an unresolved binding is a visible dim placeholder, so the empty-binding redraw in `renderCurrentPage` became visible. Pages 300, 400, 500, 600 and 610 shared the code path.
+
+**REQ-213** - A reveal toggle never loses data that is already on screen  
+As a viewer, I want REVEAL to uncover the concealed text without blanking the live values.
+
+- The re-render that REVEAL (on or off) triggers uses the bindings last drawn for the current page: the live or cached values, the `Fetched:` time, the cache indicator, the map rows of page 500 and the sub-page rows of page 300 with the sub-page that is showing. It never resolves the page template against an empty binding set, so no live cell returns to the REQ-204 placeholder and the `Fetched:` line stays filled. This holds for pages 200, 300, 400, 500, 600 and 610, for fresh and for cached data, in both directions, and on every sub-page.
+- The last drawn bindings belong to one page load. A new page load discards them; a reveal toggle during a load re-renders nothing (REQ-092). A cached pre-render and the fresh render use the same drawing path, so cached data on page 500 draws its map rows too. When the source failed and the error page is showing, REVEAL redraws the error page.
+- A test in Node builds each live page from recorded fixtures through the engine's drawing seam, redraws it for reveal on and off, and requires cell-for-cell equality with the first draw outside the fragment cells.

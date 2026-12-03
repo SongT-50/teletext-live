@@ -140,6 +140,13 @@ let _currentPageNum = 100;
 let _currentPageDef = null;
 let _stopClock = null;
 let _subPageIndex = 0;
+/**
+ * What was last drawn for the current page load (REQ-213): the bindings and fetch
+ * time of a data page, or the resolved error page. A REVEAL toggle redraws from
+ * this, never from an empty binding set. Reset when a new page definition loads.
+ * @type {{page:number, bindings?:Object, fetchTime?:string, resolved?:Object}|null}
+ */
+let _drawn = null;
 let _gridEl = null;
 /** Header page-number roll while a page loads (REQ-139). */
 let _seeker = null;
@@ -533,6 +540,7 @@ async function navigateTo(pageNum) {
 
   _currentPageNum = pageNum;
   _currentPageDef = pageDef;
+  _drawn = null;
   _loadedToken = myToken;
   setCurrentPage(pageNum);
 
@@ -646,15 +654,7 @@ async function resolveAndRender(pageDef, navToken) {
   if (cachedEntry) {
     const cachedResult = { ...cachedEntry.payload, fetchTime: cachedEntry.timestamp, _cached: true };
     const cachedBindings = { ...( cachedResult.bindings ?? {}), _cacheIndicator: `CACHED ${cachedEntry.timestamp ?? ''}`.slice(0, 20) };
-    if (cachedBindings.__rows__) {
-      renderWithSubPages(pageDef, cachedBindings, cachedResult.fetchTime, navToken);
-    } else {
-      const resolved = resolveBindings(pageDef, {
-        ...cachedBindings,
-        fetchTime: cachedResult.fetchTime ?? PLACEHOLDER,
-      });
-      paint(resolved, _gridEl);
-    }
+    drawData(pageDef, cachedBindings, cachedResult.fetchTime, navToken);
   }
 
   // Live, then the page cache, then the bundled snapshot (REQ-176). A snapshot is
@@ -675,6 +675,7 @@ async function resolveAndRender(pageDef, navToken) {
       applyFragment(errPage.rows, pageDef.fragment);
       errPage.fragment = pageDef.fragment;
     }
+    _drawn = { page: pageDef.page, resolved: errPage };
     paint(errPage, _gridEl);
     return;
   }
@@ -689,20 +690,36 @@ async function resolveAndRender(pageDef, navToken) {
     bindings = { ...bindings, _cacheIndicator: `CACHED ${sourceResult.fetchTime ?? ''}`.slice(0, 20) };
   }
 
-  // Handle __rows__ injection for sub-pages (earthquakes etc.)
+  drawData(pageDef, bindings, sourceResult.fetchTime, navToken);
+}
+
+/**
+ * The one way a data page is drawn (REQ-213). Records the bindings so a REVEAL
+ * toggle can redraw exactly what is on screen, then draws: sub-pages for
+ * __rows__ (earthquakes, air quality), map rows for __mapRows__ (ISS), or the
+ * plain template. Cached pre-render and fresh render both come through here.
+ */
+function drawData(pageDef, bindings, fetchTime, navToken) {
+  _drawn = { page: pageDef.page, bindings, fetchTime };
   if (bindings.__rows__) {
-    renderWithSubPages(pageDef, bindings, sourceResult.fetchTime, navToken);
-  } else if (bindings.__mapRows__) {
-    // Inject rich row objects from the ISS map (or any source that provides
-    // __mapRows__ as a JSON array of row objects with per-cell flash support).
-    renderWithMapRows(pageDef, bindings, sourceResult.fetchTime);
+    renderWithSubPages(pageDef, bindings, fetchTime, navToken);
   } else {
-    const resolved = resolveBindings(pageDef, {
-      ...bindings,
-      fetchTime: sourceResult.fetchTime ?? PLACEHOLDER,
-    });
-    paint(resolved, _gridEl);
+    paint(buildDataPage(pageDef, bindings, fetchTime), _gridEl);
   }
+}
+
+/**
+ * Resolve a data page without sub-pages: the plain template, or the template
+ * with the rich map rows of __mapRows__ swapped in. Pure; the same input draws
+ * the same page, which is what a REVEAL redraw relies on (REQ-213).
+ */
+function buildDataPage(pageDef, bindings, fetchTime) {
+  if (bindings.__mapRows__) return buildMapRowsPage(pageDef, bindings, fetchTime);
+  return resolveBindings(pageDef, {
+    ...bindings,
+    __rows__: undefined,
+    fetchTime: fetchTime ?? PLACEHOLDER,
+  });
 }
 
 /**
@@ -710,7 +727,7 @@ async function resolveAndRender(pageDef, navToken) {
  * Rows in the page whose cells string is "{{mapRowN}}" are replaced with
  * the corresponding rich row object (which may contain per-cell flash).
  */
-function renderWithMapRows(pageDef, bindings, fetchTime) {
+function buildMapRowsPage(pageDef, bindings, fetchTime) {
   let mapRows;
   try {
     mapRows = typeof bindings.__mapRows__ === 'string'
@@ -757,11 +774,15 @@ function renderWithMapRows(pageDef, bindings, fetchTime) {
     });
   }
 
-  paint(resolved, _gridEl);
+  return resolved;
 }
 
-
-function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
+/**
+ * Split injected __rows__ into sub-pages around the "__rows__" slot of the page
+ * template. Pure. Returns null when there are no rows or no slot, so the caller
+ * draws the plain template instead.
+ */
+function layoutSubPages(pageDef, bindings) {
   let injectedRows;
   try {
     injectedRows = typeof bindings.__rows__ === 'string'
@@ -770,48 +791,24 @@ function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
   } catch (_) {
     injectedRows = [];
   }
-
-  if (!Array.isArray(injectedRows) || injectedRows.length === 0) {
-    // No rows — render base page with a "no data" indicator
-    const resolved = resolveBindings(pageDef, {
-      ...bindings,
-      __rows__: undefined,
-      fetchTime: fetchTime ?? PLACEHOLDER,
-    });
-    paint(resolved, _gridEl);
-    return;
-  }
+  if (!Array.isArray(injectedRows) || injectedRows.length === 0) return null;
 
   // Find the injection point in the page rows (a row whose cells is "__rows__")
   const baseRows = pageDef.rows ?? [];
   const injectionIdx = baseRows.findIndex(r =>
     typeof r.cells === 'string' && r.cells.trim() === '__rows__'
   );
-
-  if (injectionIdx === -1) {
-    // No injection slot: just render base
-    const resolved = resolveBindings(pageDef, { ...bindings, fetchTime: fetchTime ?? PLACEHOLDER });
-    paint(resolved, _gridEl);
-    return;
-  }
+  if (injectionIdx === -1) return null;
 
   const staticBefore = baseRows.slice(0, injectionIdx);
-  // staticAfter: rows after the injection slot, but skip leading blank/empty rows
-  // (they were padding in the base template). Keep only the rows from the last
-  // meaningful content row onward — identified as the last N rows that have
-  // non-empty cells or the fastext row (always last).
+  // staticAfter: rows after the injection slot, skipping leading blank filler
+  // rows (padding in the base template) so the data area is as large as possible.
+  // The last row (fastext bar) is always kept.
   const rawAfter = baseRows.slice(injectionIdx + 1);
-
-  // Trim leading blank filler rows from staticAfter so the data area is as
-  // large as possible. A "blank filler" row is one whose cells is a string of
-  // spaces (or empty) and fg/bg are both default (white/black).
   function isBlankFiller(row) {
     if (typeof row.cells !== 'string') return false;
     return row.cells.trim() === '' || /^\s+$/.test(row.cells);
   }
-
-  // Find the first non-blank row in rawAfter; keep everything from there.
-  // Also always keep the last row (fastext bar).
   let firstNonBlank = rawAfter.length;
   for (let i = 0; i < rawAfter.length - 1; i++) {
     if (!isBlankFiller(rawAfter[i])) {
@@ -821,14 +818,23 @@ function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
   }
   const staticAfter = rawAfter.slice(firstNonBlank);
 
-  // Build sub-pages: each slot holds (ROWS - static rows) data rows
-  const usableRows = ROWS - staticBefore.length - staticAfter.length;
-  const perPage    = Math.max(1, usableRows);
-
+  // Each sub-page holds (ROWS - static rows) data rows
+  const perPage = Math.max(1, ROWS - staticBefore.length - staticAfter.length);
   const subPages = [];
   for (let i = 0; i < injectedRows.length; i += perPage) {
     subPages.push(injectedRows.slice(i, i + perPage));
   }
+  return { subPages, staticBefore, staticAfter };
+}
+
+function renderWithSubPages(pageDef, bindings, fetchTime, navToken) {
+  const layout = layoutSubPages(pageDef, bindings);
+  if (!layout) {
+    // No rows or no injection slot: render the base page
+    paint(buildDataPage(pageDef, bindings, fetchTime), _gridEl);
+    return;
+  }
+  const { subPages, staticBefore, staticAfter } = layout;
 
   // Store sub-pages on the def for the rotation timer
   _currentPageDef = { ...pageDef, _subPages: subPages, _fetchTime: fetchTime };
@@ -906,35 +912,21 @@ function renderCurrentPage(pageDef) {
     }
     return;
   }
-  if (pageDef._subPages) {
-    // Re-render current sub-page
-    const { _subPages, _fetchTime } = pageDef;
-    // Reconstruct static before/after using the same blank-trimming logic
-    const baseRows = pageDef.rows ?? [];
-    const injIdx = baseRows.findIndex(r =>
-      typeof r.cells === 'string' && r.cells.trim() === '__rows__'
-    );
-    if (injIdx !== -1) {
-      const rawAfter = baseRows.slice(injIdx + 1);
-      function isBlankFiller(row) {
-        if (typeof row.cells !== 'string') return false;
-        return row.cells.trim() === '' || /^\s+$/.test(row.cells);
-      }
-      let firstNonBlank = rawAfter.length;
-      for (let i = 0; i < rawAfter.length - 1; i++) {
-        if (!isBlankFiller(rawAfter[i])) { firstNonBlank = i; break; }
-      }
-      renderSubPage(
-        _subPages,
-        _subPageIndex,
-        pageDef,
-        baseRows.slice(0, injIdx),
-        rawAfter.slice(firstNonBlank),
-        {},
-        _fetchTime
-      );
+  // A data page redraws from the bindings last drawn for it (REQ-213).
+  if (pageDef.source && _drawn && _drawn.page === pageDef.page) {
+    if (_drawn.resolved) {
+      paint(_drawn.resolved, _gridEl);
       return;
     }
+    const { bindings, fetchTime } = _drawn;
+    const layout = bindings.__rows__ ? layoutSubPages(pageDef, bindings) : null;
+    if (layout) {
+      _subPageIndex = Math.min(_subPageIndex, layout.subPages.length - 1);
+      renderSubPage(layout.subPages, _subPageIndex, pageDef, layout.staticBefore, layout.staticAfter, bindings, fetchTime);
+    } else {
+      paint(buildDataPage(pageDef, bindings, fetchTime), _gridEl);
+    }
+    return;
   }
   const resolved = resolveBindings(pageDef, {});
   paint(resolved, _gridEl);
@@ -989,6 +981,19 @@ function renderMetaPage(pageDef) {
 }
 
 /**
+ * Test seam (REQ-213): point the drawing path at a grid and a settled page, as
+ * navigateTo() does once a definition has loaded.
+ */
+function attachDrawingForTest({ gridEl, pageDef, subPageIndex = 0 }) {
+  _gridEl = gridEl;
+  _currentPageNum = pageDef.page;
+  _currentPageDef = pageDef;
+  _drawn = null;
+  _subPageIndex = subPageIndex;
+  _loadedToken = _navToken;
+}
+
+/**
  * Quick ISS refresh — fetch new position, patch only changed cells.
  * Falls back to full re-render if patching fails.
  */
@@ -1009,15 +1014,7 @@ async function issQuickRefresh(pageDef) {
     _snapshotMark = null; // a live result replaces any snapshot on screen
     // Re-render the whole page (ISS changes all map cells anyway)
     const bindings = sourceResult.bindings ?? {};
-    if (bindings.__mapRows__) {
-      renderWithMapRows(pageDef, bindings, sourceResult.fetchTime);
-    } else {
-      const resolved = resolveBindings(pageDef, {
-        ...bindings,
-        fetchTime: sourceResult.fetchTime ?? PLACEHOLDER,
-      });
-      paint(resolved, _gridEl);
-    }
+    drawData(pageDef, bindings, sourceResult.fetchTime, token);
   }
 
   // Schedule next refresh only if still on this page
@@ -1039,4 +1036,9 @@ export {
   buildErrorPage,
   buildFormatErrorPage,
   revealRerenderTarget,
+  buildDataPage,
+  layoutSubPages,
+  drawData,
+  renderCurrentPage,
+  attachDrawingForTest,
 };

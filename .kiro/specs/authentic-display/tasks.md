@@ -2,7 +2,7 @@
 
 Tasks continue from `.kiro/specs/page-from-api/tasks.md` (last used: T-94). They are ordered by dependency. Each task references the requirement IDs it satisfies (see `requirements.md` in this folder).
 
-**Count: this file defines 67 tasks** (T-95 to T-113 and T-126 to T-173; T-114 to T-125 belong to `page-from-api`).
+**Count: this file defines 69 tasks** (T-95 to T-113 and T-126 to T-175; T-114 to T-125 belong to `page-from-api`).
 
 ---
 
@@ -238,3 +238,13 @@ Requirements REQ-207 to REQ-212 are written first (`requirements.md`, same headi
 
 - [x] **T-173** Run the validator and the full test command; record the result. _(REQ-207 to REQ-212)_
   Result 2026-12-03: validator: all 13 page files valid. `node --test "test/*.test.js" test/grid-invariant.js`: 494 tests, 491 pass, 2 fail, 1 skipped (39 new, 31 of them in `test/explain-round.test.js`). The 2 failures are the two REQ-182 line-ending subtests, which already failed before this round: `git ls-files --eol` reports `i/crlf` for the two `-text` transcript `.jsonl` files that REQ-198 keeps byte for byte. Because of them `tools/count-facts.mjs` reports `fail: 2` and the Facts-table test, which requires 0, fails too. Not done: a look in a browser at 1080p, a fresh clone with `core.autocrlf=true`, and nothing was committed. Capacity note: page 110 took slot 11 of 16, five remain; the two capacity tests now ask for five free slots instead of six.
+
+## Reveal regression (2026-12-03)
+
+Spec first (REQ-213), then the failing test, then the fix.
+
+- [x] **T-174** Write the failing test for the reveal regression, then fix it: the re-render uses the bindings last drawn. _(REQ-213)_
+  Result 2026-12-03: `test/reveal-rerender.test.js` (15 tests) failed 13 of 15 against the old `renderCurrentPage`, which resolved the template against `{}`. Fix in `engine/main.js`: every data paint goes through `drawData`, which records the bindings and fetch time in `_drawn`; `renderCurrentPage` redraws from them (sub-pages through `layoutSubPages`, map rows through `buildMapRowsPage`, the error page as recorded); a new page definition clears `_drawn`. The cached pre-render now also draws page 500 map rows.
+
+- [x] **T-175** Verify pages 200, 300, 400, 500, 600 and 610, run the validator, the full suite and a fresh-clone run, and keep the counts equal. _(REQ-213)_
+  Result 2026-12-03: pages 200, 300 (all sub-pages), 400, 500, 600 (all sub-pages) and 610 verified with recorded or synthetic adapter responses, fresh and cached, reveal on and off, through the real adapters and the renderer. Counts: 71 requirements here, 189 in all specs; 69 tasks here, 175 in all specs; 509 tests. Not done: a look in a real browser; nothing was committed.

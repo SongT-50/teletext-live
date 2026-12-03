@@ -1,4 +1,5 @@
 # Project structure
+��   ������ reveal-rerender.test.js # REQ-213: a reveal toggle redraws every live page (200-610) from the bindings last drawn, fresh and cached, on every sub-page
 
 ```
 teletext-live/

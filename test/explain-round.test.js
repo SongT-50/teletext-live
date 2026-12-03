@@ -358,7 +358,7 @@ describe('REQ-212: Round 3 is written spec-first and counted', () => {
   test('REQ-207 to REQ-212 and T-166 to T-173 exist; every task is ticked with a result and cites a defined requirement', () => {
     assert.match(req, /^# Round 3 \(2026-12-03\): the screen must explain itself/m);
     for (let n = 207; n <= 212; n++) assert.match(req, new RegExp(`^\\*\\*REQ-${n}\\*\\*`, 'm'), `REQ-${n}`);
-    const section = tasks.split('## Round 3 (2026-12-03)')[1];
+    const section = tasks.split('## Round 3 (2026-12-03)')[1].split('\n## ')[0];
     assert.ok(section);
     const lines = section.split('\n').filter(l => /^- \[[ x]\] \*\*T-/.test(l));
     assert.equal(lines.length, 8);
